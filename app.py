@@ -9725,3 +9725,114 @@ try:
     print("[RUBIS 75] nouvelle maquette — 12 cartons par feuille")
 except Exception as _e_r75:
     print("[RUBIS 75] nouvelle maquette non chargée :", repr(_e_r75))
+
+# 🐛 28/11 — TAHAA 90 CHENILLE · 6 boules nouvelle maquette Canva (« tahaa90_chenille_canva_12_A4 ») :
+#    la chenille rieuse et ses six anneaux, 12 billets par feuille A4 portrait, chiffres DejaVu
+#    ExtraLight 30 pt resserrés (police embarquée). Règle inchangée (une boule par tranche de 15 :
+#    1-15 · 16-30 · 31-45 · 46-60 · 61-75 · 76-90), crieur 1-90.
+#    (generators/tahaa90_canva.py ; l'ancien tahaa90.py n'est plus appelé)
+try:
+    from generators import tahaa90_canva
+    _ECO_IMG_GARDER_BLANC.add("tahaa90_canva")
+    _ECO_VALIDES_21_11.add("tahaa90_canva")
+    GRIS_PARTICULIERS.pop("tahaa90", None)
+    _enregistrer_paire("tahaa90", "TAHAA 90", "\U0001f41b", 12, tahaa90_canva.generer_pdf)
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("tahaa90")
+    _TEINTE_CANVA.add("tahaa90")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[TAHAA 90] nouvelle maquette — 12 billets par feuille")
+except Exception as _e_t90:
+    print("[TAHAA 90] nouvelle maquette non chargée :", repr(_e_t90))
+
+# 🌴 28/11 — MOOREA nouvelle maquette Canva (« moorea_canva_12_A4 ») : le contour de l'île, un rond par
+#    commune, 12 grilles par feuille A4 paysage (au lieu de 6), chiffres DejaVu gras 25 pt.
+#    Règle inchangée (Haapiti/Paopao 1-15 · Maharepa/Temae 16-30 · Afareaitu/Vaiare 31-45 ·
+#    Papetoai/Teavaro 46-60 · Pihaena 61-75), crieur 1-75.
+#    (generators/moorea_canva.py ; l'ancien moorea.py n'est plus appelé)
+try:
+    from generators import moorea_canva
+    _ECO_IMG_GARDER_BLANC.add("moorea_canva")
+    _ECO_VALIDES_21_11.add("moorea_canva")
+    GRIS_PARTICULIERS.pop("moorea", None)
+    _enregistrer_paire("moorea", "MOOREA", "🌴", 12, moorea_canva.generer_pdf)
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("moorea")
+    _TEINTE_CANVA.add("moorea")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[MOOREA] nouvelle maquette — 12 grilles par feuille")
+except Exception as _e_moo:
+    print("[MOOREA] nouvelle maquette non chargée :", repr(_e_moo))
+
+# 🎤 28/11 — CALLER · 6 boules nouvelle maquette Canva (« caller_canva_12_A4_portrait ») : titre CALLER,
+#    micro, pastilles, 6 cases B · G · G · O · O · B, 12 cartons par feuille A4 portrait (au lieu de 16),
+#    chiffres Latin Modern 30 pt. Règle inchangée (2 B 1-15 · 2 G 46-60 · 2 O 61-75, le petit en haut),
+#    crieur 1-15 et 46-75. (generators/caller_canva.py ; l'ancien caller.py n'est plus appelé)
+try:
+    from generators import caller_canva
+    _ECO_IMG_GARDER_BLANC.add("caller_canva")
+    _ECO_VALIDES_21_11.add("caller_canva")
+    GRIS_PARTICULIERS.pop("caller", None)
+    _enregistrer_paire("caller", "CALLER 6 boules", "👍", 12, caller_canva.generer_pdf)
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("caller")
+    _TEINTE_CANVA.add("caller")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[CALLER] nouvelle maquette — 12 cartons par feuille")
+except Exception as _e_cal:
+    print("[CALLER] nouvelle maquette non chargée :", repr(_e_cal))
+
+# ☀️ 28/11 — SUN · 8 boules nouvelle maquette Canva (« sun_canva_16_A4_v4 ») : bulles, lunettes de
+#    soleil, grille 3 x 3 et soleil levant, 16 cartons par feuille A4 paysage, chiffres Times 30 pt.
+#    Règle inchangée (col. 1 : 1-8 x3 · col. 2 : 9-16 x2 · col. 3 : 17-24 x3, triés), crieur 1-24.
+#    (generators/sun_canva.py ; l'ancien sun.py n'est plus appelé)
+try:
+    from generators import sun_canva
+    _ECO_IMG_GARDER_BLANC.add("sun_canva")
+    _ECO_VALIDES_21_11.add("sun_canva")
+    GRIS_PARTICULIERS.pop("sun", None)
+    _enregistrer_paire("sun", "SUN 8 boules", "☀️", 16, sun_canva.generer_pdf)
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("sun")
+    _TEINTE_CANVA.add("sun")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[SUN] nouvelle maquette — 16 cartons par feuille")
+except Exception as _e_sun:
+    print("[SUN] nouvelle maquette non chargée :", repr(_e_sun))
+
+# 👵 28/11 — MÉMÉ · 5 boules (RANIHEI) nouvelle maquette Canva (« meme_canva_12_A4 ») : la mémé qui tresse
+#    son collier (traits noircis), 5 bulles festonnées, 12 billets par feuille A4 paysage (au lieu de 8),
+#    chiffres Helvetica gras 28 pt. Règle inchangée (1-15 · 16-30 · 31-45 · 46-60 · 61-75), crieur 1-75.
+#    (generators/meme_canva.py ; l'ancien meme.py n'est plus appelé)
+try:
+    from generators import meme_canva
+    _ECO_IMG_GARDER_BLANC.add("meme_canva")
+    _ECO_VALIDES_21_11.add("meme_canva")
+    GRIS_PARTICULIERS.pop("meme", None)
+    _enregistrer_paire("meme", "MÉMÉ · 5 boules", "\U0001f475", 12, meme_canva.generer_pdf)
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("meme")
+    _TEINTE_CANVA.add("meme")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[MEME] nouvelle maquette — 12 billets par feuille")
+except Exception as _e_meme2:
+    print("[MEME] nouvelle maquette non chargée :", repr(_e_meme2))
+
+# 🕐 28/11 — TIC TAC · 8 boules (RANIHEI) nouvelle maquette Canva (« tictac_canva_12_A4_portrait ») :
+#    cadran, aiguilles et 8 pastilles, sablier, montre, réveil, fleurs, 12 cartons par feuille A4
+#    portrait (au lieu de 8), chiffres Helvetica gras 28 pt. Règle inchangée (sens horaire depuis 12h :
+#    1-11 · 12-22 · 23-34 · 35-45 · 46-56 · 57-68 · 69-79 · 80-90), crieur 1-90.
+#    (generators/tictac_canva.py ; l'ancien tictac.py n'est plus appelé)
+try:
+    from generators import tictac_canva
+    _ECO_IMG_GARDER_BLANC.add("tictac_canva")
+    _ECO_VALIDES_21_11.add("tictac_canva")
+    GRIS_PARTICULIERS.pop("tictac", None)
+    _enregistrer_paire("tictac", "TIC TAC", "🕐", 12, tictac_canva.generer_pdf)
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("tictac")
+    _TEINTE_CANVA.add("tictac")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[TIC TAC] nouvelle maquette — 12 cartons par feuille")
+except Exception as _e_tic:
+    print("[TIC TAC] nouvelle maquette non chargée :", repr(_e_tic))
