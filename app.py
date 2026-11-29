@@ -9836,3 +9836,98 @@ try:
     print("[TIC TAC] nouvelle maquette — 12 cartons par feuille")
 except Exception as _e_tic:
     print("[TIC TAC] nouvelle maquette non chargée :", repr(_e_tic))
+
+# ☠️ 28/11 — BATEAU PIRATE · 5 boules (RANIHEI) nouvelle maquette Canva (« bateau_pirate_canva_12_A4 ») :
+#    le galion (traits noircis), 5 bulles, 12 cartons par feuille A4 portrait (au lieu de 8), chiffres
+#    Helvetica gras 30 pt. Règle inchangée (sens horaire depuis haut-gauche : 1-15 · 16-30 · 31-45 ·
+#    46-60 · 61-75), crieur 1-75. (generators/bateau_pirate_canva.py ; l'ancien n'est plus appelé)
+try:
+    from generators import bateau_pirate_canva
+    _ECO_IMG_GARDER_BLANC.add("bateau_pirate_canva")
+    _ECO_VALIDES_21_11.add("bateau_pirate_canva")
+    GRIS_PARTICULIERS.pop("bateau_pirate", None)
+    _enregistrer_paire("bateau_pirate", "BATEAU PIRATE · 5 boules", "☠️", 12, bateau_pirate_canva.generer_pdf)
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("bateau_pirate")
+    _TEINTE_CANVA.add("bateau_pirate")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[BATEAU PIRATE] nouvelle maquette — 12 cartons par feuille")
+except Exception as _e_bp:
+    print("[BATEAU PIRATE] nouvelle maquette non chargée :", repr(_e_bp))
+
+# ✈️ 28/11 — MANUREVA EXPRESS 75 · 5 boules (RANIHEI) — NOUVEAU JEU, maquette Canva de Maeva
+#    (« manureva_express75_canva_12_A4_v2 ») : l'avion et ses 5 hublots, 12 billets par feuille A4
+#    paysage, chiffres Helvetica gras 28 pt. Règle lue sur la maquette : de gauche à droite
+#    1-15 · 16-30 · 31-45 · 46-60 · 61-75, crieur 1-75. (generators/manureva_canva.py)
+try:
+    from generators import manureva_canva
+    JEUX_PROPRIETAIRE["manureva"] = "ranihei"
+    _ECO_IMG_GARDER_BLANC.add("manureva_canva")
+    _ECO_VALIDES_21_11.add("manureva_canva")
+    JEUX_AVEC_IMAGE.add("manureva")
+    _enregistrer_paire("manureva", "MANUREVA EXPRESS 75", "\u2708\ufe0f", 12, manureva_canva.generer_pdf)
+    _PLAGES_CALLER["manureva"] = (1, 75)
+    _BOULES_CALLER["manureva"] = [n for n in range(1, 76)]
+    _TEINTE_CANVA.add("manureva")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[MANUREVA] nouveau jeu — 12 billets par feuille · %d jeux" % len(REGISTRE_JEUX))
+except Exception as _e_manu:
+    print("[MANUREVA] nouveau jeu non chargé :", repr(_e_manu))
+
+# 🎅 28/11 — LE MONDE DE NOËL · 6 boules (RANIHEI) — NOUVEAU JEU, maquette Canva de Maeva
+#    (« monde_de_noel_canva_12_A4 ») : la boule à neige (Père Noël et sapin), 6 boules de Noël,
+#    12 billets par feuille A4 paysage, chiffres DejaVu gras 25 pt. Règle lue sur la maquette :
+#    6 numéros différents de 1 à 90, rangés du plus petit au plus grand ; crieur 1-90.
+#    ⚠️ Distinct de NOËL (« noel », le sapin, création 2KEA). (generators/monde_noel_canva.py)
+try:
+    from generators import monde_noel_canva
+    JEUX_PROPRIETAIRE["monde_noel"] = "ranihei"
+    _ECO_IMG_GARDER_BLANC.add("monde_noel_canva")
+    _ECO_VALIDES_21_11.add("monde_noel_canva")
+    JEUX_AVEC_IMAGE.add("monde_noel")
+    _enregistrer_paire("monde_noel", "LE MONDE DE NOËL · 6 boules", "\U0001f385", 12, monde_noel_canva.generer_pdf)
+    _PLAGES_CALLER["monde_noel"] = (1, 90)
+    _BOULES_CALLER["monde_noel"] = [n for n in range(1, 91)]
+    _TEINTE_CANVA.add("monde_noel")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[MONDE DE NOEL] nouveau jeu — 12 billets par feuille · %d jeux" % len(REGISTRE_JEUX))
+except Exception as _e_mdn:
+    print("[MONDE DE NOEL] nouveau jeu non chargé :", repr(_e_mdn))
+
+# 🍺 28/11 — HINANO · 6 boules (TUKEA) — NOUVEAU JEU, maquette Canva de Maeva (« hinano_canva_12_A4 ») :
+#    la caisse de bières HINANO, 3 ronds à gauche et 3 à droite, 12 billets par feuille A4 paysage,
+#    chiffres Helvetica gras 27 pt. Règle lue sur la maquette : gauche 1-15 · 16-30 · 31-45,
+#    droite 46-60 · 61-75 · 61-75 ; crieur 1-75. Création TUKEA (2KEA). (generators/hinano_canva.py)
+try:
+    from generators import hinano_canva
+    JEUX_PROPRIETAIRE["hinano"] = "2kea_papeete"
+    _ECO_IMG_GARDER_BLANC.add("hinano_canva")
+    _ECO_VALIDES_21_11.add("hinano_canva")
+    JEUX_AVEC_IMAGE.add("hinano")
+    _enregistrer_paire("hinano", "HINANO · 6 boules", "\U0001f37a", 12, hinano_canva.generer_pdf)
+    _PLAGES_CALLER["hinano"] = (1, 75)
+    _BOULES_CALLER["hinano"] = [n for n in range(1, 76)]
+    _TEINTE_CANVA.add("hinano")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[HINANO] nouveau jeu — 12 billets par feuille · %d jeux" % len(REGISTRE_JEUX))
+except Exception as _e_hin:
+    print("[HINANO] nouveau jeu non chargé :", repr(_e_hin))
+
+# 🍾 28/11 — VŒUX · 6 boules (TUKEA) — NOUVEAU JEU, maquette Canva de Maeva (« voeux_canva_12_A4 ») :
+#    la bouteille à la mer au bonnet de Noël, 6 ronds, 12 billets par feuille A4 paysage, chiffres
+#    Helvetica gras 29 pt + plages dans les ronds. Règle lue sur la maquette : haut 1-15 · 16-30 · 31-45, bas 31-45 · 46-60 ·
+#    46-60 (ordre croissant) ; crieur 1-60. Création TUKEA (2KEA). (generators/voeux_canva.py)
+try:
+    from generators import voeux_canva
+    JEUX_PROPRIETAIRE["voeux"] = "2kea_papeete"
+    _ECO_IMG_GARDER_BLANC.add("voeux_canva")
+    _ECO_VALIDES_21_11.add("voeux_canva")
+    JEUX_AVEC_IMAGE.add("voeux")
+    _enregistrer_paire("voeux", "V\u0152UX · 6 boules", "\U0001f37e", 12, voeux_canva.generer_pdf)
+    _PLAGES_CALLER["voeux"] = (1, 60)
+    _BOULES_CALLER["voeux"] = [n for n in range(1, 61)]
+    _TEINTE_CANVA.add("voeux")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[VOEUX] nouveau jeu — 12 billets par feuille · %d jeux" % len(REGISTRE_JEUX))
+except Exception as _e_voe:
+    print("[VOEUX] nouveau jeu non chargé :", repr(_e_voe))
