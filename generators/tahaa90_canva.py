@@ -42,6 +42,16 @@ except Exception:
 CASES = [(79.93, 49.2), (115.01, 49.2), (150.28, 49.2), (185.65, 49.2), (221.02, 49.2), (256.10, 49.2)]
 _IMGS = [(8.503937, .566929, 280.6299, 140.315)]
 
+# 🏷️ 28/11 (Maeva : « mettre les plages ») : la plage écrite près de chaque numéro
+LABELS = [
+    ('1-15', 79.930, 73.600, 4.8, True),
+    ('16-30', 115.010, 73.600, 4.8, True),
+    ('31-45', 150.280, 73.600, 4.8, True),
+    ('46-60', 185.650, 73.600, 4.8, True),
+    ('61-75', 221.020, 73.600, 4.8, True),
+    ('76-90', 256.100, 73.600, 4.8, True),
+]
+
 MARGE_SURE = 6 * 72 / 25.4
 ECHELLE = min((PAGE_W - 2 * MARGE_SURE) / PAGE_W, (PAGE_H - 2 * MARGE_SURE) / PAGE_H)
 DECAL_X = (PAGE_W - PAGE_W * ECHELLE) / 2.0
@@ -101,6 +111,8 @@ def _billet(c, ox, oy, serie, nums, col):
         t = c.beginText(x - w / 2.0, y); t.setFont(POLICE_NUM, TAILLE_NUM)
         t.setHorizScale(ETIREMENT); t.setFillColor(col); t.textOut(s_)
         c.drawText(t)
+    for pl_, lx_, ly_, ls_, ctr_ in LABELS:
+        _txt(c, pl_, lx_, ly_, "Helvetica-Bold", ls_, NOIR, centre=ctr_)
     c.restoreState()
 
 
