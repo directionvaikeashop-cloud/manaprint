@@ -43,6 +43,19 @@ CASES = [(x - _R, y - 8.8, 25) for x, y in _RONDS]
 _IMGS = [(11.97638, 26.5748, 187.0157, 140.3858)]
 PLAGES_COMMUNES = [(1, 15), (1, 15), (16, 30), (16, 30), (31, 45), (31, 45), (46, 60), (46, 60), (61, 75)]
 
+# 🏷️ 28/11 (Maeva : « mettre les plages ») : la plage écrite près de chaque numéro
+LABELS = [
+    ('1-15', 44.221, 122.479, 4.6, True),
+    ('1-15', 102.756, 127.439, 4.6, True),
+    ('16-30', 139.961, 126.447, 4.6, True),
+    ('16-30', 187.087, 115.534, 4.6, True),
+    ('31-45', 23.386, 80.809, 4.6, True),
+    ('31-45', 180.638, 67.912, 4.6, True),
+    ('46-60', 56.622, 35.668, 4.6, True),
+    ('46-60', 138.969, 21.282, 4.6, True),
+    ('61-75', 101.764, 7.392, 4.6, True),
+]
+
 MARGE_SURE = 6 * 72 / 25.4
 ECHELLE = min((PAGE_W - 2 * MARGE_SURE) / PAGE_W, (PAGE_H - 2 * MARGE_SURE) / PAGE_H)
 DECAL_X = (PAGE_W - PAGE_W * ECHELLE) / 2.0
@@ -116,6 +129,11 @@ def _billet(c, ox, oy, serie, nums, col):
     _txt(c, "N\u00b0 %05d" % serie, 8.503937, 185.3858, "Helvetica", 5, colors.Color(.35, .35, .35))
     for (x, y, t), n in zip(CASES, nums):
         _txt(c, str(n), x, y, POLICE_NUM, t, col, centre=True)
+    for pl_, lx_, ly_, ls_, ctr_ in LABELS:
+        w_ = c.stringWidth(pl_, "Helvetica-Bold", ls_)
+        c.setFillColor(colors.white)          # petit fond blanc : la plage reste lisible sur le trait
+        c.rect(lx_ - w_ / 2.0 - 0.8, ly_ - 1.1, w_ + 1.6, ls_ + 1.0, stroke=0, fill=1)
+        _txt(c, pl_, lx_, ly_, "Helvetica-Bold", ls_, NOIR, centre=ctr_)
     c.restoreState()
 
 
