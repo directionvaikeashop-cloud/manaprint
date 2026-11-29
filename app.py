@@ -10695,3 +10695,161 @@ try:
     print("[OHANA 10B] nouvelle maquette Canva — 12 bandeaux par feuille")
 except Exception as _e_o10:
     print("[OHANA 10B] nouvelle maquette non chargée :", repr(_e_o10))
+
+# 🎯 28/11 — TRIPLE ACTION 75 nouvelle maquette Canva (« triple75_canva_10_A4_v2 ») : titre TRIPLE ACTION 75, le cocotier,
+#    5 rangées de 3 numéros (rond · droite · dessous) avec la plage à côté du numéro du dessous, 10 cartons par feuille
+#    A4 portrait, chiffres Latin Modern 38 pt (dessous 26 pt). Règle inchangée (3 numéros triés par rangée de 15), crieur 1-75.
+#    (generators/triple_action_canva.py ; l'ancien triple_action.py n'est plus appelé pour le PDF)
+try:
+    from generators import triple_action_canva
+    _ECO_IMG_GARDER_BLANC.add("triple_action_canva")
+    _ECO_VALIDES_21_11.add("triple_action_canva")
+    GRIS_PARTICULIERS.pop("triple_action", None)
+    _enregistrer_paire("triple_action", "Triple Action 75", "\U0001f3af", 10, triple_action_canva.generer_pdf, kwarg_nb="nb_tickets")
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("triple_action")
+    _TEINTE_CANVA.add("triple_action")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[TRIPLE ACTION 75] nouvelle maquette Canva — 10 cartons par feuille")
+except Exception as _e_t75a:
+    print("[TRIPLE ACTION 75] nouvelle maquette non chargée :", repr(_e_t75a))
+
+# 🪜 28/11 — ITALIA ESCALIER nouvelle maquette Canva (« italia_canva_12_A4 ») : titre ITALIA, Tél : 89 22 23 05, by 2KEA,
+#    l'escalier de 5 cases avec la plage dans chaque marche, 12 cartons par feuille A4 paysage (au lieu de 10),
+#    chiffres DejaVu ExtraLight 34 pt (au max). Règle inchangée (une marche par tranche : 1-15 · 16-30 · 31-45 ·
+#    46-60 · 61-75), crieur 1-75. (generators/italia_esc_canva.py ; l'ancien italia_escalier.py n'est plus appelé)
+try:
+    from generators import italia_esc_canva
+    _ECO_IMG_GARDER_BLANC.add("italia_esc_canva")
+    _ECO_VALIDES_21_11.add("italia_esc_canva")
+    GRIS_PARTICULIERS.pop("italia_esc", None)
+    _enregistrer_paire("italia_esc", "ITALIA ESCALIER", "\U0001fa9c", 12, italia_esc_canva.generer_pdf)
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("italia_esc")
+    _TEINTE_CANVA.add("italia_esc")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[ITALIA ESCALIER] nouvelle maquette Canva — 12 cartons par feuille")
+except Exception as _e_ite:
+    print("[ITALIA ESCALIER] nouvelle maquette non chargée :", repr(_e_ite))
+
+# 🧭 28/11 — ING nouvelle maquette Canva (« ing_canva_16_A4 ») : lettres I N G avec la plage à côté, grille 3 x 3 avec
+#    le milieu vide, 16 cartons par feuille A4 paysage, chiffres Latin Modern 42 pt (au max). Règle inchangée (I 3 de
+#    16-30 croissants · N 2 de 31-45, le grand en haut · G 3 de 46-60 croissants). ING CASINO n'est pas touché.
+#    (generators/ing_canva.py ; l'ancien ing_maq.py n'est plus appelé pour « ing »)
+try:
+    from generators import ing_canva
+    _ECO_IMG_GARDER_BLANC.add("ing_canva")
+    _ECO_VALIDES_21_11.add("ing_canva")
+    GRIS_PARTICULIERS.pop("ing", None)
+    _enregistrer_paire("ing", "ING CLASSIC", "\U0001f9ed", 16, ing_canva.generer_pdf)
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("ing")
+    _TEINTE_CANVA.add("ing")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[ING] nouvelle maquette Canva — 16 cartons par feuille")
+except Exception as _e_ing:
+    print("[ING] nouvelle maquette non chargée :", repr(_e_ing))
+
+# 🟠 28/11 — BO 90 nouvelle maquette Canva (« bo90_canva_16_A4 ») : titre BO 90, grille 3 x 2, plage dans le coin de la
+#    case du haut de chaque colonne, 16 cartons par feuille A4 paysage, chiffres Latin Modern 48 pt (au max). Règle
+#    inchangée (2 numéros par colonne triés : 1-15 · 61-75 · 76-90). (generators/bo90_canva.py ; l'ancien n'est plus appelé)
+try:
+    from generators import bo90_canva
+    _ECO_IMG_GARDER_BLANC.add("bo90_canva")
+    _ECO_VALIDES_21_11.add("bo90_canva")
+    GRIS_PARTICULIERS.pop("bo90", None)
+    _enregistrer_paire("bo90", "BO 90", "\U0001f7e0", 16, bo90_canva.generer_pdf)
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("bo90")
+    _TEINTE_CANVA.add("bo90")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[BO 90] nouvelle maquette Canva — 16 cartons par feuille")
+except Exception as _e_bo9:
+    print("[BO 90] nouvelle maquette non chargée :", repr(_e_bo9))
+
+# 🟢 28/11 — BNG nouvelle maquette Canva (« bng_canva_16_A4 ») : titre BNG, 5 cases arrondies (2 · 1 · 2), plage dans le
+#    coin de la case du haut de chaque colonne, 16 cartons par feuille A4 paysage, chiffres Latin Modern 42 pt (au max).
+#    Règle inchangée (B 2 de 1-15 triés · N 1 de 31-45 · G 2 de 46-60 triés). (generators/bng_canva.py)
+try:
+    from generators import bng_canva
+    _ECO_IMG_GARDER_BLANC.add("bng_canva")
+    _ECO_VALIDES_21_11.add("bng_canva")
+    GRIS_PARTICULIERS.pop("bng", None)
+    _enregistrer_paire("bng", "BNG 5 boules", "\U0001f7e2", 16, bng_canva.generer_pdf)
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("bng")
+    _TEINTE_CANVA.add("bng")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[BNG] nouvelle maquette Canva — 16 cartons par feuille")
+except Exception as _e_bng:
+    print("[BNG] nouvelle maquette non chargée :", repr(_e_bng))
+
+# 🔵 28/11 — BI 90 nouvelle maquette Canva (« bi90_canva_16_A4 ») : titre BI 90, grille 3 x 2, plage dans le coin de la
+#    case du haut de chaque colonne, 16 cartons par feuille A4 paysage, chiffres Latin Modern 48 pt (au max). Règle
+#    inchangée (2 numéros par colonne triés : 1-15 · 16-30 · 76-90). (generators/bi90_canva.py ; l'ancien n'est plus appelé)
+try:
+    from generators import bi90_canva
+    _ECO_IMG_GARDER_BLANC.add("bi90_canva")
+    _ECO_VALIDES_21_11.add("bi90_canva")
+    GRIS_PARTICULIERS.pop("bi90", None)
+    _enregistrer_paire("bi90", "BI 90", "\U0001f535", 16, bi90_canva.generer_pdf)
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("bi90")
+    _TEINTE_CANVA.add("bi90")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[BI 90] nouvelle maquette Canva — 16 cartons par feuille")
+except Exception as _e_bi9:
+    print("[BI 90] nouvelle maquette non chargée :", repr(_e_bi9))
+
+# 🟠 28/11 — BO 75 nouvelle maquette Canva (« bo75_canva_16_A4 ») : titre BO 75, grille 3 x 2, plage dans le coin de la
+#    case du haut de chaque colonne, 16 cartons par feuille A4 paysage, chiffres Latin Modern 48 pt (au max). Règle
+#    inchangée (2 numéros par colonne triés : 1-15 · 46-60 · 61-75). (generators/bo75_canva.py ; l'ancien n'est plus appelé)
+try:
+    from generators import bo75_canva
+    _ECO_IMG_GARDER_BLANC.add("bo75_canva")
+    _ECO_VALIDES_21_11.add("bo75_canva")
+    GRIS_PARTICULIERS.pop("bo75", None)
+    _enregistrer_paire("bo75", "BO 75", "\U0001f537", 16, bo75_canva.generer_pdf)
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("bo75")
+    _TEINTE_CANVA.add("bo75")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[BO 75] nouvelle maquette Canva — 16 cartons par feuille")
+except Exception as _e_bo7:
+    print("[BO 75] nouvelle maquette non chargée :", repr(_e_bo7))
+
+# 🔠 28/11 — BGO 8 boules nouvelle maquette Canva (« bgo8_canva_16_A4 ») : lettres B G O avec la plage à côté, grille 3 x 3
+#    avec le milieu vide, 16 cartons par feuille A4 paysage, chiffres Latin Modern 42 pt (au max). Règle inchangée
+#    (B 3 de 1-15 · G 2 de 46-60 · O 3 de 61-75, triés). Son tarif et son étiquette ne changent pas.
+#    (generators/bgo8_canva.py ; l'ancien bgo8.py n'est plus appelé)
+try:
+    from generators import bgo8_canva
+    _ECO_IMG_GARDER_BLANC.add("bgo8_canva")
+    _ECO_VALIDES_21_11.add("bgo8_canva")
+    GRIS_PARTICULIERS.pop("bgo8", None)
+    _enregistrer_paire("bgo8", "BGO 8 boules", "\U0001f520", 16, bgo8_canva.generer_pdf)
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("bgo8")
+    _TEINTE_CANVA.add("bgo8")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[BGO 8] nouvelle maquette Canva — 16 cartons par feuille")
+except Exception as _e_bg8:
+    print("[BGO 8] nouvelle maquette non chargée :", repr(_e_bg8))
+
+# 🎈 28/11 — BAAM nouvelle maquette Canva (« baam_canva_12_A4 ») : titre BAAM, bande « VOTRE JEU BAAM », 5 ballons avec
+#    la plage sous le numéro, 12 cartons par feuille A4 paysage (au lieu de 8), chiffres DejaVu ExtraLight 36 pt.
+#    Règle inchangée (deux N 31-45 · un G 46-60 · deux O 61-75), crieur 31-75.
+#    (generators/baam_canva.py ; l'ancien baam.py n'est plus appelé)
+try:
+    from generators import baam_canva
+    _ECO_IMG_GARDER_BLANC.add("baam_canva")
+    _ECO_VALIDES_21_11.add("baam_canva")
+    GRIS_PARTICULIERS.pop("baam", None)
+    _enregistrer_paire("baam", "BAAM", "\U0001f388", 12, baam_canva.generer_pdf)
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("baam")
+    _TEINTE_CANVA.add("baam")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[BAAM] nouvelle maquette Canva — 12 cartons par feuille")
+except Exception as _e_baam:
+    print("[BAAM] nouvelle maquette non chargée :", repr(_e_baam))
