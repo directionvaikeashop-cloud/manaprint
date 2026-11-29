@@ -26,9 +26,17 @@ CELL_W, CELL_H = 280.6299, 148.8189
 NOIR = colors.black
 POLICE_NUM = "Helvetica-Bold"
 # (centre x, ligne de base, taille) : haut 1-15, 16-30, 31-45 · bas 46-60, 61-75
-CASES = [(166.588, 73.559, 28), (209.010, 73.559, 28), (251.432, 73.559, 28),
-         (187.799, 24.803, 28), (230.221, 24.803, 28)]
+CASES = [(166.600, 71.800, 28), (209.000, 71.800, 28), (251.400, 71.800, 28), (187.800, 23.100, 28), (230.200, 23.100, 28)]
 _IMGS = [(6.80315, 4.535433, 129.4548, 133.5118)]
+
+# 🏷️ 28/11 (Maeva : « mettre les plages ») : la plage écrite près de chaque numéro
+LABELS = [
+    ('1-15', 166.600, 94.900, 4.8, True),
+    ('16-30', 209.000, 94.900, 4.8, True),
+    ('31-45', 251.400, 94.900, 4.8, True),
+    ('46-60', 187.800, 46.200, 4.8, True),
+    ('61-75', 230.200, 46.200, 4.8, True),
+]
 
 MARGE_SURE = 6 * 72 / 25.4
 ECHELLE = min((PAGE_W - 2 * MARGE_SURE) / PAGE_W, (PAGE_H - 2 * MARGE_SURE) / PAGE_H)
@@ -97,6 +105,8 @@ def _billet(c, ox, oy, serie, nums, col):
     _txt(c, "N\u00b0 %05d" % serie, 9.637795, 136.9134, "Helvetica-Bold", 5, colors.Color(.3, .3, .3))
     for (x, y, t), n in zip(CASES, nums):
         _txt(c, str(n), x, y, POLICE_NUM, t, col, centre=True)
+    for pl_, lx_, ly_, ls_, ctr_ in LABELS:
+        _txt(c, pl_, lx_, ly_, "Helvetica-Bold", ls_, NOIR, centre=ctr_)
     c.restoreState()
 
 
