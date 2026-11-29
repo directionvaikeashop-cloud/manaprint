@@ -9931,3 +9931,208 @@ try:
     print("[VOEUX] nouveau jeu — 12 billets par feuille · %d jeux" % len(REGISTRE_JEUX))
 except Exception as _e_voe:
     print("[VOEUX] nouveau jeu non chargé :", repr(_e_voe))
+
+# 🐛 28/11 — TAHAA 75 CHENILLE · 5 boules — maquette Canva de Maeva (« tahaa75_chenille_canva_12_A4_v2 ») :
+#    la chenille et ses cinq anneaux, 12 billets par feuille A4 portrait, chiffres DejaVu ExtraLight
+#    30 pt resserrés + plages. Règle : 1-15 · 16-30 · 31-45 · 46-60 · 61-75 de gauche à droite,
+#    crieur 1-75. Jeu À CÔTÉ de TAHAA 75 (« tahaa », le bungalow, inchangé).
+#    (generators/tahaa75_chenille_canva.py)
+try:
+    from generators import tahaa75_chenille_canva
+    if "tahaa" in JEUX_PROPRIETAIRE:
+        JEUX_PROPRIETAIRE["tahaa75_chenille"] = JEUX_PROPRIETAIRE["tahaa"]
+    _ECO_IMG_GARDER_BLANC.add("tahaa75_chenille_canva")
+    _ECO_VALIDES_21_11.add("tahaa75_chenille_canva")
+    JEUX_AVEC_IMAGE.add("tahaa75_chenille")
+    _enregistrer_paire("tahaa75_chenille", "TAHAA 75 CHENILLE", "\U0001f41b", 12, tahaa75_chenille_canva.generer_pdf)
+    _PLAGES_CALLER["tahaa75_chenille"] = (1, 75)
+    _BOULES_CALLER["tahaa75_chenille"] = [n for n in range(1, 76)]
+    _TEINTE_CANVA.add("tahaa75_chenille")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[TAHAA 75 CHENILLE] nouveau jeu — 12 billets par feuille · %d jeux" % len(REGISTRE_JEUX))
+except Exception as _e_t75c:
+    print("[TAHAA 75 CHENILLE] nouveau jeu non chargé :", repr(_e_t75c))
+
+# 🪁 28/11 — LOSANGE · 8 boules nouvelle maquette Canva (« losange_canva_12_A4 ») : le losange LOSANGE,
+#    ses étincelles et la couronne de 8 ronds, 12 cartons par feuille A4 portrait, chiffres Latin Modern
+#    28 pt + plages dans chaque rond. Règle inchangée (gauche B 1-15 · I 16-30 · N 31-45 · G 46-60 ·
+#    droite O 61-75), crieur 1-75. (generators/losange_canva.py ; l'ancien losange.py n'est plus appelé)
+try:
+    from generators import losange_canva
+    _ECO_IMG_GARDER_BLANC.add("losange_canva")
+    _ECO_VALIDES_21_11.add("losange_canva")
+    GRIS_PARTICULIERS.pop("losange", None)
+    _enregistrer_paire("losange", "LOSANGE · 8 boules", "🪁", 12, losange_canva.generer_pdf)
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("losange")
+    _TEINTE_CANVA.add("losange")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[LOSANGE] nouvelle maquette — 12 cartons par feuille")
+except Exception as _e_los:
+    print("[LOSANGE] nouvelle maquette non chargée :", repr(_e_los))
+
+# 🚀 28/11 — SPACE X · 4 boules nouvelle maquette Canva (« space_x_starship_canva_12_A4 ») : titre SPACE X,
+#    la fusée Starship, planètes et étoiles, 4 ronds, 12 cartons par feuille A4 portrait (au lieu de 15),
+#    chiffres Latin Modern 30 pt + plages. Règle inchangée (haut-gauche 1-19 · haut-droite 20-39 ·
+#    bas-gauche 40-69 · bas-droite 70-90), crieur 1-90. (generators/spacex_canva.py ; l'ancien spacex.py
+#    n'est plus appelé)
+try:
+    from generators import spacex_canva
+    _ECO_IMG_GARDER_BLANC.add("spacex_canva")
+    _ECO_VALIDES_21_11.add("spacex_canva")
+    GRIS_PARTICULIERS.pop("spacex", None)
+    _enregistrer_paire("spacex", "SPACE X", "🚀", 12, spacex_canva.generer_pdf)
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("spacex")
+    _TEINTE_CANVA.add("spacex")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[SPACE X] nouvelle maquette — 12 cartons par feuille")
+except Exception as _e_spx:
+    print("[SPACE X] nouvelle maquette non chargée :", repr(_e_spx))
+
+# 🥂 28/11 — CHAMPAGNE nouvelle maquette Canva (« champagne_canva_9_A4_30pt ») : la bouteille qui saute,
+#    les flûtes, rubans et étincelles, colonne B-I-N-G-O avec la plage sous chaque lettre, 12 bulles,
+#    9 cartons par feuille A4 PORTRAIT, chiffres Latin Modern 30 pt. Règle inchangée (B 1 · I 3 · N 4 ·
+#    G 3 · O 1, triés), crieur 1-75. (generators/champagne_canva.py ; l'ancien champagne.py n'est plus appelé)
+try:
+    from generators import champagne_canva
+    _ECO_IMG_GARDER_BLANC.add("champagne_canva")
+    _ECO_VALIDES_21_11.add("champagne_canva")
+    GRIS_PARTICULIERS.pop("champagne", None)
+    _enregistrer_paire("champagne", "CHAMPAGNE", "\U0001f942", 9, champagne_canva.generer_pdf)
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("champagne")
+    _TEINTE_CANVA.add("champagne")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[CHAMPAGNE] nouvelle maquette Canva — 9 cartons par feuille")
+except Exception as _e_chp:
+    print("[CHAMPAGNE] nouvelle maquette non chargée :", repr(_e_chp))
+
+# 💛 28/11 — LOVE nouvelle maquette Canva (« love_canva_12_A4_fin2 ») : le cœur aux roses et rubans,
+#    les lettres L O V E avec la plage à côté, grille 4 x 3, 12 cartons par feuille A4 portrait,
+#    chiffres Latin Modern 30 pt. Règle inchangée (3 numéros par colonne, triés : L 1-15 · O 16-30 ·
+#    V 31-45 · E 46-60), crieur 1-60. (generators/love_canva.py ; l'ancien love.py n'est plus appelé)
+try:
+    from generators import love_canva
+    _ECO_IMG_GARDER_BLANC.add("love_canva")
+    _ECO_VALIDES_21_11.add("love_canva")
+    GRIS_PARTICULIERS.pop("love", None)
+    _enregistrer_paire("love", "LOVE", "\U0001f49b", 12, love_canva.generer_pdf)
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("love")
+    _TEINTE_CANVA.add("love")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[LOVE] nouvelle maquette Canva — 12 cartons par feuille")
+except Exception as _e_lov:
+    print("[LOVE] nouvelle maquette non chargée :", repr(_e_lov))
+
+# 👑 28/11 — KING 40 nouvelle maquette Canva (« king40_canva_12_A4_v2 ») : la couronne et ses rubans,
+#    le titre KING 40, grille 4 x 3 avec la plage en haut de chaque colonne, 12 cartons par feuille
+#    A4 portrait, chiffres Latin Modern 30 pt. Règle inchangée (3 numéros par colonne, triés :
+#    1-10 · 11-20 · 21-30 · 31-40), crieur 1-40. (generators/king40_canva.py ; l'ancien king.py n'est plus appelé)
+try:
+    from generators import king40_canva
+    _ECO_IMG_GARDER_BLANC.add("king40_canva")
+    _ECO_VALIDES_21_11.add("king40_canva")
+    GRIS_PARTICULIERS.pop("king", None)
+    _enregistrer_paire("king", "KING 40", "\U0001f451", 12, king40_canva.generer_pdf)
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("king")
+    _TEINTE_CANVA.add("king")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[KING 40] nouvelle maquette Canva — 12 cartons par feuille")
+except Exception as _e_k40:
+    print("[KING 40] nouvelle maquette non chargée :", repr(_e_k40))
+
+# 🍕 28/11 — ITALIA PIZZA nouvelle maquette Canva (« italia_pizza_canva_12_A4_v3 ») : titre ITALIA PIZZA,
+#    la toque, la pizza en six parts, un numéro par part avec sa plage, Tél : 89 22 23 05 · by 2KEA,
+#    12 cartons par feuille A4 portrait (au lieu de 10), chiffres DejaVu ExtraLight 30 pt. Règle
+#    inchangée (1-13 · 14-25 · 26-38 · 39-50 · 51-63 · 64-75 dans le sens des aiguilles d'une montre),
+#    crieur 1-75. (generators/italia_pizza_canva.py ; l'ancien italia.py n'est plus appelé)
+try:
+    from generators import italia_pizza_canva
+    _ECO_IMG_GARDER_BLANC.add("italia_pizza_canva")
+    _ECO_VALIDES_21_11.add("italia_pizza_canva")
+    GRIS_PARTICULIERS.pop("italia", None)
+    _enregistrer_paire("italia", "ITALIA PIZZA", "🇮🇹", 12, italia_pizza_canva.generer_pdf)
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("italia")
+    _TEINTE_CANVA.add("italia")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[ITALIA PIZZA] nouvelle maquette Canva — 12 cartons par feuille")
+except Exception as _e_itp:
+    print("[ITALIA PIZZA] nouvelle maquette non chargée :", repr(_e_itp))
+
+# ☀️ 28/11 — MARDI PAIR 90 nouvelle maquette Canva (« mardi_pair90_canva_12_A4 ») : le soleil couchant,
+#    le voilier et le cocotier, titre MARDI PAIR 90, 10 bulles en 2 colonnes, « 2Kea&Associé », 12 cartons
+#    par feuille A4 portrait, chiffres Latin Modern 30 pt. Règle inchangée (10 pairs de 2 à 90, tirage
+#    libre, triés), crieur : les 45 pairs. (generators/mardi_pair90_canva.py ; l'ancien n'est plus appelé)
+try:
+    from generators import mardi_pair90_canva
+    _ECO_IMG_GARDER_BLANC.add("mardi_pair90_canva")
+    _ECO_VALIDES_21_11.add("mardi_pair90_canva")
+    GRIS_PARTICULIERS.pop("mardi_pair90", None)
+    _enregistrer_paire("mardi_pair90", "MARDI PAIR 90", "☀️", 12, mardi_pair90_canva.generer_pdf)
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("mardi_pair90")
+    _TEINTE_CANVA.add("mardi_pair90")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[MARDI PAIR 90] nouvelle maquette Canva — 12 cartons par feuille")
+except Exception as _e_mp9:
+    print("[MARDI PAIR 90] nouvelle maquette non chargée :", repr(_e_mp9))
+
+# 🌙 28/11 — LUNDI PAIR 74 nouvelle maquette Canva (« lundi_pair74_canva_12_A4 ») : le cocotier, la lune,
+#    les nuages et les étoiles, titre LUNDI PAIR 74, 10 bulles en 2 colonnes, « 2Kea&Associé », 12 cartons
+#    par feuille A4 portrait, chiffres Latin Modern 30 pt. Règle inchangée (10 pairs de 2 à 74, tirage
+#    libre, triés), crieur : les 37 pairs. (generators/lundi_pair74_canva.py ; l'ancien n'est plus appelé)
+try:
+    from generators import lundi_pair74_canva
+    _ECO_IMG_GARDER_BLANC.add("lundi_pair74_canva")
+    _ECO_VALIDES_21_11.add("lundi_pair74_canva")
+    GRIS_PARTICULIERS.pop("lundi_pair74", None)
+    _enregistrer_paire("lundi_pair74", "LUNDI PAIR 74", "🌙", 12, lundi_pair74_canva.generer_pdf)
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("lundi_pair74")
+    _TEINTE_CANVA.add("lundi_pair74")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[LUNDI PAIR 74] nouvelle maquette Canva — 12 cartons par feuille")
+except Exception as _e_lp7:
+    print("[LUNDI PAIR 74] nouvelle maquette non chargée :", repr(_e_lp7))
+
+# 😄 28/11 — LETTRE L nouvelle maquette Canva (« lettre_l_canva_12_A4 ») : le grand L et ses 9 cases,
+#    titre LETTRE L, les étoiles, plages au bras et au pied, 12 cartons par feuille A4 portrait (au lieu
+#    de 16), chiffres Latin Modern 30 pt. Règle inchangée (bras 5 numéros 1-15 triés · pied 16-30 /
+#    31-45 / 46-60 / 61-75), crieur 1-75. Reste « sans image » (dessin au trait).
+#    (generators/lettre_l_canva.py ; l'ancien lettre_l.py n'est plus appelé)
+try:
+    from generators import lettre_l_canva
+    _ECO_IMG_GARDER_BLANC.add("lettre_l_canva")
+    _ECO_VALIDES_21_11.add("lettre_l_canva")
+    GRIS_PARTICULIERS.pop("lettre_l", None)
+    _enregistrer_paire("lettre_l", "LETTRE L", "\U0001f604", 12, lettre_l_canva.generer_pdf)
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("lettre_l")
+    _TEINTE_CANVA.add("lettre_l")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[LETTRE L] nouvelle maquette Canva — 12 cartons par feuille")
+except Exception as _e_ltl:
+    print("[LETTRE L] nouvelle maquette non chargée :", repr(_e_ltl))
+
+# 😃 28/11 — LETTRE U nouvelle maquette Canva (« lettre_u_canva_12_A4 ») : le grand U et ses 13 cases,
+#    titre LETTRE U, les étoiles, plages aux bras et au fond, 12 cartons par feuille A4 portrait,
+#    chiffres Latin Modern 30 pt. Règle inchangée (bras gauche 5 numéros 1-15 triés · fond 16-30 /
+#    31-45 / 46-60 · bras droit 5 numéros 61-75 triés), crieur 1-75.
+#    (generators/lettre_u_canva.py ; l'ancien lettre_u.py n'est plus appelé)
+try:
+    from generators import lettre_u_canva
+    _ECO_IMG_GARDER_BLANC.add("lettre_u_canva")
+    _ECO_VALIDES_21_11.add("lettre_u_canva")
+    GRIS_PARTICULIERS.pop("lettre_u", None)
+    _enregistrer_paire("lettre_u", "LETTRE U", "\U0001f603", 12, lettre_u_canva.generer_pdf)
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("lettre_u")
+    _TEINTE_CANVA.add("lettre_u")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[LETTRE U] nouvelle maquette Canva — 12 cartons par feuille")
+except Exception as _e_ltu:
+    print("[LETTRE U] nouvelle maquette non chargée :", repr(_e_ltu))
