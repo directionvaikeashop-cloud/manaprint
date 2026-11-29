@@ -10427,3 +10427,271 @@ try:
     print("[BIO] nouvelle maquette Canva — 16 cartons par feuille")
 except Exception as _e_bio:
     print("[BIO] nouvelle maquette non chargée :", repr(_e_bio))
+
+# 🎐 28/11 — INO 8 boules nouvelle maquette Canva (« ino8_canva_16_A4 ») : lettres I N O avec la plage à côté, grille
+#    3 x 3 avec le milieu vide, 16 cartons par feuille A4 paysage, chiffres Latin Modern 42 pt (au max). Règle
+#    inchangée (I 3 de 16-30 · N 2 de 31-45 · O 3 de 61-75, triés). (generators/ino8_canva.py ; l'ancien ino8.py
+#    n'est plus appelé)
+try:
+    from generators import ino8_canva
+    _ECO_IMG_GARDER_BLANC.add("ino8_canva")
+    _ECO_VALIDES_21_11.add("ino8_canva")
+    GRIS_PARTICULIERS.pop("ino8", None)
+    _enregistrer_paire("ino8", "INO 8 boules", "\U0001f390", 16, ino8_canva.generer_pdf)
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("ino8")
+    _TEINTE_CANVA.add("ino8")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[INO 8] nouvelle maquette Canva — 16 cartons par feuille")
+except Exception as _e_in8:
+    print("[INO 8] nouvelle maquette non chargée :", repr(_e_in8))
+
+# 🔵 28/11 — 60 BOULES nouvelle maquette Canva (« boules60_canva_12_A4 ») : « JEU 60 • 8 BOULES • BY 2KEA • PAPEETE »,
+#    grille 4 x 2, plage dans le coin de la case du haut de chaque colonne, 12 cartons par feuille A4 portrait,
+#    chiffres Latin Modern 44 pt (au max). Règle inchangée (2 numéros par colonne triés : 1-15 · 16-30 · 31-45 ·
+#    46-60), crieur 1-60. (generators/boules60_canva.py ; l'ancien boules60.py n'est plus appelé)
+try:
+    from generators import boules60_canva
+    _ECO_IMG_GARDER_BLANC.add("boules60_canva")
+    _ECO_VALIDES_21_11.add("boules60_canva")
+    GRIS_PARTICULIERS.pop("boules60", None)
+    _enregistrer_paire("boules60", "60 BOULES", "\U0001f535", 12, boules60_canva.generer_pdf)
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("boules60")
+    _TEINTE_CANVA.add("boules60")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[60 BOULES] nouvelle maquette Canva — 12 cartons par feuille")
+except Exception as _e_b60:
+    print("[60 BOULES] nouvelle maquette non chargée :", repr(_e_b60))
+
+# 🎯 28/11 — 4 COIN nouvelle maquette Canva (« coins4_canva_12_A4 ») : titre 4 COINS, 4 blocs arrondis de 2 x 2 cases,
+#    89 52 98 83, plage au-dessus de chaque bloc, 12 cartons par feuille A4 portrait, chiffres Latin Modern 34 pt
+#    (au max). Règle inchangée (HG 1-15 · HD 61-75 · BG 16-30 · BD 46-60, 4 par bloc, ordre libre).
+#    (generators/quatre_coin_canva.py ; l'ancien quatre_coin.py n'est plus appelé)
+try:
+    from generators import quatre_coin_canva
+    _ECO_IMG_GARDER_BLANC.add("quatre_coin_canva")
+    _ECO_VALIDES_21_11.add("quatre_coin_canva")
+    GRIS_PARTICULIERS.pop("quatre_coin", None)
+    _enregistrer_paire("quatre_coin", "4 COIN", "\U0001f3af", 12, quatre_coin_canva.generer_pdf)
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("quatre_coin")
+    _TEINTE_CANVA.add("quatre_coin")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[4 COIN] nouvelle maquette Canva — 12 cartons par feuille")
+except Exception as _e_qc:
+    print("[4 COIN] nouvelle maquette non chargée :", repr(_e_qc))
+
+# 🎏 28/11 — INO 5 boules nouvelle maquette Canva (« ino_canva_16_A4 ») : lettres I N O avec la plage à côté, grille
+#    3 x 3 en escalier, 16 cartons par feuille A4 paysage, chiffres Latin Modern 42 pt (au max). Règle inchangée
+#    (O haut 61-75 · N milieu 31-45 · bas I 16-30 · N 31-45 · O 61-75). Le filigrane reste possible (JEUX_MOTIF).
+#    (generators/ino_canva.py ; l'ancien ino.py n'est plus appelé)
+try:
+    from generators import ino_canva
+    _ECO_IMG_GARDER_BLANC.add("ino_canva")
+    _ECO_VALIDES_21_11.add("ino_canva")
+    GRIS_PARTICULIERS.pop("ino", None)
+    _enregistrer_paire("ino", "INO 5 boules", "\U0001f38f", 16, ino_canva.generer_pdf)
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("ino")
+    _TEINTE_CANVA.add("ino")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[INO 5] nouvelle maquette Canva — 16 cartons par feuille")
+except Exception as _e_in5:
+    print("[INO 5] nouvelle maquette non chargée :", repr(_e_in5))
+
+# 🔠 28/11 — BGO nouvelle maquette Canva (« bgo_canva_16_A4 ») : lettres B G O avec la plage à côté, grille 3 x 2,
+#    16 cartons par feuille A4 paysage, chiffres Latin Modern 48 pt (au max). Règle inchangée (2 numéros par
+#    colonne triés : B 1-15 · G 46-60 · O 61-75). (generators/bgo_canva.py ; l'ancien bgo.py n'est plus appelé)
+try:
+    from generators import bgo_canva
+    _ECO_IMG_GARDER_BLANC.add("bgo_canva")
+    _ECO_VALIDES_21_11.add("bgo_canva")
+    GRIS_PARTICULIERS.pop("bgo", None)
+    _enregistrer_paire("bgo", "BGO", "\U0001f520", 16, bgo_canva.generer_pdf)
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("bgo")
+    _TEINTE_CANVA.add("bgo")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[BGO] nouvelle maquette Canva — 16 cartons par feuille")
+except Exception as _e_bgo:
+    print("[BGO] nouvelle maquette non chargée :", repr(_e_bgo))
+
+# 🎳 28/11 — NGO nouvelle maquette Canva (« ngo_canva_16_A4 ») : lettres N G O avec la plage à côté, grille 3 x 3 avec
+#    le milieu vide, 16 cartons par feuille A4 paysage, chiffres Latin Modern 42 pt (au max). Règle inchangée
+#    (N 3 de 31-45 · G 2 de 46-60 · O 3 de 61-75, triés). (generators/ngo_canva.py ; l'ancienne planche n'est plus
+#    appelée pour « ngo » — NGO CASINO n'est pas touché)
+try:
+    from generators import ngo_canva
+    _ECO_IMG_GARDER_BLANC.add("ngo_canva")
+    _ECO_VALIDES_21_11.add("ngo_canva")
+    GRIS_PARTICULIERS.pop("ngo", None)
+    _enregistrer_paire("ngo", "NGO", "\U0001f3b3", 16, ngo_canva.generer_pdf)
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("ngo")
+    _TEINTE_CANVA.add("ngo")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[NGO] nouvelle maquette Canva — 16 cartons par feuille")
+except Exception as _e_ngo:
+    print("[NGO] nouvelle maquette non chargée :", repr(_e_ngo))
+
+# 🎳 28/11 — 40 BOULES nouvelle maquette Canva (« boules40_canva_12_A4 ») : titre 40 BOULES, grille de 5 colonnes
+#    (2 · 1 grande · 2 · 1 grande · 2), plage dans le coin haut de chaque colonne, 12 cartons par feuille A4 portrait,
+#    chiffres Latin Modern 38 pt (au max). Règle inchangée (1-8 : 2 · 9-16 : 1 · 17-24 : 2 · 25-32 : 1 · 33-40 : 2),
+#    crieur 1-40. Le filigrane reste possible (JEUX_MOTIF). (generators/boules40_canva.py ; l'ancien n'est plus appelé)
+try:
+    from generators import boules40_canva
+    _ECO_IMG_GARDER_BLANC.add("boules40_canva")
+    _ECO_VALIDES_21_11.add("boules40_canva")
+    GRIS_PARTICULIERS.pop("boules40", None)
+    _enregistrer_paire("boules40", "40 BOULES", "\U0001f3b3", 12, boules40_canva.generer_pdf)
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("boules40")
+    _TEINTE_CANVA.add("boules40")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[40 BOULES] nouvelle maquette Canva — 12 cartons par feuille")
+except Exception as _e_b40:
+    print("[40 BOULES] nouvelle maquette non chargée :", repr(_e_b40))
+
+# ⚡ 28/11 — ZIN nouvelle maquette Canva (« zin_canva_16_A4 ») : lettres Z I N avec la plage à côté, grille 3 x 2,
+#    16 cartons par feuille A4 paysage, chiffres Latin Modern 48 pt (au max). Règle inchangée (2 numéros par
+#    colonne triés : Z 1-12 · I 13-24 · N 25-36), crieur 1-36. (generators/zin_canva.py ; l'ancien n'est plus appelé)
+try:
+    from generators import zin_canva
+    _ECO_IMG_GARDER_BLANC.add("zin_canva")
+    _ECO_VALIDES_21_11.add("zin_canva")
+    GRIS_PARTICULIERS.pop("zin", None)
+    _enregistrer_paire("zin", "ZIN", "⚡", 16, zin_canva.generer_pdf)
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("zin")
+    _TEINTE_CANVA.add("zin")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[ZIN] nouvelle maquette Canva — 16 cartons par feuille")
+except Exception as _e_zin:
+    print("[ZIN] nouvelle maquette non chargée :", repr(_e_zin))
+
+# 🌊 28/11 — ANI nouvelle maquette Canva (« ani_canva_16_A4 ») : lettres A N I avec la plage à côté, grille 3 x 3,
+#    16 cartons par feuille A4 paysage, chiffres Latin Modern 42 pt (au max). Règle inchangée (3 numéros par colonne
+#    triés : A 61-70 · N 71-80 · I 81-90), crieur 61-90. TEAHUPOO n'est pas touché.
+#    (generators/ani_canva.py ; l'ancien ani.py n'est plus appelé pour ANI)
+try:
+    from generators import ani_canva
+    _ECO_IMG_GARDER_BLANC.add("ani_canva")
+    _ECO_VALIDES_21_11.add("ani_canva")
+    GRIS_PARTICULIERS.pop("ani", None)
+    _enregistrer_paire("ani", "ANI", "\U0001f30a", 16, ani_canva.generer_pdf)
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("ani")
+    _TEINTE_CANVA.add("ani")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[ANI] nouvelle maquette Canva — 16 cartons par feuille")
+except Exception as _e_ani:
+    print("[ANI] nouvelle maquette non chargée :", repr(_e_ani))
+
+# 🍀 28/11 — CHANCE nouvelle maquette Canva (« chance_canva_12_A4 ») : « Carte N° », titre CHANCE, 5 trèfles avec leur
+#    plage, 12 cartons par feuille A4 portrait, chiffres Latin Modern 34 pt (au max). Règle inchangée (1-20 · 21-40 ·
+#    41-60 · 61-75 · 76-90, un par trèfle), crieur 1-90. (generators/chance_canva.py ; l'ancien n'est plus appelé)
+try:
+    from generators import chance_canva
+    _ECO_IMG_GARDER_BLANC.add("chance_canva")
+    _ECO_VALIDES_21_11.add("chance_canva")
+    GRIS_PARTICULIERS.pop("chance", None)
+    _enregistrer_paire("chance", "CHANCE 5 boules", "\U0001f340", 12, chance_canva.generer_pdf)
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("chance")
+    _TEINTE_CANVA.add("chance")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[CHANCE] nouvelle maquette Canva — 12 cartons par feuille")
+except Exception as _e_chc:
+    print("[CHANCE] nouvelle maquette non chargée :", repr(_e_chc))
+
+# 🍵 28/11 — TEA nouvelle maquette Canva (« tea_verres_canva_16_A4 ») : titre TEA, 6 verres de bubble tea avec leur
+#    pastille blanche, plage au-dessus du verre du haut de chaque colonne, 16 cartons par feuille A4 paysage,
+#    chiffres Latin Modern 30 pt. Règle inchangée (2 numéros par colonne triés : 35-45 · 46-56 · 57-67), crieur 35-67.
+#    (generators/tea_canva.py ; l'ancien tea.py n'est plus appelé)
+try:
+    from generators import tea_canva
+    _ECO_IMG_GARDER_BLANC.add("tea_canva")
+    _ECO_VALIDES_21_11.add("tea_canva")
+    GRIS_PARTICULIERS.pop("tea", None)
+    _enregistrer_paire("tea", "TEA", "\U0001f375", 16, tea_canva.generer_pdf)
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("tea")
+    _TEINTE_CANVA.add("tea")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[TEA] nouvelle maquette Canva — 16 cartons par feuille")
+except Exception as _e_tea:
+    print("[TEA] nouvelle maquette non chargée :", repr(_e_tea))
+
+# 🧙 28/11 — WIZ 4 boules nouvelle maquette Canva (« wiz_canva_16_A4 ») : lettres W I Z avec la plage à côté, grille
+#    grande case en haut / deux au milieu / grande en bas, 16 cartons par feuille A4 paysage, chiffres Latin Modern
+#    42 pt (au max). Règle inchangée (haut et bas I 16-30 · gauche W 1-15 · droite Z 31-45), crieur 1-45.
+#    (generators/wiz_canva.py ; l'ancien wiz.py n'est plus appelé)
+try:
+    from generators import wiz_canva
+    _ECO_IMG_GARDER_BLANC.add("wiz_canva")
+    _ECO_VALIDES_21_11.add("wiz_canva")
+    GRIS_PARTICULIERS.pop("wiz", None)
+    _enregistrer_paire("wiz", "WIZ 4 boules", "\U0001f9d9", 16, wiz_canva.generer_pdf)
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("wiz")
+    _TEINTE_CANVA.add("wiz")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[WIZ] nouvelle maquette Canva — 16 cartons par feuille")
+except Exception as _e_wiz:
+    print("[WIZ] nouvelle maquette non chargée :", repr(_e_wiz))
+
+# 🌿 28/11 — BIO 6 boules nouvelle maquette Canva (« bio6_canva_16_A4 ») : lettres B I O avec la plage à côté, grille
+#    3 x 2, 16 cartons par feuille A4 paysage, chiffres Latin Modern 48 pt (au max). Règle inchangée (2 numéros par
+#    colonne triés : B 1-15 · I 16-30 · O 61-75). Le filigrane reste possible (JEUX_MOTIF).
+#    (generators/bio6_canva.py ; l'ancien bio5.py n'est plus appelé)
+try:
+    from generators import bio6_canva
+    _ECO_IMG_GARDER_BLANC.add("bio6_canva")
+    _ECO_VALIDES_21_11.add("bio6_canva")
+    GRIS_PARTICULIERS.pop("bio5", None)
+    _enregistrer_paire("bio5", "BIO 6 boules", "\U0001f33f", 16, bio6_canva.generer_pdf)
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("bio5")
+    _TEINTE_CANVA.add("bio5")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[BIO 6] nouvelle maquette Canva — 16 cartons par feuille")
+except Exception as _e_bi6:
+    print("[BIO 6] nouvelle maquette non chargée :", repr(_e_bi6))
+
+# 🎲 28/11 — POL 6 boules nouvelle maquette Canva (« pol_canva_16_A4 ») : titre POL, grille 3 x 2, plage dans le coin
+#    de la case du haut de chaque colonne, 16 cartons par feuille A4 paysage, chiffres Latin Modern 48 pt (au max).
+#    Règle inchangée (2 numéros par colonne triés : 30-40 · 41-50 · 51-60), crieur 30-60.
+#    (generators/pol_canva.py ; l'ancien pol.py n'est plus appelé)
+try:
+    from generators import pol_canva
+    _ECO_IMG_GARDER_BLANC.add("pol_canva")
+    _ECO_VALIDES_21_11.add("pol_canva")
+    GRIS_PARTICULIERS.pop("pol", None)
+    _enregistrer_paire("pol", "POL 6 boules", "\U0001f3b2", 16, pol_canva.generer_pdf)
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("pol")
+    _TEINTE_CANVA.add("pol")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[POL] nouvelle maquette Canva — 16 cartons par feuille")
+except Exception as _e_pol:
+    print("[POL] nouvelle maquette non chargée :", repr(_e_pol))
+
+# 🎫 28/11 — OHANA 75 · 10 boules en bandeau, nouvelle maquette Canva (« ohana75_10boules_canva_12_A4 ») : titre
+#    10 BOULES, la guirlande de fleurs, 10 cases, plage au-dessus de chaque paire, 12 bandeaux par feuille A4 paysage
+#    (au lieu de 18), chiffres Latin Modern 30 pt. Remplace la planche du jeu « ohana75_10b18 » (même
+#    identifiant). Règle inchangée (deux numéros par plage de 15, le petit d'abord), crieur 1-75.
+#    Le OHANA 75 · 10 boules « ohana75_10b » n'est PAS touché. (generators/ohana75_10b_canva.py)
+try:
+    from generators import ohana75_10b_canva
+    _ECO_IMG_GARDER_BLANC.add("ohana75_10b_canva")
+    _ECO_VALIDES_21_11.add("ohana75_10b_canva")
+    GRIS_PARTICULIERS.pop("ohana75_10b18", None)
+    _enregistrer_paire("ohana75_10b18", "OHANA 75 · 10 boules / 12 grilles", "\U0001f3ab", 12, ohana75_10b_canva.generer_pdf)
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("ohana75_10b18")
+    _TEINTE_CANVA.add("ohana75_10b18")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[OHANA 10B] nouvelle maquette Canva — 12 bandeaux par feuille")
+except Exception as _e_o10:
+    print("[OHANA 10B] nouvelle maquette non chargée :", repr(_e_o10))
