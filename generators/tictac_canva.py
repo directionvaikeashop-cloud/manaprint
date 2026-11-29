@@ -28,13 +28,24 @@ CELL_W, CELL_H = 198.4252, 210.4724
 NOIR = colors.black
 POLICE_NUM = "Helvetica-Bold"
 # (centre x, ligne de base, taille) : 12h, 1h30, 3h, 4h30, 6h, 7h30, 9h, 10h30
-CASES = [(99.211, 140.173, 28), (142.505, 122.240, 28), (160.439, 78.945, 28), (142.505, 35.650, 28),
-         (99.211, 17.717, 28), (55.915, 35.650, 28), (37.982, 78.945, 28), (55.915, 122.240, 28)]
+CASES = [(99.200, 138.100, 28.5), (142.600, 120.300, 28.5), (160.400, 77.000, 28.5), (142.600, 33.700, 28.5), (99.200, 15.700, 28.5), (56.000, 33.700, 28.5), (38.000, 77.000, 28.5), (56.000, 120.300, 28.5)]
 # (x, y, largeur, hauteur, n° du dessin) : sablier, montre à gousset, cadran, réveil, fleurs
 _IMGS = [(11.33858, 166.252, 16.52039, 28.34646, 0), (163.1109, 167.3858, 25.89372, 30.61417, 1),
          (15.30709, 4.818898, 167.811, 167.811, 2), (5.102362, 5.102362, 18.86414, 24.94488, 3),
          (171.5072, 5.102362, 21.8156, 24.94488, 4)]
 BANDS = [(1, 11), (12, 22), (23, 34), (35, 45), (46, 56), (57, 68), (69, 79), (80, 90)]
+
+# 🏷️ 28/11 (Maeva : « mettre les plages ») : la plage écrite près de chaque numéro
+LABELS = [
+    ('1-11', 99.200, 161.600, 4.8, True),
+    ('12-22', 142.600, 143.800, 4.8, True),
+    ('23-34', 160.400, 100.500, 4.8, True),
+    ('35-45', 142.600, 57.200, 4.8, True),
+    ('46-56', 99.200, 39.200, 4.8, True),
+    ('57-68', 56.000, 57.200, 4.8, True),
+    ('69-79', 38.000, 100.500, 4.8, True),
+    ('80-90', 56.000, 143.800, 4.8, True),
+]
 
 MARGE_SURE = 6 * 72 / 25.4
 ECHELLE = min((PAGE_W - 2 * MARGE_SURE) / PAGE_W, (PAGE_H - 2 * MARGE_SURE) / PAGE_H)
@@ -103,6 +114,8 @@ def _billet(c, ox, oy, serie, nums, col):
     _txt(c, "N\u00b0 %05d" % serie, 9.637795, 199.1339, "Helvetica-Bold", 5, colors.Color(.2, .2, .2))
     for (x, y, t), n in zip(CASES, nums):
         _txt(c, str(n), x, y, POLICE_NUM, t, col, centre=True)
+    for pl_, lx_, ly_, ls_, ctr_ in LABELS:
+        _txt(c, pl_, lx_, ly_, "Helvetica-Bold", ls_, NOIR, centre=ctr_)
     c.restoreState()
 
 
