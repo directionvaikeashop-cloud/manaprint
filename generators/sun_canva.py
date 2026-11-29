@@ -34,6 +34,13 @@ CASES = ([(40.370, y, 30) for y in _Y] + [(105.236, y, 30) for y in _Y[:2]]
 _IMGS = [(9.637795, 117.0709, 18.15713, 23.24409, 0), (156.8976, 119.9055, 43.93701, 20.09701, 1),
          (84.12642, 22.96063, 42.2196, 26.64567, 2)]
 
+# 🏷️ 28/11 (Maeva : « mettre les plages ») : la plage écrite près de chaque numéro
+LABELS = [
+    ('1 à 8', 40.370, 114.600, 5.0, True),
+    ('9 à 16', 105.236, 114.600, 5.0, True),
+    ('17 à 24', 170.102, 114.600, 5.0, True),
+]
+
 MARGE_SURE = 6 * 72 / 25.4
 ECHELLE = min((PAGE_W - 2 * MARGE_SURE) / PAGE_W, (PAGE_H - 2 * MARGE_SURE) / PAGE_H)
 DECAL_X = (PAGE_W - PAGE_W * ECHELLE) / 2.0
@@ -102,6 +109,8 @@ def _billet(c, ox, oy, serie, nums, col):
     _txt(c, "%06d" % serie, 176.5935, 10.34646, "Helvetica", 6.5, colors.Color(.15, .15, .15))
     for (x, y, t), n in zip(CASES, nums):
         _txt(c, str(n), x, y, POLICE_NUM, t, col, centre=True)
+    for pl_, lx_, ly_, ls_, ctr_ in LABELS:
+        _txt(c, pl_, lx_, ly_, "Helvetica-Bold", ls_, NOIR, centre=ctr_)
     c.restoreState()
 
 
