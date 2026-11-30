@@ -7,6 +7,8 @@ gecko, le titre HOIMAI en haut, RANIHEI SISTERS & SHOP · 87 77 39 19 en bas, le
 RÈGLE (celle de la maquette) : 11 numéros différents de 1 à 90 rangés du plus petit au plus grand —
 les 5 plus petits dans les œufs de gauche (de haut en bas), le 6e dans l'œuf du centre, les 5 plus grands
 dans les œufs de droite (de haut en bas). Crieur : 1 à 90.
+29/11 — PLAGES (demande de Maeva) : un numéro par plage, écrite en petit dans chaque case, dans l\'ordre
+ci-dessus : 1-9 · 10-17 · 18-25 · 26-33 · 34-41 · 42-49 · 50-57 · 58-65 · 66-73 · 74-81 · 82-90.
 Chiffres Helvetica (= Liberation Sans de la maquette) grossis à 32 pt (28 pt sur la maquette), resserrés si
 besoin pour ne jamais toucher le bord de l'œuf.
 Le tout est réduit pour garder 6 mm de marge d'impression (Konica / Sharp)."""
@@ -33,6 +35,7 @@ _OEUF = [(21.118, 0.0), (20.673, 2.356), (20.012, 4.685), (19.154, 6.964), (18.1
 _YG = [231.874, 185.9528, 140.0315, 94.1102, 48.189]
 # ordre des numéros triés : gauche haut->bas, centre, droite haut->bas
 CASES = [(28.4882, y) for y in _YG] + [(105.2362, 140.0315)] + [(181.9843, y) for y in _YG]
+PLAGES = [(1, 9), (10, 17), (18, 25), (26, 33), (34, 41), (42, 49), (50, 57), (58, 65), (66, 73), (74, 81), (82, 90)]
 _IMGS = [(52.41515, 15.30709, 105.6421, 249.4488, 0)]
 
 
@@ -58,9 +61,10 @@ _DEJA = set()
 
 
 def _numeros(rng):
+    """29/11 : un numéro par plage (PLAGES, dans l'ordre des cases) — demande de Maeva « mettre les plages »."""
     t = None
     for _ in range(500):
-        t = tuple(sorted(rng.sample(range(1, 91), 11)))
+        t = tuple(rng.randint(a, b) for a, b in PLAGES)
         if t not in _DEJA:
             break
     _DEJA.add(t)
@@ -120,6 +124,8 @@ def _billet(c, ox, oy, serie, nums, col):
         sc = min(100.0, 100.0 * _DISPO / w)
         to_ = c.beginText(x - w * sc / 200.0, y + _DY - _CAP / 2.0); to_.setFont(POLICE_NUM, TAILLE)
         to_.setHorizScale(sc); to_.setFillColor(col); to_.textOut(s_); c.drawText(to_)
+    for (x, y), (a, b) in zip(CASES, PLAGES):
+        _txt(c, "%d-%d" % (a, b), x, y - 19.0, "Helvetica-Bold", 4.6, NOIR, centre=True)
     c.restoreState()
 
 
