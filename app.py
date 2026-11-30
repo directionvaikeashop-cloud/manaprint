@@ -10853,3 +10853,176 @@ try:
     print("[BAAM] nouvelle maquette Canva — 12 cartons par feuille")
 except Exception as _e_baam:
     print("[BAAM] nouvelle maquette non chargée :", repr(_e_baam))
+
+# 🎴 29/11 — CARO-BOULE · 10 boules — NOUVEAU jeu, maquette Canva de Maeva (« carob_8_A4 ») :
+#    le cadre polynésien (fleurs, pirogue, montagne), 8 cartons par feuille A4 paysage (4 x 2),
+#    3 carrés · 2 ronds · double rond + 2 carrés · bandeau CARO-BOULE · rond <-> carré.
+#    Règle : 10 numéros différents de 1 à 90, rangés du plus petit au plus grand. Crieur 1-90.
+#    Crédit RANIHEI SISTERS & SHOP · 87 77 39 19.   (generators/carob_canva.py)
+try:
+    from generators import carob_canva
+    JEUX_PROPRIETAIRE["carob"] = "ranihei"
+    _ECO_IMG_GARDER_BLANC.add("carob_canva")
+    _ECO_VALIDES_21_11.add("carob_canva")
+    JEUX_AVEC_IMAGE.add("carob")
+    _enregistrer_paire("carob", "CARO-BOULE · 10 boules", "\U0001f3b4", 8, carob_canva.generer_pdf)
+    _PLAGES_CALLER["carob"] = (1, 90)
+    _BOULES_CALLER["carob"] = [n for n in range(1, 91)]
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("carob")
+    _TEINTE_CANVA.add("carob")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[CARO-BOULE] nouveau jeu — 8 cartons par feuille · %d jeux" % len(REGISTRE_JEUX))
+except Exception as _e_carob:
+    print("[CARO-BOULE] nouveau jeu non chargé :", repr(_e_carob))
+
+# ☕ 29/11 — FUSIONS — NOUVEAU jeu, maquette Canva de Maeva (« fusions2_A4 ») : A4 portrait, titre FUSIONS,
+#    9 billets (3 x 3), trois jeux réunis, une rangée chacun :
+#    CAFÉ 3 ronds (1-15 · 16-30 · 31-45) · ROSE DES VENTS 5 ronds (1-15 · 16-30 · 31-45 au centre ·
+#    46-60 · 61-75) · JAPON 4 ronds (2 x 1-15 sur l'éventail du haut · 46-60 · 76-90). Crieur 1-90.
+#    Crédit RANIHEI SISTERS & SHOP · 87 77 39 19.   (generators/fusions_canva.py)
+try:
+    from generators import fusions_canva
+    JEUX_PROPRIETAIRE["fusions"] = "ranihei"
+    _ECO_IMG_GARDER_BLANC.add("fusions_canva")
+    _ECO_VALIDES_21_11.add("fusions_canva")
+    JEUX_AVEC_IMAGE.add("fusions")
+    _enregistrer_paire("fusions", "FUSIONS · café · rose des vents · Japon", "☕", 9, fusions_canva.generer_pdf)
+    _PLAGES_CALLER["fusions"] = (1, 90)
+    _BOULES_CALLER["fusions"] = [n for n in range(1, 91)]
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("fusions")
+    _TEINTE_CANVA.add("fusions")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[FUSIONS] nouveau jeu — 9 billets par feuille · %d jeux" % len(REGISTRE_JEUX))
+except Exception as _e_fus:
+    print("[FUSIONS] nouveau jeu non chargé :", repr(_e_fus))
+
+# 🦎 29/11 — HOIMAI · 11 œufs — NOUVEAU jeu, maquette Canva de Maeva (« hoimai_oeufs_8_A4 ») :
+#    le gecko polynésien, 8 cartons par feuille A4 paysage (4 x 2), 5 œufs à gauche, 1 au centre,
+#    5 à droite. Règle : 11 numéros différents de 1 à 90 triés — les 5 plus petits à gauche, le 6e au
+#    centre, les 5 plus grands à droite. Crieur 1-90. Crédit RANIHEI SISTERS & SHOP · 87 77 39 19.
+#    (generators/hoimai_canva.py)
+try:
+    from generators import hoimai_canva
+    JEUX_PROPRIETAIRE["hoimai"] = "ranihei"
+    _ECO_IMG_GARDER_BLANC.add("hoimai_canva")
+    _ECO_VALIDES_21_11.add("hoimai_canva")
+    JEUX_AVEC_IMAGE.add("hoimai")
+    _enregistrer_paire("hoimai", "HOIMAI · 11 œufs", "\U0001f98e", 8, hoimai_canva.generer_pdf)
+    _PLAGES_CALLER["hoimai"] = (1, 90)
+    _BOULES_CALLER["hoimai"] = [n for n in range(1, 91)]
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("hoimai")
+    _TEINTE_CANVA.add("hoimai")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[HOIMAI] nouveau jeu — 8 cartons par feuille · %d jeux" % len(REGISTRE_JEUX))
+except Exception as _e_hoi:
+    print("[HOIMAI] nouveau jeu non chargé :", repr(_e_hoi))
+
+# 🎡 29/11 — DODGEMANIA · 5 boules — NOUVEAU jeu, maquette Canva de Maeva (« dodgemania_8_A4 ») :
+#    la fête foraine et ses autos tamponneuses, drapeaux à damier, 8 cartons par feuille A4 paysage (4 x 2),
+#    5 ronds sur leurs mâts. Règle : 5 numéros différents de 1 à 90 triés — bas gauche, milieu gauche,
+#    grand rond du haut, milieu droit, bas droit. Crieur 1-90. Crédit RANIHEI SISTERS & SHOP · 87 77 39 19.
+#    (generators/dodgemania_canva.py)
+try:
+    from generators import dodgemania_canva
+    JEUX_PROPRIETAIRE["dodgemania"] = "ranihei"
+    _ECO_IMG_GARDER_BLANC.add("dodgemania_canva")
+    _ECO_VALIDES_21_11.add("dodgemania_canva")
+    JEUX_AVEC_IMAGE.add("dodgemania")
+    _enregistrer_paire("dodgemania", "DODGEMANIA · 5 boules", "\U0001f3a1", 8, dodgemania_canva.generer_pdf)
+    _PLAGES_CALLER["dodgemania"] = (1, 90)
+    _BOULES_CALLER["dodgemania"] = [n for n in range(1, 91)]
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("dodgemania")
+    _TEINTE_CANVA.add("dodgemania")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[DODGEMANIA] nouveau jeu — 8 cartons par feuille · %d jeux" % len(REGISTRE_JEUX))
+except Exception as _e_dod:
+    print("[DODGEMANIA] nouveau jeu non chargé :", repr(_e_dod))
+
+# 🥽 29/11 — TECHNOLOGIA · 8 boules — NOUVEAU jeu, maquette Canva de Maeva (« technologia_8_A4 ») :
+#    le joueur au casque de réalité virtuelle, 8 cartons par feuille A4 paysage (4 x 2), 4 ronds à gauche,
+#    4 à droite. Règle : 8 numéros différents de 1 à 90 triés — les 4 plus petits à gauche, les 4 plus
+#    grands à droite (de haut en bas). Crieur 1-90. Crédit RANIHEI SISTERS & SHOP · 87 77 39 19.
+#    (generators/technologia_canva.py)
+try:
+    from generators import technologia_canva
+    JEUX_PROPRIETAIRE["technologia"] = "ranihei"
+    _ECO_IMG_GARDER_BLANC.add("technologia_canva")
+    _ECO_VALIDES_21_11.add("technologia_canva")
+    JEUX_AVEC_IMAGE.add("technologia")
+    _enregistrer_paire("technologia", "TECHNOLOGIA · 8 boules", "\U0001f97d", 8, technologia_canva.generer_pdf)
+    _PLAGES_CALLER["technologia"] = (1, 90)
+    _BOULES_CALLER["technologia"] = [n for n in range(1, 91)]
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("technologia")
+    _TEINTE_CANVA.add("technologia")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[TECHNOLOGIA] nouveau jeu — 8 cartons par feuille · %d jeux" % len(REGISTRE_JEUX))
+except Exception as _e_tec:
+    print("[TECHNOLOGIA] nouveau jeu non chargé :", repr(_e_tec))
+
+# 🎱 29/11 — BILLARD · 6 boules — NOUVEAU jeu, maquette Canva de Maeva (« billard_tri6e_8_A4 ») :
+#    la table de billard et le triangle de 6 billes, 8 cartons par feuille A4 paysage (4 x 2).
+#    Règle : 6 numéros différents de 1 à 90 dans les billes, sans ordre (comme la maquette). Crieur 1-90.
+#    Crédit RANIHEI SISTERS & SHOP · 87 77 39 19.   (generators/billard_canva.py)
+try:
+    from generators import billard_canva
+    JEUX_PROPRIETAIRE["billard"] = "ranihei"
+    _ECO_IMG_GARDER_BLANC.add("billard_canva")
+    _ECO_VALIDES_21_11.add("billard_canva")
+    JEUX_AVEC_IMAGE.add("billard")
+    _enregistrer_paire("billard", "BILLARD · 6 boules", "\U0001f3b1", 8, billard_canva.generer_pdf)
+    _PLAGES_CALLER["billard"] = (1, 90)
+    _BOULES_CALLER["billard"] = [n for n in range(1, 91)]
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("billard")
+    _TEINTE_CANVA.add("billard")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[BILLARD] nouveau jeu — 8 cartons par feuille · %d jeux" % len(REGISTRE_JEUX))
+except Exception as _e_bil:
+    print("[BILLARD] nouveau jeu non chargé :", repr(_e_bil))
+
+# 🕹️ 29/11 — GAME OVER · 8 boules — NOUVEAU jeu, maquette Canva de Maeva (« gameover_8_A4 ») :
+#    la borne d'arcade, 8 cartons par feuille A4 paysage (4 x 2), 6 ronds + 2 étoiles sur l'écran.
+#    Règle : 8 numéros différents de 1 à 90 triés dans l'ordre de lecture. Crieur 1-90.
+#    Crédit RANIHEI SISTERS & SHOP · 87 77 39 19.   (generators/gameover_canva.py)
+try:
+    from generators import gameover_canva
+    JEUX_PROPRIETAIRE["gameover"] = "ranihei"
+    _ECO_IMG_GARDER_BLANC.add("gameover_canva")
+    _ECO_VALIDES_21_11.add("gameover_canva")
+    JEUX_AVEC_IMAGE.add("gameover")
+    _enregistrer_paire("gameover", "GAME OVER · 8 boules", "\U0001f579", 8, gameover_canva.generer_pdf)
+    _PLAGES_CALLER["gameover"] = (1, 90)
+    _BOULES_CALLER["gameover"] = [n for n in range(1, 91)]
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("gameover")
+    _TEINTE_CANVA.add("gameover")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[GAME OVER] nouveau jeu — 8 cartons par feuille · %d jeux" % len(REGISTRE_JEUX))
+except Exception as _e_gov:
+    print("[GAME OVER] nouveau jeu non chargé :", repr(_e_gov))
+
+# 🦂 29/11 — SCORPION · 7 boules — NOUVEAU jeu, maquette Canva de Maeva (« scorpion_cercle30_12_A4 ») :
+#    le scorpion dans son cercle de sable, 7 galets en couronne, 12 cartons par feuille A4 paysage (4 x 3).
+#    Règle : 7 numéros différents de 1 à 90 triés, dans le sens des aiguilles d'une montre à partir du haut.
+#    Crieur 1-90. Crédit RANIHEI SISTERS & SHOP · 87 77 39 19.   (generators/scorpion_canva.py)
+try:
+    from generators import scorpion_canva
+    JEUX_PROPRIETAIRE["scorpion"] = "ranihei"
+    _ECO_IMG_GARDER_BLANC.add("scorpion_canva")
+    _ECO_VALIDES_21_11.add("scorpion_canva")
+    JEUX_AVEC_IMAGE.add("scorpion")
+    _enregistrer_paire("scorpion", "SCORPION · 7 boules", "\U0001f982", 12, scorpion_canva.generer_pdf)
+    _PLAGES_CALLER["scorpion"] = (1, 90)
+    _BOULES_CALLER["scorpion"] = [n for n in range(1, 91)]
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("scorpion")
+    _TEINTE_CANVA.add("scorpion")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[SCORPION] nouveau jeu — 12 cartons par feuille · %d jeux" % len(REGISTRE_JEUX))
+except Exception as _e_sco:
+    print("[SCORPION] nouveau jeu non chargé :", repr(_e_sco))
