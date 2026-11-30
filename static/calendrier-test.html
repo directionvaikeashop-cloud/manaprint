@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calendrier de l'Avent TUKEA - version test</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Helvetica,Arial,sans-serif;background:#0e5c63;color:#fff;min-height:100vh;padding:16px 12px 40px;
+background-image:radial-gradient(circle at 20% 10%,#14808a 0,transparent 45%),radial-gradient(circle at 85% 90%,#0a4248 0,transparent 50%)}
+h1{text-align:center;font-size:22px;letter-spacing:.18em;font-weight:400;margin-top:6px}
+.sub{text-align:center;font-size:13px;opacity:.85;margin:6px 0 16px}
+.demo{background:#ff6b57;color:#fff;text-align:center;font-size:12px;padding:6px 10px;border-radius:8px;margin:0 auto 14px;max-width:420px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:420px;margin:0 auto}
+.door{aspect-ratio:1/1;position:relative;perspective:600px;cursor:pointer;border:0;background:none;color:inherit}
+.door .face{position:absolute;inset:0;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;
+background:#fff4e6;color:#0e5c63;border:2px solid #ffd9a8;box-shadow:0 3px 0 #08383d;transition:transform .5s;transform-origin:left center;backface-visibility:hidden}
+.door .back{position:absolute;inset:0;border-radius:12px;background:#08383d;display:flex;align-items:center;justify-content:center;font-size:22px}
+.door.open .face{transform:rotateY(-110deg)}
+.door.locked .face{background:#cfe3e5;color:#6c9aa0;border-color:#a9c9cc;box-shadow:none}
+.door.today .face{background:#ff6b57;color:#fff;border-color:#ffb3a8;animation:pulse 1.4s infinite}
+@keyframes pulse{50%{transform:scale(1.06)}}
+.ov{position:fixed;inset:0;background:rgba(5,30,33,.88);display:none;align-items:center;justify-content:center;z-index:5;padding:20px}
+.ov.on{display:flex}
+.card{background:#fff4e6;color:#0e5c63;border-radius:22px;padding:26px 20px 22px;width:100%;max-width:360px;text-align:center;position:relative;overflow:hidden}
+.baam{font-size:64px;font-weight:900;color:#ff6b57;letter-spacing:.04em;transform:scale(0);animation:pop .6s .1s forwards;text-shadow:3px 3px 0 #0e5c63}
+@keyframes pop{60%{transform:scale(1.25) rotate(-4deg)}100%{transform:scale(1) rotate(-4deg)}}
+.day{font-size:13px;letter-spacing:.2em;margin-top:6px}
+.lbl{font-size:12px;opacity:.7;margin-top:18px;text-transform:uppercase;letter-spacing:.12em}
+.win{font-size:28px;font-weight:700;margin-top:4px;opacity:0;animation:fade .6s .8s forwards}
+.prize{font-size:20px;margin-top:4px;background:#0e5c63;color:#fff;border-radius:12px;padding:12px;opacity:0;animation:fade .6s 1.3s forwards}
+@keyframes fade{to{opacity:1}}
+.proof{font-size:11px;opacity:.6;margin-top:16px}
+.close{margin-top:16px;background:#ff6b57;color:#fff;border:0;border-radius:12px;padding:11px 26px;font-size:15px;cursor:pointer}
+.c{position:absolute;top:-10px;width:8px;height:14px;opacity:.9;animation:fall 2.4s linear forwards}
+@keyframes fall{to{transform:translateY(520px) rotate(540deg)}}
+</style>
+</head>
+<body>
+<h1>CALENDRIER DE L'AVENT</h1>
+<p class="sub">Une fenêtre par jour, un gagnant par jour</p>
+<p class="demo">VERSION TEST : le vrai calendrier démarre le 1er décembre</p>
+<div class="grid" id="g"></div>
+<div id="m" style="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#fff4e6;color:#0e5c63;padding:10px 18px;border-radius:12px;font-size:15px;opacity:0;transition:opacity .3s"></div>
+
+<div class="ov" id="ov"><div class="card" id="card">
+<div class="baam">BAAM !</div>
+<div class="day" id="d"></div>
+<div class="lbl">Le gagnant du jour</div>
+<div class="win" id="w"></div>
+<div class="lbl">Il gagne</div>
+<div class="prize" id="p"></div>
+<div class="proof" id="pr"></div>
+<button class="close" id="x">Fermer</button>
+</div></div>
+
+<script>
+var LOTS=["5 % de remise sur un achat en boutique","1 tampon ROSE FLUO 110 ml","250 feuilles QUINES 90 NB","1 tampon vert 45 ml","Lot de 100 feuilles PANACHE POW, WIN, BIN, POW","4 feutres au choix","10 % de remise sur un achat","Lot de 6 tampons 110 ml","Lot de 6 tampons 45 ml","500 feuilles OHANA 75, 2 séries NB","500 feuilles OHANA 75, 4 séries NB","500 feuilles OHANA 90, 2 séries NB","500 feuilles OHANA 90, 4 séries NB","250 feuilles jeux divers PANACHE au choix, COULEUR","15 % de remise sur un achat"];
+var NOMS=["Un(e) participant(e)"];
+var TODAY=1;
+var g=document.getElementById('g');
+for(var i=1;i<=24;i++){
+  var b=document.createElement('button');
+  b.className='door'+(i==TODAY?' today':(i>TODAY?' locked':''));
+  b.innerHTML='<div class="back">🎁</div><div class="face">'+i+'</div>';
+  (function(n,el){el.onclick=function(){
+    if(n>TODAY){var m=document.getElementById('m');m.textContent='Rendez-vous le '+n+' décembre !';m.style.opacity=1;setTimeout(function(){m.style.opacity=0;},1800);return;}
+    el.classList.add('open');
+    show(n);
+  };})(i,b);
+  g.appendChild(b);
+}
+function show(n){
+  var ov=document.getElementById('ov'),card=document.getElementById('card');
+  document.getElementById('d').textContent='FENÊTRE '+n;
+  document.getElementById('w').textContent=NOMS[(n-1)%NOMS.length];
+  document.getElementById('p').textContent=(LOTS[n-1]||'Lot surprise');
+  document.getElementById('pr').textContent='Exemple de tirage : le vrai gagnant sera annoncé ici dès le 1er décembre';
+  var old=card.querySelectorAll('.c');for(var k=0;k<old.length;k++){old[k].remove();}
+  var cols=['#ff6b57','#0e5c63','#ffd166','#14808a'];
+  for(var j=0;j<40;j++){var c=document.createElement('i');c.className='c';
+    c.style.left=Math.random()*100+'%';c.style.background=cols[j%4];
+    c.style.animationDelay=(Math.random()*0.8)+'s';card.appendChild(c);}
+  ov.classList.add('on');
+}
+document.getElementById('x').onclick=function(){document.getElementById('ov').classList.remove('on');};
+</script>
+</body>
+</html>
