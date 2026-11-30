@@ -11091,3 +11091,16 @@ try:
     print("[STRIKE] nouveau jeu — 8 cartons par feuille · %d jeux" % len(REGISTRE_JEUX))
 except Exception as _e_stk:
     print("[STRIKE] nouveau jeu non chargé :", repr(_e_stk))
+
+# 🎄 29/11 — CALENDRIER DE L'AVENT TUKEA (validé par Maeva) : un tirage par jour du 1er au 24 décembre,
+#    à 18 h heure de Tahiti, 1 lot par jour, sans roue des noms (la fenêtre s'ouvre sur « BAAM ! »).
+#    Tout le code est dans calendrier.py :
+#      public   -> manaprint.app/calendrier            (inscription une seule fois + les 24 fenêtres)
+#      règlement-> manaprint.app/calendrier/reglement
+#      gestion  -> manaprint.app/calendrier/gestion    (code de gestion MANAPRINT)
+try:
+    import calendrier as _calendrier
+    app.register_blueprint(_calendrier.bp)
+    print("[CALENDRIER] /calendrier, /calendrier/reglement et /calendrier/gestion prêts")
+except Exception as _e_cal:
+    print("[CALENDRIER] non chargé :", repr(_e_cal))
