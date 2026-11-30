@@ -6,6 +6,8 @@ couleur, MANAPRINT le repeint avec le cadre, les chiffres restent noirs), 7 gale
 SCORPION écrit sur le côté gauche, RANIHEI SISTERS & SHOP · 87 77 39 19 sur le côté droit, le N°.
 RÈGLE (celle de la maquette) : 7 numéros différents de 1 à 90 rangés du plus petit au plus grand, en
 tournant dans le sens des aiguilles d'une montre à partir du galet du haut. Crieur : 1 à 90.
+29/11 — PLAGES (demande de Maeva) : un numéro par plage, écrite en petit dans chaque case, dans l\'ordre
+ci-dessus : 1-13 · 14-26 · 27-39 · 40-52 · 53-65 · 66-78 · 79-90.
 Chiffres Helvetica (= Liberation Sans de la maquette) grossis à 32 pt (30 pt sur la maquette), resserrés si
 besoin pour ne jamais toucher le bord du galet.
 Le tout est réduit pour garder 6 mm de marge d'impression (Konica / Sharp)."""
@@ -45,12 +47,14 @@ def _case(forme, demi, s):
         dispo = 2 * demi - 4.0
     else:
         r = demi - 1.2
-        dispo = 2 * ((r * r - (cap / 2.0) ** 2) ** 0.5)
+        dispo = 2 * ((r * r - (cap / 2.0 + _MONTE) ** 2) ** 0.5)
     sc = min(100.0, 100.0 * dispo / w) if w else 100.0
-    return t, sc, -cap / 2.0
+    return t, sc, -cap / 2.0 + _MONTE
 
 
 CASES = [(x, y, f, d) for x, y, f, d in _FORMES]
+PLAGES = [(1, 13), (14, 26), (27, 39), (40, 52), (53, 65), (66, 78), (79, 90)]
+_MONTE = 1.6          # les chiffres remontent un peu pour laisser la place à la plage
 
 MARGE_SURE = 6 * 72 / 25.4
 ECHELLE = min((PAGE_W - 2 * MARGE_SURE) / PAGE_W, (PAGE_H - 2 * MARGE_SURE) / PAGE_H)
@@ -60,9 +64,10 @@ _DEJA = set()
 
 
 def _numeros(rng):
+    """29/11 : un numéro par plage (PLAGES, dans l'ordre des cases) — demande de Maeva « mettre les plages »."""
     t = None
     for _ in range(500):
-        t = tuple(sorted(rng.sample(range(1, 91), 7)))
+        t = tuple(rng.randint(a, b) for a, b in PLAGES)
         if t not in _DEJA:
             break
     _DEJA.add(t)
@@ -122,6 +127,8 @@ def _billet(c, ox, oy, serie, nums, col):
         w_ = c.stringWidth(s_, POLICE_NUM, t) * sc / 100.0
         to_ = c.beginText(x - w_ / 2.0, y + dy); to_.setFont(POLICE_NUM, t)
         to_.setHorizScale(sc); to_.setFillColor(col); to_.textOut(s_); c.drawText(to_)
+    for (x, y, f, d), (a, b) in zip(CASES, PLAGES):
+        _txt(c, "%d-%d" % (a, b), x, y - d + 3.0, "Helvetica-Bold", 4.2, NOIR, centre=True)
     c.restoreState()
 
 
