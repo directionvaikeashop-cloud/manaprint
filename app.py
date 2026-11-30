@@ -11026,3 +11026,68 @@ try:
     print("[SCORPION] nouveau jeu — 12 cartons par feuille · %d jeux" % len(REGISTRE_JEUX))
 except Exception as _e_sco:
     print("[SCORPION] nouveau jeu non chargé :", repr(_e_sco))
+
+# 🕹️ 29/11 — FLIP&GO · 8 boules — NOUVEAU jeu, maquette Canva de Maeva (« flipgo_circuit4_8_A4 ») :
+#    le flipper et son circuit de 8 ronds, 8 cartons par feuille A4 paysage (4 x 2).
+#    Règle : 8 numéros triés le long du circuit, un par plage (1-11 · 12-22 · 23-33 · 34-45 · 46-56 ·
+#    57-67 · 68-79 · 80-90). Crieur 1-90. Crédit RANIHEI SISTERS & SHOP · 87 77 39 19.
+#    (generators/flipgo_canva.py — jeu À CÔTÉ du FLIP, inchangé)
+try:
+    from generators import flipgo_canva
+    JEUX_PROPRIETAIRE["flipgo"] = "ranihei"
+    _ECO_IMG_GARDER_BLANC.add("flipgo_canva")
+    _ECO_VALIDES_21_11.add("flipgo_canva")
+    JEUX_AVEC_IMAGE.add("flipgo")
+    _enregistrer_paire("flipgo", "FLIP&GO · 8 boules", "\U0001f3af", 8, flipgo_canva.generer_pdf)
+    _PLAGES_CALLER["flipgo"] = (1, 90)
+    _BOULES_CALLER["flipgo"] = [n for n in range(1, 91)]
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("flipgo")
+    _TEINTE_CANVA.add("flipgo")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[FLIP&GO] nouveau jeu — 8 cartons par feuille · %d jeux" % len(REGISTRE_JEUX))
+except Exception as _e_flg:
+    print("[FLIP&GO] nouveau jeu non chargé :", repr(_e_flg))
+
+# 🍍 29/11 — MOU'A PUTA · 5 boules — NOUVEAU jeu, maquette Canva de Maeva (« moua_puta_ananas7_8_A4 ») :
+#    la montagne percée de Moorea, le guerrier qui la regarde, les chiffres dans 5 ananas,
+#    8 cartons par feuille A4 portrait (2 x 4). Règle : un numéro par plage de gauche à droite :
+#    1-18 · 19-36 · 37-54 · 55-72 · 73-90. Crieur 1-90. Crédit RANIHEI SISTERS & SHOP · 87 77 39 19.
+#    (generators/moua_puta_canva.py)
+try:
+    from generators import moua_puta_canva
+    JEUX_PROPRIETAIRE["moua_puta"] = "ranihei"
+    _ECO_IMG_GARDER_BLANC.add("moua_puta_canva")
+    _ECO_VALIDES_21_11.add("moua_puta_canva")
+    JEUX_AVEC_IMAGE.add("moua_puta")
+    _enregistrer_paire("moua_puta", "MOU'A PUTA · 5 boules", "\U0001f34d", 8, moua_puta_canva.generer_pdf)
+    _PLAGES_CALLER["moua_puta"] = (1, 90)
+    _BOULES_CALLER["moua_puta"] = [n for n in range(1, 91)]
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("moua_puta")
+    _TEINTE_CANVA.add("moua_puta")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[MOU'A PUTA] nouveau jeu — 8 cartons par feuille · %d jeux" % len(REGISTRE_JEUX))
+except Exception as _e_mpt:
+    print("[MOU'A PUTA] nouveau jeu non chargé :", repr(_e_mpt))
+
+# 🎳 29/11 — STRIKE · 5 boules — NOUVEAU jeu, maquette Canva de Maeva (« strike_8_A4 ») :
+#    les quilles et la boule de bowling RANIHEI, 5 ronds en arc, 8 cartons par feuille A4 paysage (4 x 2).
+#    Règle : 5 numéros triés de gauche à droite, un par plage : 1-18 · 19-36 · 37-54 · 55-72 · 73-90.
+#    Crieur 1-90. Crédit RANIHEI SISTERS & SHOP · 87 77 39 19.   (generators/strike_canva.py)
+try:
+    from generators import strike_canva
+    JEUX_PROPRIETAIRE["strike"] = "ranihei"
+    _ECO_IMG_GARDER_BLANC.add("strike_canva")
+    _ECO_VALIDES_21_11.add("strike_canva")
+    JEUX_AVEC_IMAGE.add("strike")
+    _enregistrer_paire("strike", "STRIKE · 5 boules", "\U0001f3b3", 8, strike_canva.generer_pdf)
+    _PLAGES_CALLER["strike"] = (1, 90)
+    _BOULES_CALLER["strike"] = [n for n in range(1, 91)]
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("strike")
+    _TEINTE_CANVA.add("strike")
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[STRIKE] nouveau jeu — 8 cartons par feuille · %d jeux" % len(REGISTRE_JEUX))
+except Exception as _e_stk:
+    print("[STRIKE] nouveau jeu non chargé :", repr(_e_stk))
