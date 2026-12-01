@@ -1772,7 +1772,7 @@ _enregistrer_paire("rubis90",       "RUBIS 90","💎", 9, rubis90.generer_pdf)
 #   et passe de 8 à 9 cartons par feuille (3×3).
 JEUX_AVEC_IMAGE.discard("rubis75")
 _enregistrer_paire("rubis75",       "RUBIS 75 · 32 pts","💎", 9, rubis75.generer_pdf)
-_enregistrer_paire("sicilio",       "SICILIO",          "🔷", 6,  sicilio.generer_pdf)
+_enregistrer_paire("sicilio",       "SICILIO",          "🎁", 12, sicilio.generer_pdf)   # ⭐ 01/12 : habit CADEAUX, 12 languettes/A4
 _enregistrer_paire("sicilio_smo",   "SICILIO SMORFIA",  "🎴", 6,  sicilio.generer_pdf_smorfia)
 _enregistrer_paire("avinda",        "A VINDA · 2 séries","🍷", 2,  avinda.generer_pdf)
 _enregistrer_paire("avinda_myst",   "A VINDA MYSTÈRE LETTRE","🔮", 2,  avinda.generer_pdf_mystere)
