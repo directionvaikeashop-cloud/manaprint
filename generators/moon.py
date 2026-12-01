@@ -21,7 +21,8 @@ NOIR = colors.black
 GRIS = colors.Color(.45, .45, .45)
 RAINBOW = ["#E53935", "#FB8C00", "#F9A825", "#43A047", "#00ACC1",
            "#1E88E5", "#3949AB", "#8E24AA", "#D81B60", "#6D4C41"]
-POLICE_NUM, T_NUM = "Times-Roman", 30     # comme la maquette (Liberation Serif 30 pt)
+POLICE_NUM, T_NUM = "Times-Roman", 40     # 01/12 (Maeva : « grossis les chiffres du jeu MOON ») : 30 -> 40 pt,
+#   le plus gros qui tienne dans la case sans toucher le trait (« 75 » = 40 pt de large pour 50 pt), même écriture.
 
 _ICI = _os.path.dirname(_os.path.abspath(__file__))
 def _png(k):
@@ -80,7 +81,7 @@ def _billet(c, ox, oy, serie, nums, col):
             c.setFillColor(colors.white); c.setStrokeColor(NOIR); c.setLineWidth(0.9)
             c.roundRect(bx, by, _BW, _BH, _BR, stroke=1, fill=1)
             s = str(v); w = c.stringWidth(s, POLICE_NUM, T_NUM)
-            tt = c.beginText(bx + (_BW - w) / 2.0, by + 12.77716); tt.setFont(POLICE_NUM, T_NUM)
+            tt = c.beginText(bx + (_BW - w) / 2.0, by + (_BH - 0.662 * T_NUM) / 2.0); tt.setFont(POLICE_NUM, T_NUM)   # centré en hauteur
             tt.setFillColor(col); tt.textOut(s); c.drawText(tt)
     c.restoreState()
 
