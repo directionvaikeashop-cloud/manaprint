@@ -27,9 +27,16 @@ CELL_W, CELL_H = 210.4724, 148.8189
 NOIR = colors.black
 POLICE_NUM = "Times-Roman"
 # (centre x, ligne de base, taille) : colonne 1 (3, haut->bas) · colonne 2 (2) · colonne 3 (3)
-_Y = (92.693, 60.945, 29.197)
-CASES = ([(40.370, y, 30) for y in _Y] + [(105.236, y, 30) for y in _Y[:2]]
-         + [(170.102, y, 30) for y in _Y])
+# ⭐ 01/12 (Maeva : « le SUN bien centré les chiffres puis les grossir ») : relevé exact de la grille
+#    de la maquette (rangées 116 / 84,25 / 52,5 / 20,75 ; colonnes 7,8 / 72,75 / 137,6 / 202,5) ->
+#    chaque chiffre est CENTRÉ dans sa case (en largeur et en hauteur, sous la plage écrite dans la
+#    rangée du haut) et passe de 30 à 37 pt, sans toucher aucun trait. Même écriture (Times).
+T_NUM = 37
+_CX = (40.29, 105.18, 170.05)                       # milieux des 3 colonnes
+_CY = (98.9, 68.4, 36.6)                            # milieux des 3 rangées (haut : sous la plage)
+_Y = tuple(round(cy - 0.331 * T_NUM, 3) for cy in _CY)   # ligne de base qui centre un chiffre Times
+CASES = ([(_CX[0], y, T_NUM) for y in _Y] + [(_CX[1], y, T_NUM) for y in _Y[:2]]
+         + [(_CX[2], y, T_NUM) for y in _Y])
 # (x, y, largeur, hauteur, n° du dessin) : bulles, lunettes, soleil levant
 _IMGS = [(9.637795, 117.0709, 18.15713, 23.24409, 0), (156.8976, 119.9055, 43.93701, 20.09701, 1),
          (84.12642, 22.96063, 42.2196, 26.64567, 2)]
