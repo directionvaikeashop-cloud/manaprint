@@ -204,7 +204,8 @@ if False:  # (ancien test)
 #    pointillés. Chaque bandeau : cadre arrondi gris, en-tête (case du N° à
 #    gauche, « OHANA 90 · 12 BOULES » en lettres espacées), puis 12 BOULES
 #    (son dessin : boule + flèche dessus/dessous, posé en pochoir) avec un
-#    numéro dans chacune.
+#    numéro dans chacune.  ⭐ Bulle seulement sur le 2e numéro de chaque paire
+#    (règle du OHANA 90 · 12 boules d'origine) : le 1er de la paire est sans bulle.
 #    RÈGLE inchangée : 12 numéros triés, 2 par famille de quinze (1-15 … 76-90).
 #    Même graine : la série N° 1 garde ses numéros.
 #    Chiffres : Latin Modern (l'écriture du POL, demande du 01/12), NOIRS, 32 pt (le plus gros ; ~2 pt de blanc avec le rond).  Avant (DejaVu) :
@@ -228,6 +229,7 @@ _BOULE_Y = 32.69291
 _BOULE_R = 20.40945
 _DECO = (10.92065 - 33.77953, 2.087203, 45.71776, 61.21142)   # image, relative au centre de la boule
 _T_NUM = 32.0   # 01/12 « bien grossir les chiffres » : le plus gros qui laisse ~2 pt de blanc avec le rond
+_T_NU = 48.0   # 01/12 « grossi bien les chiffres hors bulle » : chiffres SANS bulle, le plus gros possible
 _EPAIS_NUM = 0.0                          # Latin Modern est déjà bien noir : pas d'épaississement
 
 # ⭐ 01/12 (Maeva : « utilise l'écriture du POL ») : chiffres Latin Modern, comme le POL
@@ -289,6 +291,9 @@ def _bandeau_decor(c, x0, y0, teinte, en_couleur):
     reg = _deco(c)
     dx, dy, dw, dh = _DECO
     for k in range(12):
+        if k % 2 == 0:
+            continue          # ⭐ 01/12 : comme le vrai OHANA 90 · 12 boules, la BULLE n'est que sur
+                              #    le 2e numéro de chaque paire (13, 21, 45… sur le N° 1) ; le 1er est nu
         cx = _BOULE_X0 + k * _BOULE_PAS
         c.saveState()
         c.setFillColor(teinte if en_couleur else _GRIS_DECO)
@@ -327,9 +332,10 @@ def _bandeau_texte(c, x0, y0, nums, serie, titre_jeu="", telephone="", evenement
     for k, val in enumerate(nums):
         s = str(val)
         cx = _BOULE_X0 + k * _BOULE_PAS
-        w = c.stringWidth(s, POLICE_POL, _T_NUM)
-        to = c.beginText(cx - w / 2.0, _BOULE_Y - 0.33 * _T_NUM)
-        to.setFont(POLICE_POL, _T_NUM); to.setFillColor(colors.black)
+        t_ = _T_NU if k % 2 == 0 else _T_NUM     # sans bulle : plus gros
+        w = c.stringWidth(s, POLICE_POL, t_)
+        to = c.beginText(cx - w / 2.0, _BOULE_Y - 0.33 * t_)
+        to.setFont(POLICE_POL, t_); to.setFillColor(colors.black)
         to.textOut(s); c.drawText(to)
     if _sec:
         try:
