@@ -943,6 +943,10 @@ def _png_assombrir(chemin):
         return chemin
 
 
+# ⚫ 30/11 : variables de couleur des CHIFFRES que l'éco-gris ne doit PAS éclaircir (chiffres bien noirs, demande de Maeva)
+_ECO_NOIR_GARDE = {"ohana75_2series": {"GRIS"}}
+
+
 def _generer_eco_gris(fn, kwargs):
     """Exécute fn en mode économie gris : images grisées (chemins PNG du module
     remplacés le temps de la fabrication) + chiffres éco-gris via securite."""
@@ -987,7 +991,7 @@ def _generer_eco_gris(fn, kwargs):
                         continue                 # ⬜ grille laissée BLANCHE (pas d'éclaircissement)
                     sauv[k] = v
                     g[k] = _png_assombrir(v) if _assombrir_image else _png_grise(v)
-                elif _GRIS_ENCRE is not None and _encre_noire(v):
+                elif _GRIS_ENCRE is not None and _encre_noire(v) and k not in _ECO_NOIR_GARDE.get(_modname, ()):
                     sauv[k] = v
                     g[k] = _GRIS_ENCRE
             if _sec_eco is not None:
@@ -11148,6 +11152,14 @@ try:
     _BOULES_CALLER["dix_boules"] = [n for n in range(1, 76)]
     # 3. 10 BOULES BANDE : la maquette Canva en bandeaux (même identifiant qu'avant, nouveau nom)
     _enregistrer_paire("ohana75_10b18", "10 BOULES BANDE", "\U0001f3ab", 12, _o10_bande.generer_pdf)
+    # ⚫ 30/11 (Maeva : « je veux que les chiffres soient bien noirs ») : OHANA 75 · 10 boules et
+    #    OHANA 75 · 2 séries -> chiffres en NOIR franc (comme TUKEA), en N&B comme en couleur.
+    from reportlab.lib import colors as _col_noir
+    GRIS_PARTICULIERS["ohana75_10boules"] = 0.0
+    _o10_origine._GRIS_P15 = _col_noir.Color(0, 0, 0)
+    from generators import ohana75_2series as _o2s_noir
+    _o2s_noir.GRIS = _col_noir.Color(0, 0, 0)
+    _GRIS_POSES = _imposer_gris_maison()
     for _rame in _PANACHE_RAMES.values():       # même nom sur la couverture des rames panachées
         _rame["jeux"] = [("10 BOULES BANDE", _i) if _i == "ohana75_10b18" else (_l, _i) for _l, _i in _rame["jeux"]]
     CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
