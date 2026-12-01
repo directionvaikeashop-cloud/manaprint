@@ -35,7 +35,20 @@ except Exception:
     pass
 # 5 ballons (44,4 x 93,8) : chiffre dans le corps du ballon, plage en petit dessous
 _BX = [32.8698 + 48.92598 * k for k in range(5)]
-CASES = [(x + 22.186, 76.6, 36) for x in _BX]
+# ⭐ 01/12 (Maeva : « BAAM avec la même écriture que POL ») : chiffres Latin Modern comme le POL, sans
+#    compression (le POL n'est pas tassé), centrés au même endroit dans le corps du ballon.
+try:
+    import os as _os_b
+    if "PolChiffres" not in _pm.getRegisteredFontNames():
+        _pm.registerFont(_TTF("PolChiffres", _os_b.path.join(
+            _os_b.path.dirname(_os_b.path.abspath(__file__)), "LatinModern.ttf")))
+    POLICE_NUM = "PolChiffres"
+    _TASSE = 100
+except Exception:
+    _TASSE = 68
+# ⭐ 01/12 (Maeva : « grossi les chiffres au max ») : 40 pt, le plus gros qui laisse ~2 pt de blanc avec le ballon.
+_T_BAAM = 40 if _TASSE == 100 else 36
+CASES = [(x + 22.186, round(92.0 - 0.33 * _T_BAAM, 2) if _TASSE == 100 else 76.6, _T_BAAM) for x in _BX]
 LABELS = [(p, x + 22.186, 67.0, 4.2, True) for p, x in zip(("31-45", "31-45", "46-60", "61-75", "61-75"), _BX)]
 _IMGS = [(x, 21.90041, 44.37171, 93.75314, 0) for x in _BX]
 
@@ -107,9 +120,9 @@ def _billet(c, ox, oy, serie, nums, col):
     _txt(c, "N\u00b0 %05d" % serie, 7.653543, 136.9134, "Helvetica", 5, colors.Color(.4, .4, .4))
     for (x, y, t), n in zip(CASES, nums):
         s_ = str(n)
-        w_ = c.stringWidth(s_, POLICE_NUM, t) * 0.68
+        w_ = c.stringWidth(s_, POLICE_NUM, t) * _TASSE / 100.0
         to_ = c.beginText(x - w_ / 2.0, y); to_.setFont(POLICE_NUM, t)
-        to_.setHorizScale(68); to_.setFillColor(col); to_.textOut(s_); c.drawText(to_)
+        to_.setHorizScale(_TASSE); to_.setFillColor(col); to_.textOut(s_); c.drawText(to_)
     for pl_, lx_, ly_, ls_, ctr_ in LABELS:
         _txt(c, pl_, lx_, ly_, "Helvetica-Bold", ls_, NOIR, centre=ctr_)
     c.restoreState()
