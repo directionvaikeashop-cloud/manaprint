@@ -302,6 +302,13 @@ def _dessiner_carte(c, x0, y0, rangs, couleur_hex, serie, encre,
 def generer_pdf(nb_cartes=5, serie_start=1, theme="", couleur=True,
                 nom_evenement="", titre_jeu="", couleur_perso="", date_lieu="", telephone="",
                 style="eco", evenement_id="", smorfia=False, mystere=False, page_start=1):
+    # ⭐ 01/12 (Maeva, commande SARL MAGASIN YIP) : « pour le OHANA 75 20 boules mets la
+    #    personnalisation comme le OHANA 75 10 boules … à chaque personnalisation c'est automatique »
+    #    -> le nom personnalisé s'écrit sur CHAQUE bande (« OHANA 75 · 20 boules — NOM »),
+    #       et plus en tête de page.
+    if nom_evenement and nom_evenement.strip() and not (titre_jeu and titre_jeu.strip()):
+        titre_jeu = nom_evenement.strip()
+        nom_evenement = ""
     buf = io.BytesIO()
     c = canvas.Canvas(buf, pagesize=A4, pageCompression=1)
 
