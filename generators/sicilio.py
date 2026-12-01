@@ -224,7 +224,7 @@ def generer_pdf_smorfia(*a, **k):
 #    (ses 6 dessins, posés en pochoir) avec un numéro dans chacun.
 #    RÈGLE (inchangée) : 16-30 · 46-60 · 76-90 · 1-15 · 31-45 · 61-75, de gauche
 #    à droite. Même graine : la série N° 1 garde ses numéros.
-#    Chiffres : DejaVu Sans ExtraLight (l'écriture du SICILIO), 30 pt, NOIRS,
+#    Chiffres : Latin Modern (l'écriture du POL, demande du 01/12), 43 pt, NOIRS,
 #    centrés dans le corps du paquet, repassé en blanc (efface les bouts de ruban).
 #    Couleur : cadre + paquets dans la couleur du billet, chiffres noirs.
 #    Le SICILIO SMORFIA garde l'ancien habit (diamants).
@@ -240,8 +240,17 @@ _LG_Y0 = (PAGE_H + 11 * _LG_PAS - _LG_H) / 2.0   # bas de la 1re languette : feu
 _LG_NB = 12
 _CAD_X = [132.8301 + 70.86614 * k for k in range(6)]
 _CAD_Y, _CAD_W, _CAD_H = 1.984252, 54.65473, 58.8189
-_CH_T = 30.0
-_CH_Y = 9.679843
+_CH_T = 43.0   # 01/12 « bien grossir les chiffres » : le plus gros qui laisse ~2 pt de blanc dans le paquet
+
+# ⭐ 01/12 (Maeva : « utilise l'écriture du POL ») : chiffres Latin Modern, comme le POL
+import os as _os_pol
+try:
+    if "PolChiffres" not in pdfmetrics.getRegisteredFontNames():
+        pdfmetrics.registerFont(TTFont("PolChiffres", _os_pol.path.join(
+            _os_pol.path.dirname(_os_pol.path.abspath(__file__)), "LatinModern.ttf")))
+    POLICE_POL = "PolChiffres"
+except Exception:
+    POLICE_POL = POLICE
 # intérieur du corps de chaque paquet (x relatif au paquet, y dans la languette)
 _CORPS = [(3.61, 50.46, 3.35, 38.43), (3.13, 50.15, 3.35, 38.43), (2.75, 49.85, 3.35, 38.43),
           (3.61, 50.46, 4.03, 39.05), (3.13, 50.15, 4.03, 39.05), (2.75, 49.85, 4.03, 39.05)]
@@ -318,15 +327,15 @@ def _languette_texte(c, x0, y0, nums, serie, telephone, evenement_id=""):
     c.drawText(t)
     c.setFillColor(_GRIS_TXT); c.setFont("Helvetica", 4.6)
     c.drawString(9.92126, 7.370079, "T\u00c9L : " + (telephone or ""))
-    c.setFillColor(colors.black); c.setFont(POLICE, _CH_T)
     for k, n in enumerate(nums):
         s = str(n)
         bx0, bx1, by0, by1 = _CORPS[k]
         cx = _CAD_X[k] + (bx0 + bx1) / 2.0
-        w = c.stringWidth(s, POLICE, _CH_T)
+        w = c.stringWidth(s, POLICE_POL, _CH_T)
+        yb = (by0 + by1) / 2.0 - 0.33 * _CH_T      # centré en hauteur dans le corps du paquet
         # (objet texte et non drawString : app.py recale tout drawString d'un nombre posé
         #  près du « bord », et ici les coordonnées sont celles de la languette)
-        to = c.beginText(cx - w / 2.0, _CH_Y); to.setFont(POLICE, _CH_T)
+        to = c.beginText(cx - w / 2.0, yb); to.setFont(POLICE_POL, _CH_T)
         to.setFillColor(colors.black); to.textOut(s); c.drawText(to)
     if _sec:
         try:
