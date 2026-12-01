@@ -12,7 +12,9 @@ Chaque PDF fabriqué par MANAPRINT passe désormais par ici, une seule fois, à 
      du vrai texte, nets ;
   2. les images posées directement sur la page sont ramenées à 200 dpi et, si ce sont des
      fonds de page avec transparence, posées sur fond blanc (plus de calcul de transparence).
-Rien ne change à l'œil. Si quoi que ce soit ne colle pas (mise en page différente d'une page
+  3. (30/11) les CHIFFRES de jeu sont écrits en NOIR franc, comme TUKEA, sur tous les jeux, en N&B comme
+     en couleur ; grilles et dessins gardent leur gris / leur couleur.
+Rien d'autre ne change à l'œil. Si quoi que ce soit ne colle pas (mise en page différente d'une page
 à l'autre, cas inconnu, erreur), le PDF part TEL QUEL : ce traitement ne peut jamais bloquer
 une fabrication.
 
@@ -124,6 +126,13 @@ def _aplatir_decor(pikepdf, pdf, nb):
             if o in _ETAT:                      # q/Q/cm + couleur courante (les dessins prennent la couleur posée avant eux)
                 deco.append((operands, op))
             reste.append((operands, op))
+        # on coupe le décor après sa dernière forme (ce qui suit ne dessine que du texte / des traits propres à la page)
+        der = max((i for i, (_o, op_) in enumerate(deco) if str(op_) == "Do"), default=-1)
+        deco = deco[:der + 1]
+        ouverts = 0
+        for _o, op_ in deco:
+            ouverts += 1 if str(op_) == "q" else (-1 if str(op_) == "Q" else 0)
+        deco += [([], pikepdf.Operator("Q"))] * max(0, ouverts)
         return deco, reste, sig
 
     r0 = decoupe(pages[0])
@@ -162,6 +171,152 @@ def _aplatir_decor(pikepdf, pdf, nb):
         corps = pikepdf.unparse_content_stream(reste)
         p.Contents = pdf.make_stream(("q %f 0 0 %f %f %f cm /FondMP Do Q\n" % (W, H, mb[0], mb[1])).encode() + corps)
     return True
+
+
+# ── CHIFFRES BIEN NOIRS (30/11, Maeva : « je veux que les chiffres soient bien noirs… pour tous les jeux ») ──
+# Tout texte fait UNIQUEMENT de chiffres et d'au moins 8 pt est écrit en NOIR franc (comme TUKEA), quel que soit
+# le gris ou la couleur choisi par le jeu ; la couleur d'avant est remise juste après (grilles et dessins
+# inchangés : ils restent gris / en couleur). Petits textes (n° de série, plages, n° de page) : inchangés.
+TAILLE_CHIFFRE_MIN = 8.0
+_CHIFFRES = set("0123456789")
+
+
+def _table_unicode(font):
+    """code -> texte, d'après le ToUnicode de la police (polices TrueType intégrées)."""
+    import re
+    tu = font.get("/ToUnicode")
+    if tu is None:
+        return None
+    try:
+        data = tu.read_bytes().decode("latin-1")
+    except Exception:
+        return None
+    table = {}
+
+    def uni(h):
+        try:
+            return bytes.fromhex(h).decode("utf-16-be")
+        except Exception:
+            return ""
+    for bloc in re.findall(r"beginbfchar(.*?)endbfchar", data, re.S):
+        for c, u in re.findall(r"<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>", bloc):
+            table[int(c, 16)] = uni(u)
+    for bloc in re.findall(r"beginbfrange(.*?)endbfrange", data, re.S):
+        for a_, b_, u in re.findall(r"<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>", bloc):
+            a_, b_, u0 = int(a_, 16), int(b_, 16), int(u, 16)
+            for k in range(a_, min(b_, a_ + 512) + 1):
+                try:
+                    table[k] = chr(u0 + k - a_)
+                except Exception:
+                    pass
+        for a_, b_, arr in re.findall(r"<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*\[(.*?)\]", bloc, re.S):
+            for k, u in enumerate(re.findall(r"<([0-9A-Fa-f]+)>", arr)):
+                table[int(a_, 16) + k] = uni(u)
+    deux = "<0000>" in data.split("begincodespacerange")[-1][:40] if "begincodespacerange" in data else False
+    return (table, 2 if deux else 1)
+
+
+def _decoder(info, octets):
+    if info is None:
+        return octets.decode("latin-1", "replace")
+    table, larg = info
+    if larg == 2:
+        return "".join(table.get(int.from_bytes(octets[i:i + 2], "big"), "?") for i in range(0, len(octets) - 1, 2))
+    return "".join(table.get(b, "?") for b in octets)
+
+
+def _luminance(op, vals):
+    try:
+        v = [float(x) for x in vals]
+    except Exception:
+        return None
+    if op in ("g", "G") and len(v) == 1:
+        return v[0]
+    if op in ("rg", "RG") and len(v) == 3:
+        return 0.30 * v[0] + 0.59 * v[1] + 0.11 * v[2]
+    if op in ("k", "K") and len(v) == 4:
+        return (1 - min(1, v[0] + v[3])) * 0.30 + (1 - min(1, v[1] + v[3])) * 0.59 + (1 - min(1, v[2] + v[3])) * 0.11
+    return None
+
+
+def _chiffres_noirs_page(pikepdf, pdf, page):
+    polices = page.Resources.get("/Font", {}) if page.get("/Resources") is not None else {}
+    infos = {}
+    ops = pikepdf.parse_content_stream(page)
+    out = []
+    ctm, pile = [1, 0, 0, 1, 0, 0], []
+    tm = [1, 0, 0, 1, 0, 0]
+    fill = (None, [])                      # dernier opérateur de couleur de remplissage
+    stroke = (None, [])
+    police, taille = None, 0.0
+    change = False
+    O = pikepdf.Operator
+    for operands, op in ops:
+        o = str(op)
+        if o == "q":
+            pile.append((list(ctm), fill, stroke))
+        elif o == "Q":
+            if pile:
+                ctm, fill, stroke = pile.pop()
+        elif o == "cm":
+            try:
+                ctm = _mul([float(v) for v in operands], ctm)
+            except Exception:
+                pass
+        elif o in ("g", "rg", "k", "sc", "scn", "cs"):
+            fill = (o, list(operands))
+        elif o in ("G", "RG", "K", "SC", "SCN", "CS"):
+            stroke = (o, list(operands))
+        elif o == "BT":
+            tm = [1, 0, 0, 1, 0, 0]
+        elif o == "Tm":
+            try:
+                tm = [float(v) for v in operands]
+            except Exception:
+                pass
+        elif o == "Tf":
+            try:
+                police, taille = operands[0], float(operands[1])
+            except Exception:
+                pass
+        elif o in ("Tj", "TJ", "'", '"') and police is not None and fill[0] in ("g", "rg", "k", None):
+            m = _mul(tm, ctm)
+            eff = abs(taille) * math.hypot(m[2], m[3])
+            lum = _luminance(fill[0], fill[1]) if fill[0] else 0.0
+            if eff >= TAILLE_CHIFFRE_MIN and lum is not None and 0.004 < lum < 0.85:
+                if police not in infos:
+                    f = polices.get(police) if hasattr(polices, "get") else None
+                    infos[police] = _table_unicode(f) if f is not None else None
+                arg = operands[-1]
+                if o == "TJ":
+                    txt = "".join(_decoder(infos[police], bytes(x)) for x in arg if isinstance(x, pikepdf.String))
+                else:
+                    txt = _decoder(infos[police], bytes(arg))
+                t = txt.replace(" ", "")
+                if t and set(t) <= _CHIFFRES:
+                    out.append(([0], O("g")))
+                    out.append(([0], O("G")))
+                    out.append((operands, op))
+                    out.append((fill[1], O(fill[0])))
+                    if stroke[0]:
+                        out.append((stroke[1], O(stroke[0])))
+                    change = True
+                    continue
+        out.append((operands, op))
+    if change:
+        page.Contents = pdf.make_stream(pikepdf.unparse_content_stream(out))
+    return change
+
+
+def chiffres_noirs(pikepdf, pdf):
+    n = 0
+    for p in pdf.pages:
+        try:
+            if _chiffres_noirs_page(pikepdf, pdf, p):
+                n += 1
+        except Exception:
+            continue
+    return n
 
 
 def _alleger_images(pikepdf, pdf, nb):
@@ -233,6 +388,10 @@ def fluidifier(donnees, nb=True):
         return donnees
     try:
         pdf = pikepdf.open(io.BytesIO(donnees))
+        try:
+            chiffres_noirs(pikepdf, pdf)
+        except Exception as e:
+            print("[FLUIDE] chiffres noirs ignorés :", repr(e)[:200])
         _aplatir_decor(pikepdf, pdf, nb)
         _alleger_images(pikepdf, pdf, nb)
         out = io.BytesIO()
