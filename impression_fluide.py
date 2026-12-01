@@ -14,6 +14,8 @@ Chaque PDF fabriqué par MANAPRINT passe désormais par ici, une seule fois, à 
      fonds de page avec transparence, posées sur fond blanc (plus de calcul de transparence).
   3. (30/11) les CHIFFRES de jeu sont écrits en NOIR franc, comme TUKEA, sur tous les jeux, en N&B comme
      en couleur ; grilles et dessins gardent leur gris / leur couleur.
+  4. (30/11) le numéro de page posé au ras du bord est remis juste au-dessus de la grille (sinon la Konica ne
+     l'imprime pas).
 Rien d'autre ne change à l'œil. Si quoi que ce soit ne colle pas (mise en page différente d'une page
 à l'autre, cas inconnu, erreur), le PDF part TEL QUEL : ce traitement ne peut jamais bloquer
 une fabrication.
@@ -26,6 +28,9 @@ import math
 import zlib
 
 DPI = 200
+import threading as _threading
+# pdfium ne supporte pas deux fils à la fois : TOUT rendu pdfium du serveur passe par ce verrou
+VERROU_PDFIUM = _threading.RLock()
 _ETAT = {"q", "Q", "cm", "rg", "RG", "g", "G", "k", "K", "cs", "CS", "sc", "scn", "SC", "SCN", "gs",
          "w", "J", "j", "M", "d", "ri", "i"}
 _PEINTURE = {"f", "F", "f*", "B", "B*", "b", "b*", "S", "s", "sh", "BI"}
@@ -44,14 +49,16 @@ def _rendre(pikepdf, pdf_tmp_bytes, nb):
     """Rend la 1re page d'un PDF en image (pypdfium2, déjà présent sur le serveur)."""
     import pypdfium2 as pdfium
     from PIL import Image
-    doc = pdfium.PdfDocument(pdf_tmp_bytes)
-    try:
-        page = doc[0]
-        bm = page.render(scale=DPI / 72.0, fill_color=(255, 255, 255, 255))
-        im = bm.to_pil().convert("RGB")
-        page.close()
-    finally:
-        doc.close()
+    with VERROU_PDFIUM:
+        doc = pdfium.PdfDocument(pdf_tmp_bytes)
+        try:
+            page = doc[0]
+            bm = page.render(scale=DPI / 72.0, fill_color=(255, 255, 255, 255))
+            im = bm.to_pil().convert("RGB")
+            bm.close()
+            page.close()
+        finally:
+            doc.close()
     return _gris_si_possible(im)
 
 
@@ -319,6 +326,155 @@ def chiffres_noirs(pikepdf, pdf):
     return n
 
 
+# ── NUMÉRO DE PAGE PRÈS DE LA GRILLE (30/11, Maeva : « les numéros de page toujours près de la grille sinon à
+#    l'impression on ne les verra pas … mets cette règle pour tous les jeux ») ──
+# Le numéro de page que le jeu a posé dans la marge (au-dessus ou en dessous de la grille, souvent au ras du bord
+# que la Konica ne marque pas, parfois en gris pâle) est retiré et réécrit « page N » en NOIR, JUSTE AU-DESSUS de
+# la grille, aligné sur son bord droit (ou juste en dessous s'il n'y a pas la place au-dessus).
+import re as _re
+_RE_PAGE = _re.compile(r"^\s*(?:p(?:age)?\.?\s*)?(\d{1,5})(?:\s*/\s*\d{1,5})?\s*$", _re.I)
+BORD_SUR = 12.0           # pt (~4,2 mm) : plus près du bord que ça, la Konica risque de ne pas l'imprimer
+
+
+def _cadre_grille(donnees):
+    """(haut, bas, droite) de la grille en pt depuis le haut / la gauche, mesurés sur la 1re page."""
+    import pypdfium2 as pdfium
+    from PIL import Image
+    with VERROU_PDFIUM:
+        doc = pdfium.PdfDocument(donnees)
+        try:
+            pg = doc[0]
+            bm = pg.render(scale=2)
+            im = bm.to_pil().convert("L").point(lambda v: 255 if v < 200 else 0)
+            bm.close()
+            pg.close()
+        finally:
+            doc.close()
+    W, H = im.size
+    rows = [v / 255.0 for v in im.resize((1, H), Image.BOX).getdata()]     # part d'encre par ligne
+    cols = [v / 255.0 for v in im.resize((W, 1), Image.BOX).getdata()]     # part d'encre par colonne
+    lr = [i for i, v in enumerate(rows) if v > 0.3]
+    lc = [i for i, v in enumerate(cols) if v > 0.2]
+    if not lr or not lc:
+        return None
+    haut = lr[0] / 2.0
+    bas = (lr[-1] + 1) / 2.0
+    droite = (lc[-1] + 1) / 2.0
+    return haut, bas, droite
+
+
+def _numeros_page(pikepdf, pdf, donnees):
+    pages = list(pdf.pages)
+    if not pages:
+        return 0
+    cadre = _cadre_grille(donnees)
+    if cadre is None:
+        return 0
+    haut, bas, droite = cadre
+    from pikepdf import Name
+    from reportlab.pdfbase.pdfmetrics import stringWidth
+    police = pdf.make_indirect(pikepdf.Dictionary(Type=Name.Font, Subtype=Name.Type1,
+                                                  BaseFont=Name("/Helvetica-Bold"), Encoding=Name.WinAnsiEncoding))
+    # place du « page N » : juste au-dessus de la grille, sinon juste en dessous, en restant dans la zone imprimée
+    place = None
+    for TAILLE in (7.0, 6.0, 5.5):
+        cap = 0.72 * TAILLE
+        if haut - 1.0 - cap >= BORD_SUR:
+            place = ("haut", TAILLE, haut - 1.0)            # ligne de base, en pt depuis le haut
+            break
+    n = 0
+    for p in pages:
+        try:
+            if int(p.get("/Rotate", 0)) % 360:
+                continue
+            mb = [float(v) for v in p.mediabox]
+            H = mb[3] - mb[1]
+            if place is None:
+                for TAILLE in (7.0, 6.0, 5.5):
+                    if (H - bas) - 1.0 - 0.72 * TAILLE >= BORD_SUR:
+                        place = ("bas", TAILLE, bas + 1.0 + 0.72 * TAILLE)
+                        break
+            if place is None:                               # grille pleine page : au plus près du bord sûr
+                place = ("haut", 5.5, max(haut - 0.8, BORD_SUR + 0.72 * 5.5 - 1.0))
+            TAILLE = place[1]
+            y_txt = mb[3] - place[2]
+            polices = p.Resources.get("/Font", {}) if p.get("/Resources") is not None else {}
+            infos = {}
+            ops = pikepdf.parse_content_stream(p)
+            ctm, pile, tm, tlm = [1, 0, 0, 1, 0, 0], [], [1, 0, 0, 1, 0, 0], [1, 0, 0, 1, 0, 0]
+            fonte, taille = None, 0.0
+            trouves = []
+            for i, (operands, op) in enumerate(ops):
+                o = str(op)
+                if o == "q":
+                    pile.append(list(ctm))
+                elif o == "Q":
+                    if pile:
+                        ctm = pile.pop()
+                elif o == "cm":
+                    try:
+                        ctm = _mul([float(v) for v in operands], ctm)
+                    except Exception:
+                        pass
+                elif o == "BT":
+                    tm, tlm = [1, 0, 0, 1, 0, 0], [1, 0, 0, 1, 0, 0]
+                elif o == "Tm":
+                    try:
+                        tm = tlm = [float(v) for v in operands]
+                    except Exception:
+                        pass
+                elif o in ("Td", "TD"):
+                    try:
+                        tlm = _mul([1, 0, 0, 1, float(operands[0]), float(operands[1])], tlm)
+                        tm = list(tlm)
+                    except Exception:
+                        pass
+                elif o == "Tf":
+                    try:
+                        fonte, taille = operands[0], float(operands[1])
+                    except Exception:
+                        pass
+                elif o in ("Tj", "TJ") and fonte is not None:
+                    m = _mul(tm, ctm)
+                    y = m[5]
+                    eff = abs(taille) * math.hypot(m[2], m[3])
+                    if eff >= 10:
+                        continue
+                    depuis_haut = mb[3] - y                                  # ligne de base, en pt depuis le haut
+                    au_dessus = depuis_haut <= haut + 1.5                     # dans la marge au-dessus de la grille
+                    en_dessous = depuis_haut - 0.72 * eff >= bas - 1.5        # ou dans la marge en dessous
+                    if not (au_dessus or en_dessous):
+                        continue
+                    if fonte not in infos:
+                        f = polices.get(fonte) if hasattr(polices, "get") else None
+                        infos[fonte] = _table_unicode(f) if f is not None else None
+                    arg = operands[-1]
+                    if o == "TJ":
+                        txt = "".join(_decoder(infos[fonte], bytes(x)) for x in arg if isinstance(x, pikepdf.String))
+                    else:
+                        txt = _decoder(infos[fonte], bytes(arg))
+                    mo = _RE_PAGE.match(txt)
+                    if mo:
+                        trouves.append((i, int(mo.group(1))))
+            if len(trouves) != 1:
+                continue                                     # pas de numéro (ou ambigu) : on ne touche pas
+            i0, num = trouves[0]
+            ops = [x for k, x in enumerate(ops) if k != i0]
+            texte = "page %d" % num
+            x = mb[0] + droite - 2 - stringWidth(texte, "Helvetica-Bold", TAILLE)
+            res = p.Resources
+            fo = res.get("/Font", pikepdf.Dictionary())
+            fo[Name.FPgMP] = police
+            res.Font = fo
+            corps = pikepdf.unparse_content_stream(ops)
+            ajout = ("\nq BT /FPgMP %.2f Tf 0 g 1 0 0 1 %.2f %.2f Tm (%s) Tj ET Q\n" % (TAILLE, x, y_txt, texte)).encode()
+            p.Contents = pdf.make_stream(corps + ajout)
+            n += 1
+        except Exception:
+            continue
+    return n
+
+
 def _alleger_images(pikepdf, pdf, nb):
     """Images posées directement sur la page : 200 dpi max ; fond de page avec transparence -> sur blanc."""
     from pikepdf import Name, PdfImage
@@ -378,7 +534,7 @@ def _alleger_images(pikepdf, pdf, nb):
             continue
 
 
-def fluidifier(donnees, nb=True):
+def fluidifier(donnees, nb=True, pages=True):
     """PDF (bytes) -> PDF (bytes) qui s'imprime d'une traite. En cas de doute : renvoie l'original."""
     if not actif():
         return donnees
@@ -392,6 +548,11 @@ def fluidifier(donnees, nb=True):
             chiffres_noirs(pikepdf, pdf)
         except Exception as e:
             print("[FLUIDE] chiffres noirs ignorés :", repr(e)[:200])
+        if pages:
+            try:
+                _numeros_page(pikepdf, pdf, donnees)
+            except Exception as e:
+                print("[FLUIDE] numéros de page laissés :", repr(e)[:200])
         _aplatir_decor(pikepdf, pdf, nb)
         _alleger_images(pikepdf, pdf, nb)
         out = io.BytesIO()
