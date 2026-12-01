@@ -829,8 +829,22 @@ print(f"[TEINTE] gris des chiffres {GRIS_CHIFFRES_ECO} appliqué à {_GRIS_POSES
 
 REGISTRE_JEUX = {}
 
+try:
+    import impression_fluide as _FLUIDE
+except Exception as _e_fl:
+    _FLUIDE = None
+    print("[FLUIDE] module absent :", repr(_e_fl))
+
 def _enregistrer_jeu(jeu_id, nom, emoji, cartes_par_feuille, generer, kwarg_nb="nb_cartes", couleur=True):
     """Enregistre un jeu A4 (tolérant). couleur=True (arc-en-ciel) ou False (N&B)."""
+    # 🖨️ 30/11 IMPRESSION FLUIDE (Maeva : « quand on imprime, que ce soit fluide ») :
+    #    chaque PDF sort avec son décor en UNE image partagée + images allégées
+    #    -> la Konica imprime d'une traite. Voir impression_fluide.py (MANAPRINT_FLUIDE=0 pour couper).
+    if _FLUIDE is not None:
+        try:
+            generer = _FLUIDE.envelopper(generer, nb=not couleur)
+        except Exception:
+            pass
     try:
         REGISTRE_JEUX[jeu_id] = {
             "nom": nom, "emoji": emoji,
@@ -3706,6 +3720,7 @@ def _apercu_signature(jeu_id):
     sig = ""
     try:
         fn = REGISTRE_JEUX[jeu_id]["generer"]
+        fn = getattr(fn, "__wrapped__", fn)      # 🖨️ 30/11 : sous l'enveloppe « impression fluide »
         try:
             _fv = dict(zip(fn.__code__.co_freevars,
                            [c.cell_contents for c in (fn.__closure__ or [])]))
@@ -11104,3 +11119,38 @@ try:
     print("[CALENDRIER] /calendrier, /calendrier/reglement et /calendrier/gestion prêts")
 except Exception as _e_cal:
     print("[CALENDRIER] non chargé :", repr(_e_cal))
+
+# 🔟 30/11 — TROIS JEUX BIEN DISTINCTS (demande de Maeva : « que soit bien distingué le OHANA 75 10 boules,
+#    le 10 boule et le 10 boules BANDE ») :
+#      · OHANA 75 · 10 boules  (« ohana75_10b ») -> de nouveau le jeu d'origine « Le jeu OHANA 75 pour 10 boules » :
+#                                                    9 bandes par feuille, ronds en pointillés (generators/ohana75_10boules.py)
+#      · 10 BOULES             (« dix_boules », NOUVEL identifiant) -> la maquette Canva du 25/11 : 12 billets par feuille,
+#                                                    titre 10 BOULES et les deux ronds (generators/ohana10_canva.py)
+#      · 10 BOULES BANDE       (« ohana75_10b18 », même identifiant) -> la maquette Canva du 28/11 : 12 bandeaux par
+#                                                    feuille avec la guirlande de fleurs (generators/ohana75_10b_canva.py)
+#    Même règle et même crieur 1-75 pour les trois.
+try:
+    from generators import ohana75_10boules as _o10_origine
+    from generators import ohana10_canva as _o10_canva
+    from generators import ohana75_10b_canva as _o10_bande
+    # 1. OHANA 75 · 10 boules : retour au jeu d'origine (il gère lui-même sa couleur)
+    _TEINTE_CANVA.discard("ohana75_10b")
+    _enregistrer_paire("ohana75_10b", "OHANA 75 · 10 boules", "\U0001f33a", 9, _o10_origine.generer_pdf)
+    # 2. 10 BOULES : la maquette Canva 12 billets, sous son propre nom
+    _ECO_VALIDES_21_11.add("ohana10_canva")
+    if "ohana75_10b" in JEUX_PROPRIETAIRE:
+        JEUX_PROPRIETAIRE["dix_boules"] = JEUX_PROPRIETAIRE["ohana75_10b"]
+    for _ens in (_TEINTE_PNG, _TEINTE_VECT, _TEINTE_CASES_GRISES):
+        _ens.discard("dix_boules")
+    _TEINTE_CANVA.add("dix_boules")
+    _enregistrer_paire("dix_boules", "10 BOULES", "\U0001f51f", 12, _o10_canva.generer_pdf)
+    _PLAGES_CALLER["dix_boules"] = (1, 75)
+    _BOULES_CALLER["dix_boules"] = [n for n in range(1, 76)]
+    # 3. 10 BOULES BANDE : la maquette Canva en bandeaux (même identifiant qu'avant, nouveau nom)
+    _enregistrer_paire("ohana75_10b18", "10 BOULES BANDE", "\U0001f3ab", 12, _o10_bande.generer_pdf)
+    for _rame in _PANACHE_RAMES.values():       # même nom sur la couverture des rames panachées
+        _rame["jeux"] = [("10 BOULES BANDE", _i) if _i == "ohana75_10b18" else (_l, _i) for _l, _i in _rame["jeux"]]
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[10 BOULES] OHANA 75 · 10 boules / 10 BOULES / 10 BOULES BANDE bien distincts")
+except Exception as _e_10b:
+    print("[10 BOULES] séparation non faite :", repr(_e_10b))
