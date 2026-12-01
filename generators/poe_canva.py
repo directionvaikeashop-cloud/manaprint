@@ -24,9 +24,25 @@ CARTES_PAGE = COLS * RANGS                # 16
 CELL_W, CELL_H = 210.4724, 148.8189
 NOIR = colors.black
 POLICE_NUM = "Times-Bold"
+# ⭐ 01/12 (Maeva : « l'écriture du POL à utiliser pour le jeu POE 6 boules ») : mêmes chiffres que le POL
+#    (Latin Modern, generators/LatinModern.ttf) ; Times-Bold reste en secours si la police manque.
+try:
+    import os as _os_p
+    from reportlab.pdfbase import pdfmetrics as _pm_p
+    from reportlab.pdfbase.ttfonts import TTFont as _TTF_p
+    if "PolChiffres" not in _pm_p.getRegisteredFontNames():
+        _pm_p.registerFont(_TTF_p("PolChiffres", _os_p.path.join(
+            _os_p.path.dirname(_os_p.path.abspath(__file__)), "LatinModern.ttf")))
+    POLICE_NUM = "PolChiffres"
+except Exception:
+    pass
 # (centre x, ligne de base, taille) : haut 45-60, 61-75, 76-90 (le petit) · bas (le grand)
-CASES = [(38.906, 68.598, 30), (105.236, 68.598, 30), (171.567, 68.598, 30),
-         (38.906, 20.693, 30), (105.236, 20.693, 30), (171.567, 20.693, 30)]
+# ⭐ 01/12 (Maeva : « à grossir les chiffres ») : 30 -> 48 pt (comme le POL), centrés dans les cases
+#    relevées sur la maquette (62 x 44 : x 7,7-70 / 74-136,3 / 140,3-202,7 ; y 56,8-100,5 et 8,8-52,5).
+T_NUM = 48
+_CXP = (38.85, 105.15, 171.5)
+_CYP = (78.65, 30.65)
+CASES = [(x, round(cy - 0.33 * T_NUM, 2), T_NUM) for cy in _CYP for x in _CXP]
 _IMGS = [(88.25443, 104.315, 33.96358, 35.71654), (7.937008, 105.1654, 33.43511, 34.01575),
          (169.1003, 105.1654, 33.43511, 34.01575)]
 
