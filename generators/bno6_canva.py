@@ -34,11 +34,12 @@ try:
     POLICE_NUM = "Bno6Chiffres"
 except Exception:
     pass
-POLICE_NUM = "Helvetica-Bold"            # l'écriture de BNO
+# ⭐ 01/12 (Maeva : « le BNO 6 boules, la même écriture que le POL ») : chiffres Latin Modern comme le POL
+#    (au lieu du Helvetica-Bold du BNO), à la taille du POL (48 pt) et centrés dans les cases.
 # cases (64,1 x 55,4) : rangée du haut B N O, puis rangée du bas B N O ; plage à côté de chaque lettre
 _X = (41.17, 105.24, 169.30)
 _Y = (94.46, 39.05)
-CASES = [(x, y - 15.1, 42) for y in _Y for x in _X]
+CASES = [(x, round(y - 0.33 * 48, 2), 48) for y in _Y for x in _X]
 LABELS = [("1-15", 48.4, 127.6, 4.6, False), ("31-45", 112.8, 127.6, 4.6, False), ("61-75", 177.4, 127.6, 4.6, False)]
 _IMGS = []
 
