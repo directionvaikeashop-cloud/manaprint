@@ -11180,3 +11180,120 @@ try:
     print("[10 BOULES] OHANA 75 · 10 boules / 10 BOULES / 10 BOULES BANDE bien distincts")
 except Exception as _e_10b:
     print("[10 BOULES] séparation non faite :", repr(_e_10b))
+
+# 🔐 30/11 — P6 BONUS · P12 BONUS · P15 BONUS (demande de Maeva : « on va laisser le P6 MARATHON
+#    normal et on va créer 3 nouveaux générateurs P6 BONUS, P12 BONUS, P15 BONUS. Et personne n'a
+#    accès à part moi TUKEA »).
+#    · Jumeaux des P6/P12/P15 MARATHON (generators/bonus_pair_impair.py) : même jeu, mais chaque
+#      grille a assez de pairs ET d'impairs pour les parties « impairs plus / pairs plus » au carton
+#      plein (pas de BINGO dès les premières boules). Les MARATHON normaux ne changent pas.
+#    · ACCÈS : seulement la GESTION (connexion admin) et l'espace partenaire de la maison
+#      (ENSEIGNE_MAISON = 2KEA PAPEETE). Invisibles et refusés pour le public et pour toutes les
+#      autres enseignes, côté page ET côté serveur.
+_JEUX_SECRETS = {"p6_bonus", "p12_bonus", "p15_bonus"}
+try:
+    from generators import bonus_pair_impair as _BONUS
+    for _jid, _nom, _emo, _cpf, _fn in (
+            ("p6_bonus", "P6 BONUS", "6️⃣", 6, _BONUS.generer_pdf_p6),
+            ("p12_bonus", "P12 BONUS", "\U0001f334", 12, _BONUS.generer_pdf_p12),
+            ("p15_bonus", "P15 BONUS", "\U0001f965", 15, _BONUS.generer_pdf_p15)):
+        _enregistrer_paire(_jid, _nom, _emo, _cpf, _fn)
+        JEUX_PROPRIETAIRE[_jid] = ENSEIGNE_MAISON
+        _PLAGES_CALLER[_jid] = (1, 75)
+    # mêmes réglages d'impression que les originaux (gris maison, éco déjà validé)
+    _ECO_VALIDES_21_11.update({"p6_marathon_bonus", "p12_marathon_bonus"})
+    if "p6_marathon" in GRIS_PARTICULIERS:
+        GRIS_PARTICULIERS["p6_marathon_bonus"] = GRIS_PARTICULIERS["p6_marathon"]
+    for _o in ("p12_marathon", "p15_marathon"):
+        if _o in GRIS_PARTICULIERS:
+            GRIS_PARTICULIERS[_o + "_bonus"] = GRIS_PARTICULIERS[_o]
+    _GRIS_POSES = _imposer_gris_maison()
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[BONUS] P6 / P12 / P15 BONUS enregistrés (réservés TUKEA)")
+except Exception as _e_bonus:
+    print("[BONUS] non chargés :", repr(_e_bonus))
+
+
+def _acces_bonus():
+    """Vrai si la personne connectée est TUKEA : la gestion, ou l'espace de la maison."""
+    try:
+        return bool(session.get("admin")) or (session.get("partenaire_slug") or "") == ENSEIGNE_MAISON
+    except Exception:
+        return False
+
+
+def _est_secret(programme):
+    try:
+        return _base_jeu(str(programme or "")) in _JEUX_SECRETS
+    except Exception:
+        return False
+
+
+_jeu_interdit_avant_bonus = _jeu_interdit
+
+
+def _jeu_interdit(slug, programme):
+    """🔐 Les jeux BONUS ne se fabriquent que dans l'espace de la maison."""
+    if _est_secret(programme) and (slug or "") != ENSEIGNE_MAISON:
+        return True
+    return _jeu_interdit_avant_bonus(slug, programme)
+
+
+def _programmes_demandes(obj, prof=0):
+    """Tous les « programme » d'une requête (commande seule, panier, boutique…)."""
+    trouves = []
+    if prof > 4:
+        return trouves
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if k in ("programme", "jeu", "jeu_id") and isinstance(v, str):
+                trouves.append(v)
+            elif isinstance(v, (dict, list)):
+                trouves += _programmes_demandes(v, prof + 1)
+    elif isinstance(obj, list):
+        for v in obj[:200]:
+            trouves += _programmes_demandes(v, prof + 1)
+    return trouves
+
+
+@app.before_request
+def _garde_jeux_bonus():
+    """🔐 Côté serveur : aucune commande, fabrication ou essai d'un jeu BONUS hors TUKEA."""
+    try:
+        if _acces_bonus():
+            return None
+        progs = list(request.args.values()) if request.args else []
+        if request.method in ("POST", "PUT", "PATCH"):
+            progs += _programmes_demandes(request.get_json(silent=True) or {})
+            if request.form:
+                progs += list(request.form.values())
+        if any(_est_secret(p) for p in progs):
+            return jsonify({"ok": False, "message": "Jeu inconnu."}), 404
+        if request.path.startswith("/apercu/") and _est_secret(request.path.rsplit("/", 1)[-1].replace(".png", "")):
+            return ("", 404)
+    except Exception:
+        return None
+    return None
+
+
+_vue_api_jeux_avant_bonus = app.view_functions.get("api_jeux")
+
+
+def _api_jeux_sans_bonus(*a, **k):
+    """🔐 Côté page : les jeux BONUS n'apparaissent que pour TUKEA."""
+    rep = _vue_api_jeux_avant_bonus(*a, **k)
+    if _acces_bonus():
+        return rep
+    try:
+        corps = rep[0] if isinstance(rep, tuple) else rep
+        donnees = corps.get_json()
+        if isinstance(donnees, dict) and isinstance(donnees.get("jeux"), list):
+            donnees["jeux"] = [j for j in donnees["jeux"] if not _est_secret(j.get("id", ""))]
+            return jsonify(donnees)
+    except Exception:
+        pass
+    return rep
+
+
+if _vue_api_jeux_avant_bonus is not None:
+    app.view_functions["api_jeux"] = _api_jeux_sans_bonus
