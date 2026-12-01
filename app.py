@@ -835,6 +835,16 @@ except Exception as _e_fl:
     _FLUIDE = None
     print("[FLUIDE] module absent :", repr(_e_fl))
 
+
+def _verrou_pdfium():
+    """⚠️ 30/11 : pdfium (aperçus, photocopie, impression fluide) ne supporte pas deux fils à la fois :
+    un seul rendu à la fois dans le processus, sinon le serveur peut planter."""
+    v = getattr(_FLUIDE, "VERROU_PDFIUM", None) if _FLUIDE is not None else None
+    if v is None:
+        import contextlib as _ctx_pd
+        return _ctx_pd.nullcontext()
+    return v
+
 def _enregistrer_jeu(jeu_id, nom, emoji, cartes_par_feuille, generer, kwarg_nb="nb_cartes", couleur=True):
     """Enregistre un jeu A4 (tolérant). couleur=True (arc-en-ciel) ou False (N&B)."""
     # 🖨️ 30/11 IMPRESSION FLUIDE (Maeva : « quand on imprime, que ce soit fluide ») :
@@ -3783,11 +3793,14 @@ def _fabriquer_apercu(jeu_id):
             jeu = REGISTRE_JEUX[jeu_id]
             pdf_buf = generer_jeu(jeu_id, jeu["cartes_par_feuille"], jeu["couleur"],
                                   {"telephone": "89 22 23 05"})
-            doc = _pdfium.PdfDocument(pdf_buf.read())
-            image = doc[0].render(scale=420 / 595.0).to_pil()
+            with _verrou_pdfium():
+                doc = _pdfium.PdfDocument(pdf_buf.read())
+                _pg = doc[0]
+                image = _pg.render(scale=420 / 595.0).to_pil().copy()
+                _pg.close()
+                doc.close()
             image.save(chemin + ".tmp", "PNG", optimize=True)
             os.replace(chemin + ".tmp", chemin)   # écriture atomique (réflexe TUKEA)
-            doc.close()
             try:
                 if sig:
                     with open(sigfile, "w") as _sf:
@@ -9088,7 +9101,8 @@ def generer_jeu(programme, nb_cartes, couleur, perso, evenement_id="", serie_sta
         if _photocopie is not None and nb and base in _JEUX_PHOTOCOPIE:
             data = buf.getvalue() if hasattr(buf, "getvalue") else bytes(buf)
             import io as _io_ph
-            res = _io_ph.BytesIO(_photocopie.convertir(data))
+            with _verrou_pdfium():
+                res = _io_ph.BytesIO(_photocopie.convertir(data))
             del data
             res.seek(0)
             return res
