@@ -15,7 +15,8 @@ Chaque PDF fabriqué par MANAPRINT passe désormais par ici, une seule fois, à 
   3. (30/11) les CHIFFRES de jeu sont écrits en NOIR franc, comme TUKEA, sur tous les jeux, en N&B comme
      en couleur ; grilles et dessins gardent leur gris / leur couleur.
   4. (30/11) le numéro de page posé au ras du bord est remis juste au-dessus de la grille (sinon la Konica ne
-     l'imprime pas).
+     l'imprime pas), et les textes de la marge du haut (nom de personnalisation, en-tête) descendent au même
+     niveau, juste au-dessus de la grille.
 Rien d'autre ne change à l'œil. Si quoi que ce soit ne colle pas (mise en page différente d'une page
 à l'autre, cas inconnu, erreur), le PDF part TEL QUEL : ce traitement ne peut jamais bloquer
 une fabrication.
@@ -363,6 +364,106 @@ def _cadre_grille(donnees):
     return haut, bas, droite
 
 
+def _titres_au_niveau(pikepdf, pdf, haut):
+    """30/11 (Maeva, P6 SEPHORA : « mets SEPHORA au même niveau que la grille … et ce sera toujours ainsi ») :
+    les textes posés dans la marge du HAUT (nom de personnalisation, en-tête…) descendent ensemble pour que
+    la ligne la plus basse soit juste au-dessus de la grille, au niveau du « page N » (loin du bord)."""
+    n = 0
+    for p in pdf.pages:
+        try:
+            if int(p.get("/Rotate", 0)) % 360:
+                continue
+            mb = [float(v) for v in p.mediabox]
+            polices = p.Resources.get("/Font", {}) if p.get("/Resources") is not None else {}
+            infos = {}
+            ops = pikepdf.parse_content_stream(p)
+            ctm, pile = [1, 0, 0, 1, 0, 0], []
+            tm, tlm = [1, 0, 0, 1, 0, 0], [1, 0, 0, 1, 0, 0]
+            fonte, taille = None, 0.0
+            blocs = []                       # (indice BT, indice ET, [lignes de base depuis le haut], tout_en_marge)
+            bt = None
+            for i, (operands, op) in enumerate(ops):
+                o = str(op)
+                if o == "q":
+                    pile.append(list(ctm))
+                elif o == "Q":
+                    if pile:
+                        ctm = pile.pop()
+                elif o == "cm":
+                    try:
+                        ctm = _mul([float(v) for v in operands], ctm)
+                    except Exception:
+                        pass
+                elif o == "BT":
+                    tm, tlm = [1, 0, 0, 1, 0, 0], [1, 0, 0, 1, 0, 0]
+                    bt = [i, None, [], True]
+                elif o == "ET":
+                    if bt is not None:
+                        bt[1] = i
+                        if bt[2]:
+                            blocs.append(bt)
+                    bt = None
+                elif o == "Tm":
+                    try:
+                        tm = tlm = [float(v) for v in operands]
+                    except Exception:
+                        pass
+                elif o in ("Td", "TD"):
+                    try:
+                        tlm = _mul([1, 0, 0, 1, float(operands[0]), float(operands[1])], tlm)
+                        tm = list(tlm)
+                    except Exception:
+                        pass
+                elif o == "Tf":
+                    try:
+                        fonte, taille = operands[0], float(operands[1])
+                    except Exception:
+                        pass
+                elif o in ("Tj", "TJ", "'", '"') and bt is not None:
+                    m = _mul(tm, ctm)
+                    depuis_haut = mb[3] - m[5]
+                    if fonte is not None:
+                        if fonte not in infos:
+                            f = polices.get(fonte) if hasattr(polices, "get") else None
+                            infos[fonte] = _table_unicode(f) if f is not None else None
+                        arg = operands[-1]
+                        try:
+                            if o == "TJ":
+                                txt = "".join(_decoder(infos[fonte], bytes(x)) for x in arg if isinstance(x, pikepdf.String))
+                            else:
+                                txt = _decoder(infos[fonte], bytes(arg))
+                        except Exception:
+                            txt = ""
+                        if _RE_PAGE.match(txt or ""):
+                            bt[3] = False            # le numéro de page est traité à part
+                    bt[2].append(depuis_haut)
+                    if depuis_haut > haut - 0.5:
+                        bt[3] = False                # ce bloc touche la grille : on ne le bouge pas
+            marge = [b_ for b_ in blocs if b_[3] and b_[1] is not None]
+            if not marge:
+                continue
+            bas_marge = max(max(b_[2]) for b_ in marge)
+            delta = (haut - 1.5) - bas_marge
+            if delta < 1.0:
+                continue
+            debuts = {b_[0] for b_ in marge}
+            fins = {b_[1] for b_ in marge}
+            O = pikepdf.Operator
+            out = []
+            for i, x in enumerate(ops):
+                if i in debuts:
+                    out.append(([], O("q")))
+                    out.append(([1, 0, 0, 1, 0, -round(delta, 2)], O("cm")))
+                out.append(x)
+                if i in fins:
+                    out.append(([], O("Q")))
+            p.Contents = pdf.make_stream(pikepdf.unparse_content_stream(out))
+            n += 1
+        except Exception:
+            continue
+    return n
+
+
 def _numeros_page(pikepdf, pdf, donnees):
     pages = list(pdf.pages)
     if not pages:
@@ -371,6 +472,10 @@ def _numeros_page(pikepdf, pdf, donnees):
     if cadre is None:
         return 0
     haut, bas, droite = cadre
+    try:
+        _titres_au_niveau(pikepdf, pdf, haut)
+    except Exception:
+        pass
     from pikepdf import Name
     from reportlab.pdfbase.pdfmetrics import stringWidth
     police = pdf.make_indirect(pikepdf.Dictionary(Type=Name.Font, Subtype=Name.Type1,
