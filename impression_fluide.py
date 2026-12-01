@@ -333,7 +333,7 @@ def chiffres_noirs(pikepdf, pdf):
 # que la Konica ne marque pas, parfois en gris pâle) est retiré et réécrit « page N » en NOIR, JUSTE AU-DESSUS de
 # la grille, aligné sur son bord droit (ou juste en dessous s'il n'y a pas la place au-dessus).
 import re as _re
-_RE_PAGE = _re.compile(r"^\s*(?:p(?:age)?\.?\s*)?(\d{1,5})(?:\s*/\s*\d{1,5})?\s*$", _re.I)
+_RE_PAGE = _re.compile(r"^\s*(?:(?:page|p\.)\s*)?(\d{1,5})(?:\s*/\s*\d{1,5})?\s*$", _re.I)   # « P12 », « P6 » = noms de jeux, pas des pages
 BORD_SUR = 12.0           # pt (~4,2 mm) : plus près du bord que ça, la Konica risque de ne pas l'imprimer
 
 
@@ -346,7 +346,7 @@ def _cadre_grille(donnees):
         try:
             pg = doc[0]
             bm = pg.render(scale=2)
-            im = bm.to_pil().convert("L").point(lambda v: 255 if v < 200 else 0)
+            im = bm.to_pil().convert("L").point(lambda v: 255 if v < 235 else 0)   # 235 : les traits gris clairs du cadre comptent
             bm.close()
             pg.close()
         finally:
@@ -443,7 +443,7 @@ def _titres_au_niveau(pikepdf, pdf, haut):
             if not marge:
                 continue
             bas_marge = max(max(b_[2]) for b_ in marge)
-            delta = (haut - 1.5) - bas_marge
+            delta = (haut - 3.0) - bas_marge
             if delta < 1.0:
                 continue
             debuts = {b_[0] for b_ in marge}
@@ -484,8 +484,8 @@ def _numeros_page(pikepdf, pdf, donnees):
     place = None
     for TAILLE in (7.0, 6.0, 5.5):
         cap = 0.72 * TAILLE
-        if haut - 1.0 - cap >= BORD_SUR:
-            place = ("haut", TAILLE, haut - 1.0)            # ligne de base, en pt depuis le haut
+        if haut - 2.5 - cap >= BORD_SUR:
+            place = ("haut", TAILLE, haut - 2.5)            # ligne de base, en pt depuis le haut (2,5 pt d’air)
             break
     n = 0
     for p in pages:
@@ -548,7 +548,8 @@ def _numeros_page(pikepdf, pdf, donnees):
                     depuis_haut = mb[3] - y                                  # ligne de base, en pt depuis le haut
                     au_dessus = depuis_haut <= haut + 1.5                     # dans la marge au-dessus de la grille
                     en_dessous = depuis_haut - 0.72 * eff >= bas - 1.5        # ou dans la marge en dessous
-                    if not (au_dessus or en_dessous):
+                    a_droite = m[4] >= mb[0] + droite - 1.0                # ou à droite de la grille, au bord
+                    if not (au_dessus or en_dessous or a_droite):
                         continue
                     if fonte not in infos:
                         f = polices.get(fonte) if hasattr(polices, "get") else None
