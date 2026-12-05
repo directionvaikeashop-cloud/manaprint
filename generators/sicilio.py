@@ -291,6 +291,40 @@ def _cadeau(c, k):
     return reg
 
 
+# ⭐ 01/12 (Gina : « les nouveautés ne passent pas sur la machine ») : le dessin n'est plus posé en
+#    « pochoir » (ImageMask, que l'impression directe de la Konica refuse) mais en IMAGE ordinaire,
+#    déjà teintée (gris en N&B, couleur du billet en couleur), fond blanc — comme les autres jeux.
+_IMG_TEINTE = {}
+
+
+def _image_teinte(png_b64, couleur):
+    import base64 as _b64t
+    from PIL import Image as _ImgT
+    from reportlab.lib.utils import ImageReader as _IR
+    try:
+        r, g, b = couleur.rgb()
+    except Exception:
+        r = g = b = 0.0
+    cle = (hash(png_b64), round(r, 3), round(g, 3), round(b, 3))
+    ir = _IMG_TEINTE.get(cle)
+    if ir is None:
+        m = _ImgT.open(io.BytesIO(_b64t.b64decode(png_b64))).convert("L")
+        encre = m.point(lambda v: 255 if v < 128 else 0)
+        if abs(r - g) < 0.01 and abs(g - b) < 0.01:
+            fond = _ImgT.new("L", m.size, 255)
+            teinte = _ImgT.new("L", m.size, int(round(r * 255)))
+        else:
+            fond = _ImgT.new("RGB", m.size, (255, 255, 255))
+            teinte = _ImgT.new("RGB", m.size, (int(round(r * 255)), int(round(g * 255)), int(round(b * 255))))
+        ir = _IR(_ImgT.composite(teinte, fond, encre))
+        _IMG_TEINTE[cle] = ir
+    return ir
+
+
+def _poser_teinte(c, png_b64, couleur, x, y, w, h):
+    c.drawImage(_image_teinte(png_b64, couleur), x, y, w, h)
+
+
 def _languette_decor(c, x0, y0, teinte, en_couleur):
     """1re passe : le dessin seul (cadre, paquets, corps repassés en blanc)."""
     c.saveState()
@@ -299,14 +333,8 @@ def _languette_decor(c, x0, y0, teinte, en_couleur):
     c.setLineWidth(0.5)
     c.roundRect(0, 0, _LG_W, _LG_H, 7.086614, stroke=1, fill=0)
     for k in range(6):
-        reg = _cadeau(c, k)
-        c.saveState()
-        c.setFillColor(teinte if en_couleur else _GRIS_CADEAU)
-        c.translate(_CAD_X[k], _CAD_Y)
-        c.scale(_CAD_W, _CAD_H)
-        c._code.append("/%s Do" % reg)
-        c._formsinuse.append("SICILIO_CADEAU_%d" % k)
-        c.restoreState()
+        _poser_teinte(c, _CADEAUX[k], teinte if en_couleur else _GRIS_CADEAU,
+                      _CAD_X[k], _CAD_Y, _CAD_W, _CAD_H)
         # le corps du paquet est repassé en blanc (efface les bouts de ruban sous le
         # chiffre, sans toucher au contour)
         bx0, bx1, by0, by1 = _CORPS[k]
