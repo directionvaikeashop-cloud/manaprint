@@ -353,3 +353,37 @@ def chiffre_micro(c, texte, x_centre, y_bas, taille, couleur, police, taille_mic
         c.doForm(nom)
         c.restoreState()
         x += lw
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# ⭐ 04/12/2026 — NOMS DE POLICES UNIQUES (cases « □ » sur KAI, rames et panachés
+#    refusés par les imprimantes).
+#    ReportLab nomme CHAQUE sous-ensemble de police TrueType « AAAAAA+Nom ».
+#    Deux polices différentes du même nom (ex. la croix du KAI et le DejaVu
+#    ExtraLight, ou le Latin Modern de deux jeux d'un panaché) se retrouvent
+#    donc sous le MÊME nom dans un PDF : le lecteur ou l'imprimante prend la
+#    mauvaise → « □ » à la place du signe, ou « Échec de l'impression ».
+#    Remède : chaque sous-ensemble reçoit un préfixe de 6 lettres UNIQUE.
+# ═══════════════════════════════════════════════════════════════════════════
+try:
+    import os as _os_tag
+    import threading as _thr_tag
+    from reportlab.pdfbase import ttfonts as _ttf_tag
+
+    _verrou_tag = _thr_tag.Lock()
+    _vus_tag = set()
+
+    def _prefixe_unique(n, table=None):
+        with _verrou_tag:
+            while True:
+                b = _os_tag.urandom(6)
+                tag = "".join(chr(65 + (x % 26)) for x in b)
+                if tag not in _vus_tag:
+                    _vus_tag.add(tag)
+                    if len(_vus_tag) > 200000:
+                        _vus_tag.clear()
+                    return tag.encode("ascii")
+
+    _ttf_tag.SUBSETN = _prefixe_unique
+except Exception:
+    pass
