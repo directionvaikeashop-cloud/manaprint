@@ -10968,6 +10968,106 @@ try:
 except Exception as _e_fus:
     print("[FUSIONS] nouveau jeu non chargé :", repr(_e_fus))
 
+# 🤖 04/12 — ROBOT · 8 boules — NOUVEAU jeu, maquette de Maeva (« robot_8_gros30_A4 ») :
+#    UNE CRÉATION TUKEA · 89 22 23 05 — jeu de 2KEA & Associé. 8 cartons par feuille A4 paysage
+#    (4 x 2), chiffres 30 pt, le robot relié par ses circuits à 4 ronds à gauche et 4 à droite. Règle : 8 numéros,
+#    un par plage — 1-11 · 12-22 · 23-33 · 34-45 (gauche) · 46-56 · 57-67 · 68-79 · 80-90 (droite).
+#    Crieur 1-90. Chiffres noirs ; en couleur, le dessin prend la couleur du carton.
+#    (generators/robot.py)
+try:
+    from generators import robot as robotgen
+    JEUX_PROPRIETAIRE["robot"] = "2kea_papeete"
+    _ECO_IMG_GARDER_BLANC.add("robot")
+    _ECO_VALIDES_21_11.add("robot")
+    JEUX_AVEC_IMAGE.add("robot")
+    _enregistrer_paire("robot", "ROBOT · 8 boules", "\U0001f916", 8, robotgen.generer_pdf)
+    _PLAGES_CALLER["robot"] = (1, 90)
+    _BOULES_CALLER["robot"] = [n for n in range(1, 91)]
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[ROBOT] nouveau jeu — 8 cartons par feuille · %d jeux" % len(REGISTRE_JEUX))
+except Exception as _e_rob:
+    print("[ROBOT] nouveau jeu non chargé :", repr(_e_rob))
+
+# ⏱️ 04/12 — CHRONO · 5 boules — NOUVEAU jeu, maquette de Maeva (« chrono_12_A4 ») :
+#    UNE CRÉATION TUKEA · 89 22 23 05 — jeu de 2KEA & Associé. 12 cartons par feuille A4 paysage
+#    (3 x 4), le chronomètre et son drapeau à damier, 4 cases + le grand rond. Règle : 5 numéros,
+#    un par plage — 1-18 · 19-40 · 41-50 · 51-75 · 76-90 (grand rond). Crieur 1-90.
+#    Chiffres noirs 26 pt (cases) et 30 pt (rond) ; en couleur, le dessin prend la couleur du carton.
+#    (generators/chrono.py)
+try:
+    from generators import chrono as chronogen
+    JEUX_PROPRIETAIRE["chrono"] = "2kea_papeete"
+    _ECO_IMG_GARDER_BLANC.add("chrono")
+    _ECO_VALIDES_21_11.add("chrono")
+    JEUX_AVEC_IMAGE.add("chrono")
+    _enregistrer_paire("chrono", "CHRONO · 5 boules", "\u23f1\ufe0f", 12, chronogen.generer_pdf)
+    _PLAGES_CALLER["chrono"] = (1, 90)
+    _BOULES_CALLER["chrono"] = [n for n in range(1, 91)]
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[CHRONO] nouveau jeu — 12 cartons par feuille · %d jeux" % len(REGISTRE_JEUX))
+except Exception as _e_chr:
+    print("[CHRONO] nouveau jeu non chargé :", repr(_e_chr))
+
+# 🎸 04/12 — UKULÉLÉ · 10 boules — NOUVEAU jeu, maquette de Maeva (« ukulele_8_A4 », chiffres en gras) :
+#    UNE CRÉATION TUKEA · 89 22 23 05 — jeu de 2KEA & Associé. 8 cartons par feuille A4 paysage
+#    (2 x 4), le ukulélé et sa fleur d'hibiscus, 5 colonnes B I N G O de 2 ronds dans la caisse.
+#    Règle : 10 numéros, 2 par colonne (le plus petit en haut) — B 1-15 · I 16-30 · N 31-45 ·
+#    G 46-60 · O 61-75. Crieur 1-75. Chiffres noirs gras 25 pt ; en couleur, le dessin prend la couleur.
+#    (generators/ukulele.py)
+try:
+    from generators import ukulele as ukulelegen
+    JEUX_PROPRIETAIRE["ukulele"] = "2kea_papeete"
+    _ECO_IMG_GARDER_BLANC.add("ukulele")
+    _ECO_VALIDES_21_11.add("ukulele")
+    JEUX_AVEC_IMAGE.add("ukulele")
+    _enregistrer_paire("ukulele", "UKUL\u00c9L\u00c9 · 10 boules", "\U0001fa95", 8, ukulelegen.generer_pdf)
+    _PLAGES_CALLER["ukulele"] = (1, 75)
+    _BOULES_CALLER["ukulele"] = [n for n in range(1, 76)]
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[UKULELE] nouveau jeu — 8 cartons par feuille · %d jeux" % len(REGISTRE_JEUX))
+except Exception as _e_uku:
+    print("[UKULELE] nouveau jeu non chargé :", repr(_e_uku))
+
+# 🧭 04/12 — BOUSSOLE · 8 boules — NOUVEAU jeu, maquette de Maeva (« boussole_12_A4 ») :
+#    UNE CRÉATION TUKEA · 89 22 23 05 — jeu de 2KEA & Associé. 12 cartons par feuille A4 PORTRAIT
+#    (3 x 4), la rose des vents entourée de 8 ronds. Règle : 8 numéros, un par rond depuis le haut
+#    dans le sens des aiguilles d'une montre — 1-11 · 12-22 · 23-34 · 35-45 · 46-56 · 57-68 · 69-79 ·
+#    80-90. Crieur 1-90. Chiffres noirs 27 pt ; en couleur, le dessin prend la couleur du carton.
+#    (generators/boussole.py)
+try:
+    from generators import boussole as boussolegen
+    JEUX_PROPRIETAIRE["boussole"] = "2kea_papeete"
+    _ECO_IMG_GARDER_BLANC.add("boussole")
+    _ECO_VALIDES_21_11.add("boussole")
+    JEUX_AVEC_IMAGE.add("boussole")
+    _enregistrer_paire("boussole", "BOUSSOLE · 8 boules", "\U0001f9ed", 12, boussolegen.generer_pdf)
+    _PLAGES_CALLER["boussole"] = (1, 90)
+    _BOULES_CALLER["boussole"] = [n for n in range(1, 91)]
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[BOUSSOLE] nouveau jeu — 12 cartons par feuille · %d jeux" % len(REGISTRE_JEUX))
+except Exception as _e_bou:
+    print("[BOUSSOLE] nouveau jeu non chargé :", repr(_e_bou))
+
+# 🎮 04/12 — PLAYER 1 · 8 boules — NOUVEAU jeu, maquette de Maeva (« ps5_12_A4 ») :
+#    UNE CRÉATION TUKEA · 89 22 23 05 — jeu de 2KEA & Associé. 12 cartons par feuille A4 PORTRAIT
+#    (3 x 4), l'écran avec 2 rangées de 4 ronds, la console et la manette. Règle : 8 numéros, un par
+#    rond — 1-11 · 12-22 · 23-33 · 34-45 (haut) · 46-56 · 57-67 · 68-79 · 80-90 (bas). Crieur 1-90.
+#    Chiffres noirs 27 pt ; en couleur, le dessin prend la couleur du carton.
+#    (generators/player1.py)
+try:
+    from generators import player1 as player1gen
+    JEUX_PROPRIETAIRE["player1"] = "2kea_papeete"
+    _ECO_IMG_GARDER_BLANC.add("player1")
+    _ECO_VALIDES_21_11.add("player1")
+    JEUX_AVEC_IMAGE.add("player1")
+    _enregistrer_paire("player1", "PLAYER 1 · 8 boules", "\U0001f3ae", 12, player1gen.generer_pdf)
+    _PLAGES_CALLER["player1"] = (1, 90)
+    _BOULES_CALLER["player1"] = [n for n in range(1, 91)]
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[PLAYER 1] nouveau jeu — 12 cartons par feuille · %d jeux" % len(REGISTRE_JEUX))
+except Exception as _e_pl1:
+    print("[PLAYER 1] nouveau jeu non chargé :", repr(_e_pl1))
+
 # 🦎 29/11 — HOIMAI · 11 œufs — NOUVEAU jeu, maquette Canva de Maeva (« hoimai_oeufs_8_A4 ») :
 #    le gecko polynésien, 8 cartons par feuille A4 paysage (4 x 2), 5 œufs à gauche, 1 au centre,
 #    5 à droite. Règle : 11 numéros différents de 1 à 90 triés — les 5 plus petits à gauche, le 6e au
