@@ -294,25 +294,53 @@ def _etoile(c):
     return reg
 
 
+# ⭐ 01/12 (Gina : « les nouveautés ne passent pas sur la machine ») : le dessin n'est plus posé en
+#    « pochoir » (ImageMask, que l'impression directe de la Konica refuse) mais en IMAGE ordinaire,
+#    déjà teintée (gris en N&B, couleur du billet en couleur), fond blanc — comme les autres jeux.
+_IMG_TEINTE = {}
+
+
+def _image_teinte(png_b64, couleur):
+    import base64 as _b64t
+    from PIL import Image as _ImgT
+    from reportlab.lib.utils import ImageReader as _IR
+    try:
+        r, g, b = couleur.rgb()
+    except Exception:
+        r = g = b = 0.0
+    cle = (hash(png_b64), round(r, 3), round(g, 3), round(b, 3))
+    ir = _IMG_TEINTE.get(cle)
+    if ir is None:
+        m = _ImgT.open(io.BytesIO(_b64t.b64decode(png_b64))).convert("L")
+        encre = m.point(lambda v: 255 if v < 128 else 0)
+        if abs(r - g) < 0.01 and abs(g - b) < 0.01:
+            fond = _ImgT.new("L", m.size, 255)
+            teinte = _ImgT.new("L", m.size, int(round(r * 255)))
+        else:
+            fond = _ImgT.new("RGB", m.size, (255, 255, 255))
+            teinte = _ImgT.new("RGB", m.size, (int(round(r * 255)), int(round(g * 255)), int(round(b * 255))))
+        ir = _IR(_ImgT.composite(teinte, fond, encre))
+        _IMG_TEINTE[cle] = ir
+    return ir
+
+
+def _poser_teinte(c, png_b64, couleur, x, y, w, h):
+    c.drawImage(_image_teinte(png_b64, couleur), x, y, w, h)
+
+
 def _bandeau_decor(c, x0, y0, teinte, en_couleur):
     c.saveState()
     c.translate(x0, y0)
     c.setStrokeColor(teinte if en_couleur else _GRIS_CADRE)
     c.setLineWidth(0.5)
     c.roundRect(0, 0, _BD_W, _BD_H, 7.086614, stroke=1, fill=0)
-    c.setLineWidth(0.3)
-    c.line(0, _ENTETE_Y, _BD_W, _ENTETE_Y)
-    c.line(_CASE_N_X, _ENTETE_Y, _CASE_N_X, _BD_H)
-    reg = _etoile(c)
     for ey in _ET_Y:
         for j in range(6):
-            c.saveState()
-            c.setFillColor(teinte if en_couleur else _GRIS_DECO)
-            c.translate(_ET_X0 + j * _PAS, ey)
-            c.scale(_ET_W, _ET_H)
-            c._code.append("/%s Do" % reg)
-            c._formsinuse.append("OHANA90_24B_ETOILE")
-            c.restoreState()
+            _poser_teinte(c, _ETOILE_PNG, teinte if en_couleur else _GRIS_DECO,
+                          _ET_X0 + j * _PAS, ey, _ET_W, _ET_H)
+    c.setLineWidth(0.3)               # (après les étoiles : leur fond blanc ne couvre pas l'en-tête)
+    c.line(0, _ENTETE_Y, _BD_W, _ENTETE_Y)
+    c.line(_CASE_N_X, _ENTETE_Y, _CASE_N_X, _BD_H)
     c.restoreState()
 
 
