@@ -77,7 +77,7 @@ select{padding:7px;border:1px solid var(--line);border-radius:9px;font-size:.82r
   <h1>Bonjour {{ nom }} 🌺</h1>
   <p class="lead">Choisissez vos jeux, mettez-les au panier, validez — vos PDF arrivent dans « Mes commandes » (bouton ⬇️ Cartons).</p>
   <div class="note" style="border-color:var(--teal);background:#eefcf8">
-    🤝 <b>Vos prix partenaires sont gardés.</b> Dans votre forfait, c'est <b>OFFERT</b> (3 000 feuilles par jeu, et votre cadeau sur les jeux à image). Au-delà, 1,5 F la feuille — le PDF part alors dès que 2KEA valide le règlement.
+    🤝 <b>Vos prix partenaires sont gardés.</b> Dans votre forfait, c'est <b>OFFERT</b> ({{ '{:,}'.format(quota_jeu or 3000).replace(',', ' ') }} feuilles par jeu, et votre cadeau sur les jeux à image). Au-delà, 1,5 F la feuille — le PDF part alors dès que 2KEA valide le règlement.
   </div>
   <div class="note">📄 Livraison <b>PDF</b> à votre enseigne. 🖨️ Feuilles par paquets de 25, jusqu'à 500 par article.
   <a href="/espace-partenaire" style="color:var(--teal);font-weight:700;text-decoration:none">→ Mon espace partenaire (mes commandes, mes prix, mes articles)</a></div>
