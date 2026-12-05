@@ -602,6 +602,24 @@ def _vitrine_autre(programme):
             "mot": fiche.get("mot", "")}
 
 QUOTA_PAR_JEU = 3000
+# ═══ ⛔ 04/12 (sceau Maeva) : RANIHEI DESCEND À 250 FEUILLES PAR JEU ═══
+# « Avant elle avait la possibilité de générer 3000 feuilles gratuitement,
+#   maintenant 250 feuilles seulement. S'il y a des jeux qu'elle a générés
+#   gratuitement, elle a épuisé ces 250 feuilles. En gros, fini de prendre
+#   notre travail gratuitement. »
+# ⚠️ Toute la gamme 2KEA est concernée. Le compteur part toujours du
+#    17/09 : ce qu'elle a déjà fabriqué COMPTE — au-delà de 250 sur un jeu,
+#    chaque feuille est due (1,5 F) et le PDF attend la validation de 2KEA.
+# ⚠️ Ses PROPRES dessins (RANIHEI, MABUHAÏ, JOKER, AHE…) restent libres :
+#    ce n'est pas le travail de 2KEA (règle du 31/10 inchangée).
+# ⚠️ Les autres enseignes (FUN&CO, COCOTIE MER) gardent leurs 3 000.
+QUOTA_PAR_JEU_ENSEIGNE = {
+    "ranihei": 250,
+}
+
+
+def _quota_jeu(slug):
+    return int(QUOTA_PAR_JEU_ENSEIGNE.get(slug or "", QUOTA_PAR_JEU))
 QUOTA_DEPART = "2026-09-17"      # AAAA-MM-JJ — le compteur ignore l'avant
 PRIX_FEUILLE_QUOTA = 1.5         # ce que coûte la feuille au-delà des 3 000
 
@@ -5442,6 +5460,14 @@ def api_partenaire_supprimer():
     # dette. Les AUTRES partenaires (FUN&CO, COCOTIE MER, RANIHEI) gardent
     # le garde-fou : ils ne peuvent retirer que leurs fabriques offertes,
     # sinon ils pourraient effacer ce qu'ils doivent sans que Maeva le voie.
+    # ⛔ 04/12 (sceau Maeva) : une enseigne au quota réduit (RANIHEI, 250
+    #    feuilles par jeu) ne peut plus retirer ses fabriques offertes :
+    #    les effacer remettrait son compteur à zéro et rouvrirait la gratuité.
+    if slug in QUOTA_PAR_JEU_ENSEIGNE and slug != MAISON_MERE:
+        return jsonify({"ok": False,
+                        "message": "Vos fabriques restent dans votre liste : elles comptent "
+                                   "dans vos 250 feuilles offertes par jeu. Contactez 2KEA "
+                                   "au 89 22 23 05."})
     if slug != MAISON_MERE:
         # verrou 2 : c'est bien une fabrique, pas une commande cliente
         if cmd.get("mode_paiement") != "fabrique_partenaire":
@@ -5596,7 +5622,7 @@ def _partenaire_fabriquer_un(slug, part, data):
     _mien = (_proprio == slug)
     _gratuit = _maison or _mien
     _faits_jeu = 0 if _gratuit else _feuilles_faites_sur_jeu(slug, programme)
-    _reste_jeu = 10 ** 9 if _gratuit else max(0, QUOTA_PAR_JEU - _faits_jeu)
+    _reste_jeu = 10 ** 9 if _gratuit else max(0, _quota_jeu(slug) - _faits_jeu)
     _nom_jeu = REGISTRE_JEUX.get(programme, {}).get("nom", programme)
     if _mode == "fabrique_droit":
         pass                      # déjà payant : le quota ne s'applique pas
@@ -5607,7 +5633,7 @@ def _partenaire_fabriquer_un(slug, part, data):
         else:
             return jsonify({"ok": False, "message":
                 (f"\U0001f6a6 Il vous reste {_reste_jeu} feuille(s) offerte(s) sur "
-                 f"{_nom_jeu} (sur {QUOTA_PAR_JEU}). Prenez {_reste_jeu} feuilles "
+                 f"{_nom_jeu} (sur {_quota_jeu(slug)}). Prenez {_reste_jeu} feuilles "
                  f"pour finir votre cr\u00e9dit, puis les suivantes vous seront "
                  f"compt\u00e9es \u00e0 {PRIX_FEUILLE_QUOTA} F la feuille.")}), 400
 
@@ -5726,7 +5752,8 @@ def boutique_partenaires_catalogue():
     return render_template("boutique_partenaire.html",
                            connecte=bool(part),
                            nom=(part or {}).get("nom", ""),
-                           zone=(part or {}).get("zone", ""))
+                           zone=(part or {}).get("zone", ""),
+                           quota_jeu=_quota_jeu(session.get("partenaire_slug") or ""))
 
 
 @app.route("/api/boutique-partenaire/checkout", methods=["POST"])
@@ -7835,6 +7862,16 @@ def api_partenaire_panache(key):
         return jsonify({"ok": False, "message": "connexion requise"}), 403
     if key not in _PANACHE_RAMES:
         return jsonify({"ok": False, "message": "rame inconnue"}), 404
+    # ⛔ 04/12 (sceau Maeva) : les rames panachées toutes faites sont des
+    #    téléchargements GRATUITS de 500 à 1 500 feuilles qui ne passaient
+    #    par aucun compteur. Fermées aux enseignes au quota réduit (RANIHEI).
+    if slug in QUOTA_PAR_JEU_ENSEIGNE and slug != MAISON_MERE:
+        return make_response(
+            "<meta charset='utf-8'><div style='font-family:sans-serif;padding:30px;"
+            "font-size:18px'>⛔ Les rames panachées gratuites ne sont plus "
+            "disponibles pour votre enseigne.<br><br>Pour une rame, contactez "
+            "2KEA &amp; Associé au <b>89 22 23 05</b>.<br><br>"
+            "<a href='javascript:history.back()'>← Retour</a></div>", 403)
     pdf = _construire_rame_panachee(key)
     nom = "RAME_PANACHEE_%s.pdf" % key
     resp = make_response(pdf.read())
