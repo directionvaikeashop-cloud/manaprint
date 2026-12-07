@@ -116,6 +116,23 @@ def _gen_carte(rng):
     return cols
 
 
+# ══ 🏃 LA RÈGLE MARATHON (règle d'or de Maeva, rétablie le 07/12) ═══════════════════════
+# Comme sur le P6 MARATHON : un GROUPE de 3 grilles porte, ensemble, chaque quinzaine une
+# seule fois — colonnes B · I · G · O : 3 grilles × 5 cases = 15 → 1-15 (16-30…) EXACTEMENT
+# une fois chacun, aucun doublon ; colonne N (centre libre) : 3 × 4 = 12 des 15 numéros.
+# Un seul 1, un seul 60… dans le groupe. L'ordre reste LIBRE dans les colonnes (modèle).
+def _gen_bande(rng, n_grilles=3):
+    cartes = [[None] * len(COLONNES) for _ in range(n_grilles)]
+    for ci, (pmin, pmax) in enumerate(COLONNES):
+        n = 4 if ci == 2 else 5
+        sac = list(range(pmin, pmax + 1)); rng.shuffle(sac)
+        while len(sac) < n_grilles * n:
+            rab = list(range(pmin, pmax + 1)); rng.shuffle(rab); sac += rab
+        for gi in range(n_grilles):
+            cartes[gi][ci] = sac[gi * n:(gi + 1) * n]
+    return cartes
+
+
 def _dessiner_coco(c, cx, cy, r):
     """Le coco 🥥 traditionnel du P15 : rond brun et ses trois yeux."""
     c.saveState()
@@ -273,13 +290,14 @@ def generer_pdf(nb_cartes=15, serie_start=1, theme="", couleur=True,
         else:
             c.drawCentredString(PAGE_W / 2, PAGE_H - 6.6 * mm, "%03d" % no_page)
 
+        _bandes = [_gen_bande(rng, COLS_PAGE) for _r in range(ROWS_PAGE)]   # 🏃 MARATHON : 1 rangée = 1 groupe
         for row in range(ROWS_PAGE):
             for col_i in range(COLS_PAGE):
                 if faites >= nb_cartes:
                     break
                 x0 = MARGIN_X + col_i * (CARD_W + GUTTER_X)
                 y0 = MARGIN_BOT + (ROWS_PAGE - 1 - row) * (CARD_H + GUTTER_Y)
-                cols_nums = _gen_carte(rng)
+                cols_nums = _bandes[row][col_i]
                 coul = (couleur_perso if (couleur and couleur_perso)
                         else (ARC_EN_CIEL[(serie - 1) % len(ARC_EN_CIEL)] if _couleur_1er_dec() else TURQUOISE)
                         if couleur else "#9A9A9A")
