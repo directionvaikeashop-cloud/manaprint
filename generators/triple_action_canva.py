@@ -4,8 +4,10 @@ Reprise TELLE QUELLE : 10 cartons / feuille A4 PORTRAIT (5 x 2), traits de coupe
 Chaque carton : le titre TRIPLE ACTION 75, le cocotier sur son île (dessin Canva posé en pochoir : en couleur,
 MANAPRINT le repeint avec les ronds, les traits et le cadre, les chiffres restent noirs), 5 rangées de 3
 numéros (un dans le rond, un à droite, un en dessous), la plage écrite à côté du numéro du dessous, le N°.
-RÈGLE (celle de TRIPLE ACTION 75, inchangée) : rangée 1 : 1-15 · 2 : 16-30 · 3 : 31-45 · 4 : 46-60 ·
+RÈGLE (celle de TRIPLE ACTION 75) : rangée 1 : 1-15 · 2 : 16-30 · 3 : 31-45 · 4 : 46-60 ·
 5 : 61-75, trois numéros par rangée triés (le plus petit dans le rond, puis à droite, puis en dessous).
+⭐ RÈGLE D'OR MARATHON (rétablie le 07/12) : par groupe de 5 cartons qui se suivent, chaque numéro de 1 à 75
+sort UNE seule fois.
 Crieur : 1 à 75.   Chiffres Latin Modern (l'écriture de TRIPLE ACTION) 38 pt resserrés à 84 % (grossis comme l'original), numéro du dessous Helvetica gras 26 pt, noirs.
 Le tout est réduit pour garder 6 mm de marge d'impression (Konica / Sharp)."""
 
@@ -46,6 +48,23 @@ ECHELLE = min((PAGE_W - 2 * MARGE_SURE) / PAGE_W, (PAGE_H - 2 * MARGE_SURE) / PA
 DECAL_X = (PAGE_W - PAGE_W * ECHELLE) / 2.0
 DECAL_Y = (PAGE_H - PAGE_H * ECHELLE) / 2.0
 _DEJA = set()
+
+
+def _marathon(rng, n_tickets):
+    """⭐ RÈGLE D'OR du TRIPLE ACTION 75 (système MARATHON, rétablie le 07/12 — Maeva) :
+    par GROUPES DE 5 cartons qui se suivent (N° 1-5, 6-10…), les 15 numéros de chaque rangée
+    sont répartis 3 par carton -> dans un groupe de 5 cartons, chaque numéro de 1 à 75 sort
+    UNE SEULE fois (un seul 1, un seul 60…), aucun doublon entre les cartons du groupe.
+    (La nouvelle maquette du 28/11 l'avait perdue : tirage au hasard carton par carton.)"""
+    grilles = []
+    while len(grilles) < n_tickets:
+        paquet = []
+        for lo in (1, 16, 31, 46, 61):
+            nums = list(range(lo, lo + 15)); rng.shuffle(nums)
+            paquet.append([tuple(sorted(nums[3 * k:3 * k + 3])) for k in range(5)])
+        for k in range(5):
+            grilles.append(tuple(paquet[p][k] for p in range(5)))
+    return grilles[:n_tickets]
 
 
 def _numeros(rng):
@@ -129,6 +148,7 @@ def generer_pdf(nb_cartes=None, nb_tickets=None, serie_start=1, theme="", couleu
     c.setTitle("TRIPLE ACTION 75")
     rng = random.Random(int(serie_start) * 100003 + 3223)
     _DEJA.clear()
+    _grilles = _marathon(rng, n_)
     serie = int(serie_start)
     faits = 0
     try:
@@ -149,7 +169,7 @@ def generer_pdf(nb_cartes=None, nb_tickets=None, serie_start=1, theme="", couleu
                 break
             ox = (idx % COLS) * CELL_W
             oy = (RANGS - 1 - idx // COLS) * CELL_H
-            _billet(c, ox, oy, serie, _numeros(rng), NOIR)
+            _billet(c, ox, oy, serie, _grilles[faits], NOIR)
             serie += 1
             faits += 1
         c.setStrokeColor(colors.Color(0.5, 0.5, 0.5)); c.setLineWidth(0.3); c.setDash(2, 2)
