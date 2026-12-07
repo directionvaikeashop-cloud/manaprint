@@ -11068,6 +11068,46 @@ try:
 except Exception as _e_pl1:
     print("[PLAYER 1] nouveau jeu non chargé :", repr(_e_pl1))
 
+# 🗼 04/12 — PHARE · 9 boules — NOUVEAU jeu, maquette de Maeva (« phare_8_A4 ») :
+#    UNE CRÉATION TUKEA · 89 22 23 05 — jeu de 2KEA & Associé. 8 cartons par feuille A4 PORTRAIT
+#    (4 x 2), le phare et sa tour de 9 cases, lettres F L A S H. Règle du FLASH QUINES DEBOUT :
+#    9 numéros, un par dizaine de haut en bas — 1-9 · 10-19 · … · 70-79 · 80-90. Crieur 1-90.
+#    Chiffres noirs 30 pt ; en couleur, le dessin prend la couleur du carton.
+#    (generators/phare.py)
+try:
+    from generators import phare as pharegen
+    JEUX_PROPRIETAIRE["phare"] = "2kea_papeete"
+    _ECO_IMG_GARDER_BLANC.add("phare")
+    _ECO_VALIDES_21_11.add("phare")
+    JEUX_AVEC_IMAGE.add("phare")
+    _enregistrer_paire("phare", "PHARE · 9 boules", "\U0001f5fc", 8, pharegen.generer_pdf)
+    _PLAGES_CALLER["phare"] = (1, 90)
+    _BOULES_CALLER["phare"] = [n for n in range(1, 91)]
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[PHARE] nouveau jeu — 8 cartons par feuille · %d jeux" % len(REGISTRE_JEUX))
+except Exception as _e_pha:
+    print("[PHARE] nouveau jeu non chargé :", repr(_e_pha))
+
+# 🎂 05/12 — CAKE 75 · 30 boules — NOUVEAU jeu, maquette de Maeva (« cake30_4_A4 ») :
+#    UNE CRÉATION TUKEA · 89 22 23 05 — jeu de 2KEA & Associé. 4 bandes par feuille A4 paysage,
+#    5 gâteaux C · A · K · E · 75. Règle : 30 numéros, 6 par gâteau triés (2 en haut, 4 en bas) —
+#    C 1-15 · A 16-30 · K 31-45 · E 46-60 · 75 61-75. Crieur 1-75.
+#    Chiffres noirs 30 pt (haut) / 28 pt (bas) ; en couleur, le dessin prend la couleur de la bande.
+#    (generators/cake75.py)
+try:
+    from generators import cake75 as cake75gen
+    JEUX_PROPRIETAIRE["cake75"] = "2kea_papeete"
+    _ECO_IMG_GARDER_BLANC.add("cake75")
+    _ECO_VALIDES_21_11.add("cake75")
+    JEUX_AVEC_IMAGE.add("cake75")
+    _enregistrer_paire("cake75", "CAKE 75 · 30 boules", "\U0001f382", 4, cake75gen.generer_pdf)
+    _PLAGES_CALLER["cake75"] = (1, 75)
+    _BOULES_CALLER["cake75"] = [n for n in range(1, 76)]
+    CARTES_PAR_FEUILLE.update({_j: _v["cartes_par_feuille"] for _j, _v in REGISTRE_JEUX.items()})
+    print("[CAKE 75] nouveau jeu — 4 bandes par feuille · %d jeux" % len(REGISTRE_JEUX))
+except Exception as _e_cak:
+    print("[CAKE 75] nouveau jeu non chargé :", repr(_e_cak))
+
 # 🦎 29/11 — HOIMAI · 11 œufs — NOUVEAU jeu, maquette Canva de Maeva (« hoimai_oeufs_8_A4 ») :
 #    le gecko polynésien, 8 cartons par feuille A4 paysage (4 x 2), 5 œufs à gauche, 1 au centre,
 #    5 à droite. Règle : 11 numéros différents de 1 à 90 triés — les 5 plus petits à gauche, le 6e au
