@@ -11108,6 +11108,51 @@ try:
 except Exception as _e_cak:
     print("[CAKE 75] nouveau jeu non chargé :", repr(_e_cak))
 
+# 🔌 09/12 — VERSION CLÉ USB (Maeva : « des PDF ne s'impriment pas… résoudre définitivement ») :
+#    page manaprint.app/usb — on y dépose n'importe quel PDF (rame, téléchargement MANAPRINT…),
+#    elle rend le même PDF en version « image » que la Konica et la Sharp impriment toujours
+#    depuis une clé USB. Page libre (pas listée), limitée à 300 Mo. Voir impression_fluide.version_usb.
+_PAGE_USB = """<!doctype html><html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Version clé USB</title>
+<style>body{font-family:system-ui,sans-serif;background:#f6f1e7;margin:0;padding:24px;color:#17201f}
+.c{max-width:560px;margin:auto;background:#fff;border-radius:16px;padding:24px;box-shadow:0 2px 10px #0001}
+h1{margin:0 0 8px;font-size:24px;color:#0e5c63}p{line-height:1.5}
+input[type=file]{width:100%;padding:16px;border:2px dashed #0e5c63;border-radius:12px;box-sizing:border-box;margin:12px 0}
+button{width:100%;padding:16px;font-size:18px;font-weight:700;background:#0e5c63;color:#fff;border:0;border-radius:12px;cursor:pointer}
+#m{margin-top:14px;font-weight:600}</style></head><body><div class="c">
+<h1>🔌 Version clé USB</h1>
+<p>Dépose un PDF qui refuse de s'imprimer depuis la clé USB (« Échec de l'impression du document »).
+Tu récupères le même PDF, même nombre de pages, au format que la Konica et la Sharp impriment toujours.</p>
+<form id="f" method="post" enctype="multipart/form-data">
+<input type="file" name="pdf" accept="application/pdf" required>
+<button type="submit">Fabriquer la version clé USB</button></form>
+<div id="m"></div>
+<p style="font-size:14px;color:#555">Compte environ 1 minute par 100 feuilles. Le fichier est plus lourd (normal : chaque page est une image nette).</p>
+</div><script>document.getElementById('f').addEventListener('submit',function(){document.getElementById('m').textContent='⏳ Fabrication en cours… ne ferme pas la page.';});</script>
+</body></html>"""
+
+
+@app.route("/usb", methods=["GET", "POST"])
+def version_cle_usb():
+    if request.method == "GET":
+        return _PAGE_USB
+    f = request.files.get("pdf")
+    if not f:
+        return "Aucun fichier reçu.", 400
+    donnees = f.read()
+    if not donnees.startswith(b"%PDF"):
+        return "Ce fichier n'est pas un PDF.", 400
+    if len(donnees) > 300 * 1024 * 1024:
+        return "Fichier trop gros (300 Mo maximum).", 400
+    try:
+        res = _FLUIDE.version_usb(donnees)
+    except Exception as e:
+        print("[USB] échec :", repr(e)[:300])
+        return "La conversion a échoué : " + repr(e)[:200], 500
+    nom = (f.filename or "document.pdf").rsplit(".", 1)[0][:60] + "_USB.pdf"
+    return send_file(io.BytesIO(res), mimetype="application/pdf", as_attachment=True, download_name=nom)
+
+
 # 🦎 29/11 — HOIMAI · 11 œufs — NOUVEAU jeu, maquette Canva de Maeva (« hoimai_oeufs_8_A4 ») :
 #    le gecko polynésien, 8 cartons par feuille A4 paysage (4 x 2), 5 œufs à gauche, 1 au centre,
 #    5 à droite. Règle : 11 numéros différents de 1 à 90 triés — les 5 plus petits à gauche, le 6e au
