@@ -11112,6 +11112,7 @@ except Exception as _e_cak:
 #    page manaprint.app/usb — on y dépose n'importe quel PDF (rame, téléchargement MANAPRINT…),
 #    elle rend le même PDF en version « image » que la Konica et la Sharp impriment toujours
 #    depuis une clé USB. Page libre (pas listée), limitée à 300 Mo. Voir impression_fluide.version_usb.
+#    ET d'office : tout PDF N&B fabriqué par la gestion ou la boutique maison sort déjà en version USB.
 _PAGE_USB = """<!doctype html><html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Version clé USB</title>
 <style>body{font-family:system-ui,sans-serif;background:#f6f1e7;margin:0;padding:24px;color:#17201f}
@@ -11130,6 +11131,22 @@ Tu récupères le même PDF, même nombre de pages, au format que la Konica et l
 <p style="font-size:14px;color:#555">Compte environ 1 minute par 100 feuilles. Le fichier est plus lourd (normal : chaque page est une image nette).</p>
 </div><script>document.getElementById('f').addEventListener('submit',function(){document.getElementById('m').textContent='⏳ Fabrication en cours… ne ferme pas la page.';});</script>
 </body></html>"""
+
+
+def _usb_pour_la_maison():
+    """La version clé USB part d'office pour la gestion et la boutique maison (2KEA PAPEETE),
+    qui impriment depuis la clé ; les clients gardent le PDF normal."""
+    try:
+        from flask import has_request_context
+        if not has_request_context():
+            return False
+        return bool(session.get("admin")) or (session.get("partenaire_slug") or "") == ENSEIGNE_MAISON
+    except Exception:
+        return False
+
+
+if _FLUIDE is not None:
+    _FLUIDE.USB_POUR_QUI = _usb_pour_la_maison
 
 
 @app.route("/usb", methods=["GET", "POST"])
