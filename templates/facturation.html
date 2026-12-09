@@ -124,6 +124,9 @@ const $ = (s, el=document) => el.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const F = n => { n = Math.round(Number(n)||0); return (n<0?"-":"") + Math.abs(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " F"; };
 const frDate = d => d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d.split("-").reverse().join("/") : (d||"");
+/* ── 🚚 modes d'envoi proposés sur le devis / la facture (09/12) ── */
+const ENVOIS = [["🏪","Retrait en boutique à Papeete"],["🛵","Coursier du client"],["🚢","Colis déposé au bateau"],["✈️","Colis déposé à l'avion"]];
+
 function toast(t, cls=""){ const e=document.createElement("div"); e.className="toast "+cls; e.textContent=t; $("#toasts").appendChild(e); setTimeout(()=>e.remove(), 4200); }
 async function api(url, opt={}){
   const o = {headers:{}, ...opt};
@@ -336,6 +339,7 @@ function editer(){
     </div>
 
     <div class="bloc"><div class="form">
+      <div class="ch">🚚 Envoi (s'écrit dans les conditions du document)<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${ENVOIS.map(e=>`<button type="button" class="leger" style="width:auto;padding:9px 12px;${(d.conditions||"").includes(e[1])?"background:#e3f2ef;border-color:#0f6b66;font-weight:700":""}" data-envoi="${esc(e[1])}">${e[0]} ${esc(e[1])}</button>`).join("")}</div></div>
       <label class="ch">Conditions (apparaissent sur le document)<textarea id="e-conditions" rows="2" placeholder="ex. Paiement à la commande · Retrait en boutique à Papeete">${esc(d.conditions||"")}</textarea></label>
       <label class="ch">Note interne (jamais montrée au client)<textarea id="e-notes" rows="2">${esc(d.notes||"")}</textarea></label>
       ${d.type==="facture"?`<label class="case"><input type="checkbox" id="e-livrer" ${d.a_livrer?"checked":""}> Une fois payée, l'envoyer toute seule dans « À préparer » (Livraison numérique)</label>`:""}
@@ -359,6 +363,14 @@ function editer(){
     planifier();
   });
   const liv=$("#e-livrer"); if (liv) liv.onchange=()=>{ d.a_livrer = liv.checked?1:0; planifier(); };
+  // 🚚 09/12 : mode d'envoi en un clic (dont « Colis déposé à l'avion ») -> une ligne « Envoi : … » dans les conditions
+  document.querySelectorAll("[data-envoi]").forEach(b=>b.onclick=()=>{
+    const lignes = String(d.conditions||"").split("\n").filter(x=>!/^Envoi : /.test(x.trim()) && x.trim()!=="");
+    lignes.push("Envoi : " + b.dataset.envoi);
+    d.conditions = lignes.join("\n"); $("#e-conditions").value = d.conditions;
+    document.querySelectorAll("[data-envoi]").forEach(x=>{ const on = x===b; x.style.background = on?"#e3f2ef":""; x.style.borderColor = on?"#0f6b66":""; x.style.fontWeight = on?"700":""; });
+    planifier(); toast("🚚 " + b.dataset.envoi);
+  });
   document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{ d.saisie=b.dataset.s; lsSet("fac_saisie",d.saisie); planifier(); editer(); });
   $("#b-cat").onclick=()=>choisirArticle(d);
   $("#b-ajout").onclick=()=>{ const der=d.lignes[d.lignes.length-1]; d.lignes.push({designation:"",qte:1,prix:"",taux:der?der.taux:1}); dessinerLignes(true); };
