@@ -692,3 +692,109 @@ def envelopper(generer, nb):
     _f.__name__ = getattr(generer, "__name__", "generer")
     _f.__wrapped__ = generer
     return _f
+
+
+# ══ 🔌 VERSION CLÉ USB (09/12/2026 — Maeva : « des PDF ne s'impriment pas, il faut résoudre
+#    définitivement ce problème ») ════════════════════════════════════════════════════════════
+# Imprimés depuis une clé USB, certains PDF sont refusés par la Konica / la Sharp
+# (« Échec de l'impression du document ») : c'est leur petit lecteur PDF intégré qui calle.
+# Ici chaque page devient UNE image noir & blanc 400 dpi (CCITT G4), exactement le format des
+# PDF que la Konica fabrique elle-même quand elle scanne : plus de polices, de formes ni de
+# transparence à interpréter -> la machine l'imprime toujours. Le gris (grilles, dessins) est
+# rendu par une trame fine, comme sur une photocopie. Même nombre de pages, même format.
+_TRAME = None
+_SEUILS = {}
+
+
+def _trame(n=6):
+    global _TRAME
+    if _TRAME is None:
+        import numpy as np
+        y, x = np.mgrid[0:n, 0:n] + 0.5
+        c = n / 2.0
+        ordre = np.hypot(x - c, y - c).flatten().argsort().argsort().reshape(n, n)
+        _TRAME = (ordre + 0.5) / (n * n)
+    return _TRAME
+
+
+def _page_g4(im_l):
+    """Image PIL 'L' -> (largeur, hauteur, octets, filtre, parametres) en 1 bit."""
+    import numpy as np
+    from PIL import Image
+    a = np.asarray(im_l, dtype=np.float32) / 255.0
+    h, w = a.shape
+    seuil = _SEUILS.get((h, w))
+    if seuil is None:
+        m = _trame()
+        n = m.shape[0]
+        seuil = np.tile(m, (h // n + 1, w // n + 1))[:h, :w].astype(np.float32)
+        _SEUILS.clear()
+        _SEUILS[(h, w)] = seuil
+    bit = Image.fromarray(a >= seuil).convert("1", dither=Image.Dither.NONE)
+    # 1) CCITT G4 en une seule bande (le plus léger)
+    try:
+        o = io.BytesIO()
+        try:
+            bit.save(o, "TIFF", compression="group4", strip_size=2 ** 40)
+        except TypeError:
+            bit.save(o, "TIFF", compression="group4")
+        o.seek(0)
+        from PIL import Image as _I
+        t = _I.open(o)
+        offs = t.tag_v2.get(273)
+        tailles = t.tag_v2.get(279)
+        if offs is not None and len(offs) == 1:
+            brut = o.getvalue()[offs[0]:offs[0] + tailles[0]]
+            # libtiff code les plages « blanches » = bits 0 ; Pillow écrit le noir en 0 (BlackIsZero)
+            noir_1 = "true" if t.tag_v2.get(262, 1) == 1 else "false"
+            return w, h, brut, "/CCITTFaxDecode", "<< /K -1 /Columns %d /Rows %d /BlackIs1 %s >>" % (w, h, noir_1)
+    except Exception:
+        pass
+    # 2) repli : bits bruts compressés (Flate), lu par toutes les machines aussi
+    brut = zlib.compress(bit.tobytes(), 9)
+    return w, h, brut, "/FlateDecode", None
+
+
+def version_usb(donnees, dpi=400):
+    """PDF (bytes) -> PDF (bytes) « image » pour l'impression depuis une clé USB."""
+    import pypdfium2 as pdfium
+    with VERROU_PDFIUM:
+        doc = pdfium.PdfDocument(donnees)
+        n = len(doc)
+        objets = []          # contenus des objets 3.. (1 = catalogue, 2 = arbre des pages)
+        kids = []
+        for i in range(n):
+            page = doc[i]
+            lw, lh = page.get_size()
+            im = page.render(scale=dpi / 72.0, grayscale=True, no_smoothtext=True,
+                             no_smoothpath=True, no_smoothimage=True).to_pil().convert("L")
+            w, h, brut, filtre, params = _page_g4(im)
+            num_img = 3 + len(objets)
+            dico = ("<< /Type /XObject /Subtype /Image /Width %d /Height %d /ColorSpace /DeviceGray "
+                    "/BitsPerComponent 1 /Filter %s %s/Length %d >>"
+                    % (w, h, filtre, ("/DecodeParms " + params + " ") if params else "", len(brut)))
+            objets.append(dico.encode("latin-1") + b"\nstream\n" + brut + b"\nendstream")
+            contenu = ("q %.4f 0 0 %.4f 0 0 cm /Im0 Do Q" % (lw, lh)).encode("latin-1")
+            objets.append(b"<< /Length %d >>\nstream\n" % len(contenu) + contenu + b"\nendstream")
+            num_page = 3 + len(objets)
+            objets.append(("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %.4f %.4f] "
+                           "/Resources << /XObject << /Im0 %d 0 R >> >> /Contents %d 0 R >>"
+                           % (lw, lh, num_img, num_img + 1)).encode("latin-1"))
+            kids.append(num_page)
+            page.close()
+        doc.close()
+    tous = [b"<< /Type /Catalog /Pages 2 0 R >>",
+            ("<< /Type /Pages /Count %d /Kids [%s] >>" % (n, " ".join("%d 0 R" % k for k in kids))).encode("latin-1")]
+    tous += objets
+    out = io.BytesIO()
+    out.write(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
+    positions = []
+    for k, corps in enumerate(tous, start=1):
+        positions.append(out.tell())
+        out.write(b"%d 0 obj\n" % k + corps + b"\nendobj\n")
+    xref = out.tell()
+    out.write(b"xref\n0 %d\n0000000000 65535 f \n" % (len(tous) + 1))
+    for p in positions:
+        out.write(b"%010d 00000 n \n" % p)
+    out.write(b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(tous) + 1, xref))
+    return out.getvalue()
