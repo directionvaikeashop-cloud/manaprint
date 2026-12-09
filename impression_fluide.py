@@ -747,10 +747,9 @@ def _trame(n=6):
     return _TRAME
 
 
-def _page_g4(im_l):
-    """Image PIL 'L' -> (largeur, hauteur, octets, filtre, parametres) en 1 bit."""
+def _encre(im_l):
+    """Image PIL 'L' -> tableau booléen : True = point d'encre (gris rendu par une trame fine)."""
     import numpy as np
-    from PIL import Image
     a = np.asarray(im_l, dtype=np.float32) / 255.0
     h, w = a.shape
     seuil = _SEUILS.get((h, w))
@@ -760,7 +759,15 @@ def _page_g4(im_l):
         seuil = np.tile(m, (h // n + 1, w // n + 1))[:h, :w].astype(np.float32)
         _SEUILS.clear()
         _SEUILS[(h, w)] = seuil
-    bit = Image.fromarray(a >= seuil).convert("1", dither=Image.Dither.NONE)
+    return a < seuil
+
+
+def _page_g4(encre):
+    """Tableau booléen (True = encre) -> (largeur, hauteur, octets, filtre, parametres) en 1 bit."""
+    import numpy as np
+    from PIL import Image
+    h, w = encre.shape
+    bit = Image.fromarray(~encre).convert("1", dither=Image.Dither.NONE)
     # 1) CCITT G4 en une seule bande (le plus léger)
     try:
         o = io.BytesIO()
@@ -785,37 +792,7 @@ def _page_g4(im_l):
     return w, h, brut, "/FlateDecode", None
 
 
-def version_usb(donnees, dpi=400):
-    """PDF (bytes) -> PDF (bytes) « image » pour l'impression depuis une clé USB."""
-    import pypdfium2 as pdfium
-    with VERROU_PDFIUM:
-        doc = pdfium.PdfDocument(donnees)
-        n = len(doc)
-        objets = []          # contenus des objets 3.. (1 = catalogue, 2 = arbre des pages)
-        kids = []
-        for i in range(n):
-            page = doc[i]
-            lw, lh = page.get_size()
-            im = page.render(scale=dpi / 72.0, grayscale=True, no_smoothtext=True,
-                             no_smoothpath=True, no_smoothimage=True).to_pil().convert("L")
-            w, h, brut, filtre, params = _page_g4(im)
-            num_img = 3 + len(objets)
-            dico = ("<< /Type /XObject /Subtype /Image /Width %d /Height %d /ColorSpace /DeviceGray "
-                    "/BitsPerComponent 1 /Filter %s %s/Length %d >>"
-                    % (w, h, filtre, ("/DecodeParms " + params + " ") if params else "", len(brut)))
-            objets.append(dico.encode("latin-1") + b"\nstream\n" + brut + b"\nendstream")
-            contenu = ("q %.4f 0 0 %.4f 0 0 cm /Im0 Do Q" % (lw, lh)).encode("latin-1")
-            objets.append(b"<< /Length %d >>\nstream\n" % len(contenu) + contenu + b"\nendstream")
-            num_page = 3 + len(objets)
-            objets.append(("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %.4f %.4f] "
-                           "/Resources << /XObject << /Im0 %d 0 R >> >> /Contents %d 0 R >>"
-                           % (lw, lh, num_img, num_img + 1)).encode("latin-1"))
-            kids.append(num_page)
-            page.close()
-        doc.close()
-    tous = [b"<< /Type /Catalog /Pages 2 0 R >>",
-            ("<< /Type /Pages /Count %d /Kids [%s] >>" % (n, " ".join("%d 0 R" % k for k in kids))).encode("latin-1")]
-    tous += objets
+def _ecrire_pdf(tous):
     out = io.BytesIO()
     out.write(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
     positions = []
@@ -828,3 +805,81 @@ def version_usb(donnees, dpi=400):
         out.write(b"%010d 00000 n \n" % p)
     out.write(b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(tous) + 1, xref))
     return out.getvalue()
+
+
+def _obj_image(enc, masque=False):
+    w, h, brut, filtre, params = _page_g4(enc)
+    if masque:
+        # pochoir : seuls les points d'encre sont posés (en noir), le reste laisse voir le fond
+        # les points d'encre sortent en 0 (noir) -> Decode [0 1] : seuls les 0 sont peints
+        dico = ("<< /Type /XObject /Subtype /Image /Width %d /Height %d /ImageMask true "
+                "/BitsPerComponent 1 /Decode [0 1] /Filter %s %s/Length %d >>"
+                % (w, h, filtre, ("/DecodeParms " + params + " ") if params else "", len(brut)))
+    else:
+        dico = ("<< /Type /XObject /Subtype /Image /Width %d /Height %d /ColorSpace /DeviceGray "
+                "/BitsPerComponent 1 /Filter %s %s/Length %d >>"
+                % (w, h, filtre, ("/DecodeParms " + params + " ") if params else "", len(brut)))
+    return dico.encode("latin-1") + b"\nstream\n" + brut + b"\nendstream"
+
+
+def version_usb(donnees, dpi=400):
+    """PDF (bytes) -> PDF (bytes) « image » pour l'impression depuis une clé USB.
+    Allégé (09/12, « c'est long le téléchargement ») : ce qui est identique sur toutes les pages
+    (cadres, dessins, titres) n'est stocké qu'UNE fois ; chaque page ne garde que ses chiffres."""
+    import numpy as np
+    import pypdfium2 as pdfium
+
+    def rendu(doc, i):
+        page = doc[i]
+        taille = page.get_size()
+        im = page.render(scale=dpi / 72.0, grayscale=True, no_smoothtext=True,
+                         no_smoothpath=True, no_smoothimage=True).to_pil().convert("L")
+        page.close()
+        return taille, _encre(im)
+
+    with VERROU_PDFIUM:
+        doc = pdfium.PdfDocument(donnees)
+        n = len(doc)
+        # 1) le FOND commun : les points d'encre présents sur les premières pages à la fois
+        commun = None
+        tailles = set()
+        for i in range(min(n, 8)):
+            taille, enc = rendu(doc, i)
+            tailles.add((round(taille[0], 1), round(taille[1], 1), enc.shape))
+            commun = enc.copy() if commun is None else (commun & enc)
+        partage = (n >= 3 and len(tailles) == 1 and commun is not None and commun.sum() > 0)
+        objets = []
+        kids = []
+        num_fond = None
+        if partage:
+            objets.append(_obj_image(commun))
+            num_fond = 3
+        for i in range(n):
+            (lw, lh), enc = rendu(doc, i)
+            if partage and enc.shape == commun.shape:
+                num_img = 3 + len(objets)
+                objets.append(_obj_image(enc & ~commun, masque=True))      # ce qui est en plus (chiffres)
+                blanc = commun & ~enc                                        # fond à effacer (rare)
+                contenu = "q %.4f 0 0 %.4f 0 0 cm /Fd Do Q" % (lw, lh)
+                res = "<< /XObject << /Fd %d 0 R /Im0 %d 0 R" % (num_fond, num_img)
+                if blanc.any():
+                    num_bl = 3 + len(objets)
+                    objets.append(_obj_image(blanc, masque=True))
+                    contenu += " q 1 g %.4f 0 0 %.4f 0 0 cm /Bl Do Q" % (lw, lh)
+                    res += " /Bl %d 0 R" % num_bl
+                contenu = (contenu + " q 0 g %.4f 0 0 %.4f 0 0 cm /Im0 Do Q" % (lw, lh)).encode("latin-1")
+                res += " >> >>"
+            else:
+                num_img = 3 + len(objets)
+                objets.append(_obj_image(enc))
+                contenu = ("q %.4f 0 0 %.4f 0 0 cm /Im0 Do Q" % (lw, lh)).encode("latin-1")
+                res = "<< /XObject << /Im0 %d 0 R >> >>" % num_img
+            objets.append(b"<< /Length %d >>\nstream\n" % len(contenu) + contenu + b"\nendstream")
+            num_page = 3 + len(objets)
+            objets.append(("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %.4f %.4f] /Resources %s "
+                           "/Contents %d 0 R >>" % (lw, lh, res, num_page - 1)).encode("latin-1"))
+            kids.append(num_page)
+        doc.close()
+    tous = [b"<< /Type /Catalog /Pages 2 0 R >>",
+            ("<< /Type /Pages /Count %d /Kids [%s] >>" % (n, " ".join("%d 0 R" % k for k in kids))).encode("latin-1")]
+    return _ecrire_pdf(tous + objets)
