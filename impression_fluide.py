@@ -674,15 +674,45 @@ def fluidifier(donnees, nb=True, pages=True):
         return donnees
 
 
+# 🔌 09/12 : qui reçoit AUTOMATIQUEMENT la version clé USB (Maeva : « je demande juste le PDF prêt à
+#    imprimer »). app.py branche ici sa propre règle (la maison : gestion + boutique 2KEA PAPEETE) ;
+#    variable Railway MANAPRINT_USB=0 pour couper, =tous pour tout le monde.
+USB_POUR_QUI = None
+
+
+def _usb_voulu(nb):
+    if not nb:
+        return False             # la couleur garde son PDF normal (l'image USB est en noir & blanc)
+    mode = os.environ.get("MANAPRINT_USB", "maison").strip().lower()
+    if mode in ("0", "non", "off"):
+        return False
+    if mode == "tous":
+        return True
+    try:
+        return bool(USB_POUR_QUI and USB_POUR_QUI())
+    except Exception:
+        return False
+
+
+def _finir(donnees, nb):
+    res = fluidifier(donnees, nb)
+    if _usb_voulu(nb):
+        try:
+            res = version_usb(res)
+        except Exception as e:
+            print("[USB] version normale gardée :", repr(e)[:200])
+    return res
+
+
 def envelopper(generer, nb):
-    """Enveloppe une fonction de fabrication : sa sortie passe par fluidifier()."""
+    """Enveloppe une fonction de fabrication : sa sortie passe par fluidifier() (+ version clé USB)."""
     def _f(*a, **k):
         r = generer(*a, **k)
         try:
             if isinstance(r, (bytes, bytearray)):
-                return fluidifier(bytes(r), nb)
+                return _finir(bytes(r), nb)
             if hasattr(r, "getvalue"):
-                nouv = fluidifier(r.getvalue(), nb)
+                nouv = _finir(r.getvalue(), nb)
                 b = io.BytesIO(nouv)
                 b.seek(0)
                 return b
