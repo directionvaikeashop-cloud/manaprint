@@ -109,7 +109,13 @@ def _billet(c, ox, oy, serie, nums, col):
         s_ = str(n)
         w_ = c.stringWidth(s_, POLICE_NUM, t) * 0.90
         to_ = c.beginText(x - w_ / 2.0, y); to_.setFont(POLICE_NUM, t)
-        to_.setHorizScale(90); to_.setFillColor(col); to_.textOut(s_); c.drawText(to_)
+        # 09/12 (Maeva : « les chiffres bien noirs ») : même écriture ExtraLight d'ITALIA, mais le trait est
+        # épaissi d'un contour noir (remplissage + contour) -> chiffres francs à l'impression.
+        c.saveState()                     # le mode « contour » ne doit pas toucher les petits textes
+        c.setStrokeColor(NOIR); c.setLineWidth(1.5); c.setLineJoin(1)
+        to_.setTextRenderMode(2)
+        to_.setHorizScale(90); to_.setFillColor(NOIR); to_.textOut(s_); c.drawText(to_)
+        c.restoreState()
     for pl_, lx_, ly_, ls_, ctr_ in LABELS:
         _txt(c, pl_, lx_, ly_, "Helvetica-Bold", ls_, NOIR, centre=ctr_)
     c.restoreState()
