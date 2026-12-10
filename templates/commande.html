@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{% if equipe %}Commande au téléphone{% else %}Commander · Chez TUKEA{% endif %}</title>
+<style>
+:root{--vert:#0f6b66;--vert-f:#0a4d4a;--fond:#f6f1e7;--carte:#fff;--texte:#17201f;--gris:#5b6664;--ligne:#e3dacb;--orange:#e8622c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fond);color:var(--texte);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px}
+header{background:var(--vert);color:#fff;padding:16px 16px 14px}
+header h1{margin:0;font-size:22px}
+header p{margin:4px 0 0;opacity:.9;font-size:14px}
+main{max-width:720px;margin:0 auto;padding:12px 16px 140px}
+.bascule{display:flex;gap:8px;margin:12px 0}
+.bascule button{flex:1;padding:12px;border-radius:12px;border:2px solid var(--ligne);background:#fff;font-size:15px;font-weight:700;color:var(--texte);cursor:pointer}
+.bascule button.on{border-color:var(--vert);background:#e3f2ef;color:var(--vert-f)}
+input,textarea{width:100%;padding:14px;border:2px solid var(--ligne);border-radius:12px;font-size:17px;background:#fff;color:var(--texte)}
+input:focus,textarea:focus{outline:3px solid #9fd3ce;border-color:var(--vert)}
+.jeu{background:var(--carte);border-radius:14px;padding:12px 14px;margin:8px 0;box-shadow:0 1px 3px #0001}
+.jeu b{font-size:17px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.btns button{min-height:48px;padding:10px 14px;border-radius:12px;border:2px solid var(--vert);background:#fff;color:var(--vert-f);font-size:15px;font-weight:700;cursor:pointer}
+.btns button:active{background:#e3f2ef}
+.qte{display:inline-block;min-width:26px;padding:2px 8px;border-radius:999px;background:var(--orange);color:#fff;font-size:13px;margin-left:6px}
+.panier{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:2px solid var(--ligne);padding:12px 16px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px #0002}
+.panier .in{max-width:720px;margin:0 auto;display:flex;gap:12px;align-items:center}
+.panier .tot{flex:1;font-size:15px}
+.panier .tot b{font-size:20px;display:block}
+.gros{min-height:56px;padding:12px 20px;border:0;border-radius:14px;background:var(--vert);color:#fff;font-size:18px;font-weight:800;cursor:pointer}
+.gros:disabled{opacity:.45}
+.gros.orange{background:var(--orange)}
+.etape{display:none}.etape.on{display:block}
+label{display:block;font-weight:700;margin:14px 0 6px}
+.modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.modes button{min-height:60px;border-radius:12px;border:2px solid var(--ligne);background:#fff;font-size:15px;font-weight:700;color:var(--texte);cursor:pointer;padding:8px}
+.modes button.on{border-color:var(--vert);background:#e3f2ef;color:var(--vert-f)}
+.ligne{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--ligne)}
+.ligne .moins{min-width:44px;min-height:44px;border-radius:10px;border:2px solid var(--ligne);background:#fff;font-size:20px;cursor:pointer;color:var(--texte)}
+.ok{background:#fff;border-radius:16px;padding:22px;text-align:center;margin-top:20px}
+.ok h2{color:var(--vert-f);margin:0 0 8px}
+.note{color:var(--gris);font-size:14px;line-height:1.5}
+.erreur{color:#b3261e;font-weight:700;margin-top:10px}
+.piege{position:absolute;left:-5000px}
+a.lien{color:var(--vert-f);font-weight:700;word-break:break-all}
+</style>
+</head>
+<body>
+<header>
+  {% if equipe %}
+  <h1>📞 Commande au téléphone</h1>
+  <p>Prise par <b>{{ prenom or "l'équipe" }}</b> · elle arrive dans « Commande reçue » de la Livraison numérique</p>
+  {% else %}
+  <h1>🛒 Commander chez TUKEA</h1>
+  <p>2KEA &amp; Associé · Chez TUKEA · Papeete · 89 22 23 05</p>
+  {% endif %}
+</header>
+<main>
+  <section class="etape on" id="e1">
+    <div class="bascule" role="group" aria-label="Tarif">
+      <button type="button" id="t-nm" class="on">Non-membre</button>
+      <button type="button" id="t-m">⭐ Membre</button>
+    </div>
+    <input id="q" type="search" placeholder="Chercher un jeu, un tampon…" aria-label="Chercher un article">
+    <div id="liste"><p class="note">Chargement du catalogue…</p></div>
+  </section>
+
+  <section class="etape" id="e2">
+    <h2 style="margin:16px 0 4px">Votre commande</h2>
+    <div id="recap"></div>
+    <label for="f-nom">Nom et prénom *</label>
+    <input id="f-nom" autocomplete="name">
+    <label for="f-tel">Téléphone *</label>
+    <input id="f-tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="87 00 00 00">
+    <label for="f-ile">Île</label>
+    <input id="f-ile" placeholder="Tahiti, Moorea, Raiatea…">
+    <label>Envoi *</label>
+    <div class="modes" id="modes"></div>
+    <div id="bloc-adr" style="display:none"><label for="f-adr">Adresse / repère pour le coursier</label><input id="f-adr"></div>
+    <label for="f-note">Note (facultatif)</label>
+    <textarea id="f-note" rows="2"></textarea>
+    <input class="piege" id="f-site" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <div class="erreur" id="err" role="alert"></div>
+    <div style="display:flex;gap:10px;margin-top:16px">
+      <button type="button" class="gros" style="background:#fff;color:var(--vert-f);border:2px solid var(--vert)" id="retour">← Modifier</button>
+      <button type="button" class="gros orange" style="flex:1" id="envoyer">✅ Envoyer la commande</button>
+    </div>
+    <p class="note">Rien n'est payé maintenant : le montant est une estimation, vous réglez à la confirmation (retrait, coursier ou envoi).</p>
+  </section>
+
+  <section class="etape" id="e3"><div class="ok" id="fin"></div></section>
+</main>
+
+<div class="panier" id="panier">
+  <div class="in">
+    <div class="tot"><span id="nb">Panier vide</span><b id="total">0 F</b></div>
+    <button type="button" class="gros" id="suite" disabled>Continuer →</button>
+  </div>
+</div>
+
+<script>
+const EQUIPE = {{ 'true' if equipe else 'false' }};
+const $ = s => document.querySelector(s);
+const F = n => (Math.round(n||0)).toLocaleString("fr-FR").replace(/ | /g," ") + " F";
+const esc = s => String(s??"").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let PROD = [], MODES = [], membre = false, mode = "", panier = [];   // panier : {cle, nom, format, prix, qte}
+
+function prixLigne(l){
+  if (l.article) return l.prix;
+  const p = PROD.find(x=>x.nom===l.nom) || {};
+  return l.format==="25" ? (membre ? p.m25 : p.nm25) : (membre ? p.m500 : p.nm500);
+}
+function designation(l){ return l.article ? l.nom : (l.nom + (l.format==="25" ? " — paquet de 25 feuilles" : " — rame de 500 feuilles")); }
+function ajouter(nom, format, article, prix){
+  const cle = nom + "|" + format;
+  const l = panier.find(x=>x.cle===cle);
+  if (l) l.qte++; else panier.push({cle, nom, format, article, prix, qte:1});
+  majPanier(); dessiner();
+}
+function majPanier(){
+  const n = panier.reduce((a,l)=>a+l.qte,0);
+  const t = panier.reduce((a,l)=>a+l.qte*(prixLigne(l)||0),0);
+  $("#nb").textContent = n ? (n + " article" + (n>1?"s":"")) : "Panier vide";
+  $("#total").textContent = F(t);
+  $("#suite").disabled = !n;
+}
+function compte(nom, format){ const l = panier.find(x=>x.cle===nom+"|"+format); return l ? `<span class="qte">${l.qte}</span>` : ""; }
+function dessiner(){
+  const q = $("#q").value.trim().toLowerCase();
+  const L = PROD.filter(p=>!q || p.nom.toLowerCase().includes(q));
+  $("#liste").innerHTML = L.length ? L.map((p,i)=>{
+    let b = "";
+    if (p.article) b = (p.options.length ? p.options : [""]).map(o=>`<button type="button" data-n="${esc(p.nom+(o?" — "+o:""))}" data-f="u" data-a="1" data-p="${p.prix}">＋ ${esc(o||"Ajouter")} · ${F(p.prix)}${compte(p.nom+(o?" — "+o:""),"u")}</button>`).join("");
+    else {
+      const p25 = membre?p.m25:p.nm25, p500 = membre?p.m500:p.nm500;
+      if (p25) b += `<button type="button" data-n="${esc(p.nom)}" data-f="25">＋ 25 feuilles · ${F(p25)}${compte(p.nom,"25")}</button>`;
+      if (p500) b += `<button type="button" data-n="${esc(p.nom)}" data-f="500">＋ Rame 500 f. · ${F(p500)}${compte(p.nom,"500")}</button>`;
+    }
+    return b ? `<div class="jeu"><b>${p.article?"🖊️":"🎱"} ${esc(p.nom)}</b><div class="btns">${b}</div></div>` : "";
+  }).join("") : `<p class="note">Rien trouvé.</p>`;
+  document.querySelectorAll("#liste [data-n]").forEach(x=>x.onclick=()=>ajouter(x.dataset.n, x.dataset.f, !!x.dataset.a, +x.dataset.p||0));
+}
+function recap(){
+  $("#recap").innerHTML = panier.map((l,i)=>`<div class="ligne"><span><b>${l.qte} ×</b> ${esc(designation(l))}<br><span class="note">${F(prixLigne(l))} l'unité</span></span><button type="button" class="moins" data-i="${i}" aria-label="Retirer un">−</button></div>`).join("")
+    + `<div class="ligne"><b>Total estimé</b><b>${F(panier.reduce((a,l)=>a+l.qte*(prixLigne(l)||0),0))}</b></div>`;
+  document.querySelectorAll("#recap .moins").forEach(b=>b.onclick=()=>{ const l=panier[+b.dataset.i]; l.qte--; if(l.qte<=0) panier.splice(+b.dataset.i,1); majPanier(); if(!panier.length){ montrer("e1"); dessiner(); } else recap(); });
+}
+function montrer(id){ document.querySelectorAll(".etape").forEach(e=>e.classList.toggle("on", e.id===id)); $("#panier").style.display = id==="e1" ? "" : "none"; window.scrollTo(0,0); }
+function dessinerModes(){
+  $("#modes").innerHTML = MODES.map(([k,v])=>`<button type="button" data-m="${k}" class="${mode===k?"on":""}">${esc(v)}</button>`).join("");
+  document.querySelectorAll("#modes [data-m]").forEach(b=>b.onclick=()=>{ mode=b.dataset.m; $("#bloc-adr").style.display = mode==="coursier"?"":"none"; dessinerModes(); });
+}
+$("#t-nm").onclick=()=>{ membre=false; $("#t-nm").classList.add("on"); $("#t-m").classList.remove("on"); dessiner(); majPanier(); };
+$("#t-m").onclick=()=>{ membre=true; $("#t-m").classList.add("on"); $("#t-nm").classList.remove("on"); dessiner(); majPanier(); };
+$("#q").oninput = dessiner;
+$("#suite").onclick = ()=>{ recap(); dessinerModes(); montrer("e2"); };
+$("#retour").onclick = ()=>{ montrer("e1"); dessiner(); };
+$("#envoyer").onclick = async ()=>{
+  $("#err").textContent = "";
+  if (!$("#f-nom").value.trim()) { $("#err").textContent = "Indiquez le nom."; return; }
+  if ($("#f-tel").value.replace(/\D/g,"").length < 6) { $("#err").textContent = "Indiquez le numéro de téléphone."; return; }
+  if (!mode) { $("#err").textContent = "Choisissez l'envoi."; return; }
+  const b = $("#envoyer"); b.disabled = true; b.textContent = "⏳ Envoi…";
+  try {
+    const r = await fetch("/commande/api/envoyer", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({
+      equipe: EQUIPE, membre, mode, client: $("#f-nom").value, telephone: $("#f-tel").value, ile: $("#f-ile").value,
+      adresse: $("#f-adr").value, note: $("#f-note").value, site: $("#f-site").value,
+      articles: panier.map(l=>({designation: designation(l), qte: l.qte, prix: prixLigne(l)||0}))})});
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.message || "Erreur");
+    $("#fin").innerHTML = EQUIPE
+      ? `<h2>✅ Commande ${esc(d.ref)} notée</h2><p class="note">Elle est dans « Commande reçue » de la Livraison numérique.</p>
+         ${d.wa?`<p><a class="gros" style="display:inline-block;text-decoration:none;background:#25d366" href="${esc(d.wa)}" target="_blank" rel="noopener">📲 Envoyer le suivi au client (WhatsApp)</a></p>`:""}
+         <p><button type="button" class="gros" id="encore">＋ Nouvelle commande</button></p>`
+      : `<h2>Mauruuru ! 🌺</h2><p>Votre commande <b>${esc(d.ref)}</b> est bien reçue${d.total?` (${F(d.total)} à régler)`:""}.</p>
+         <p class="note">Nous la préparons et vous prévenons. Suivez-la ici :</p><p><a class="lien" href="${esc(d.lien)}">${esc(d.lien)}</a></p>
+         <p class="note">Une question ? 89 22 23 05</p>`;
+    montrer("e3");
+    const enc = $("#encore"); if (enc) enc.onclick = ()=>location.reload();
+  } catch(e) { $("#err").textContent = e.message; }
+  b.disabled = false; b.textContent = "✅ Envoyer la commande";
+};
+(async ()=>{
+  try {
+    const d = await (await fetch("/commande/api/catalogue")).json();
+    if (!d.ok) throw new Error(d.message);
+    PROD = d.produits; MODES = d.modes; dessiner();
+  } catch(e) { $("#liste").innerHTML = `<p class="erreur">${esc(e.message || "Catalogue indisponible")} — appelez le 89 22 23 05.</p>`; }
+})();
+</script>
+</body>
+</html>
