@@ -8899,6 +8899,18 @@ try:
 except Exception as _e_fac:
     print("[FACTURATION] non chargé :", repr(_e_fac))
 
+
+# ══ 🛒 COMMANDE EXPRESS (09/12, Maeva : « digitaliser les commandes par téléphone ») ══
+#   client   -> manaprint.app/commande          (il commande lui-même, alerte email à l'équipe)
+#   vendeuse -> manaprint.app/commande/equipe   (saisie au téléphone en 20 s, code de la Livraison)
+#   Les commandes arrivent dans « Commande reçue » de la Livraison numérique. (commande.py)
+try:
+    import commande as _commande
+    app.register_blueprint(_commande.bp)
+    print("[COMMANDE] /commande et /commande/equipe prêts")
+except Exception as _e_cmd:
+    print("[COMMANDE] non chargé :", repr(_e_cmd))
+
 # 🚗 24/11 — CARBASS nouvelle maquette : 12 billets par feuille, B I N G O + étoile, crieur 1 à 90
 try:
     _enregistrer_paire("carbass", "CARBASS · 5 boules", "\U0001f697", 12, carbass.generer_pdf)
