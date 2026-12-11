@@ -175,7 +175,7 @@ def _texte_montant(n):
 
 def _montant_rectangle(c, cx, cy, w, h, montant, col, gris_ch):
     """Le RECTANGLE élégant qui accueille le montant de la colonne condamnée."""
-    c.setStrokeColor(col); c.setLineWidth(1.2)
+    c.setStrokeColor(col); c.setLineWidth(2.6)
     c.roundRect(cx - w / 2, cy - h / 2, w, h, 1.6 * mm, stroke=1, fill=0)
     mtxt = _texte_montant(montant)
     t = 15.0
@@ -204,7 +204,7 @@ def _dessiner_carte(c, x0, y0, nums, couleur_hex, serie, titre_jeu="", telephone
     col = colors.HexColor(couleur_hex)
 
     # Bordure
-    c.setStrokeColor(col); c.setLineWidth(0.8)
+    c.setStrokeColor(col); c.setLineWidth(1.6)
     c.roundRect(x0, y0, CARD_W, CARD_H, 1.2 * mm, stroke=1, fill=0)
     if _sec:  # cadre intérieur en microtexte (sécurité anti-photocopie)
         _sec.cadre_micro(c, x0, y0, CARD_W, CARD_H, serie, retrait=0.9 * mm)
@@ -213,7 +213,7 @@ def _dessiner_carte(c, x0, y0, nums, couleur_hex, serie, titre_jeu="", telephone
     htxt_y = y0 + CARD_H - 4.3 * mm
     # boîte série (gauche)
     sb_w, sb_h = 16 * mm, 4.4 * mm
-    c.setStrokeColor(col); c.setLineWidth(0.5)
+    c.setStrokeColor(col); c.setLineWidth(1.0)
     c.roundRect(x0 + 2 * mm, htxt_y - 1.7 * mm, sb_w, sb_h, 0.8 * mm, stroke=1, fill=0)
     c.setFillColor(col); c.setFont(POLICE, 7)
     c.drawCentredString(x0 + 2 * mm + sb_w / 2, htxt_y, "%05d" % serie)
@@ -254,8 +254,8 @@ def _dessiner_carte(c, x0, y0, nums, couleur_hex, serie, titre_jeu="", telephone
             continue
         if _smor and i == idx_img:  # SMORFIA : le chiffre devient l'image
             if rond:
-                c.setStrokeColor(col); c.setLineWidth(0.7)
-                c.setDash([1.4, 1.4])
+                c.setStrokeColor(col); c.setLineWidth(1.4)
+                c.setDash([2.4, 1.6])
                 c.circle(x, cy, _R_ROND, stroke=1, fill=0)
                 c.setDash([])
                 _smor.poser_numero_image(c, val, x, cy, 10.5, 8.5, gris_ch)
@@ -264,8 +264,8 @@ def _dessiner_carte(c, x0, y0, nums, couleur_hex, serie, titre_jeu="", telephone
             continue
         if rond:
             # petit chiffre dans rond pointillé
-            c.setStrokeColor(col); c.setLineWidth(0.7)
-            c.setDash([1.4, 1.4])
+            c.setStrokeColor(col); c.setLineWidth(1.4)
+            c.setDash([2.4, 1.6])
             c.circle(x, cy, _R_ROND, stroke=1, fill=0)
             c.setDash([])
             _chiffre_plein(c, val, x, cy - _T_ROND * 0.36, _T_ROND, gris_ch, police_ch, _GRAS_TRAIT)
