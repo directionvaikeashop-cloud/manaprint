@@ -728,7 +728,7 @@ def envelopper(generer, nb):
 #    définitivement ce problème ») ════════════════════════════════════════════════════════════
 # Imprimés depuis une clé USB, certains PDF sont refusés par la Konica / la Sharp
 # (« Échec de l'impression du document ») : c'est leur petit lecteur PDF intégré qui calle.
-# Ici chaque page devient UNE image noir & blanc 400 dpi (CCITT G4), exactement le format des
+# Ici chaque page devient UNE image noir & blanc 300 dpi (CCITT G4), exactement le format des
 # PDF que la Konica fabrique elle-même quand elle scanne : plus de polices, de formes ni de
 # transparence à interpréter -> la machine l'imprime toujours. Le gris (grilles, dessins) est
 # rendu par une trame fine, comme sur une photocopie. Même nombre de pages, même format.
@@ -822,7 +822,7 @@ def _obj_image(enc, masque=False):
     return dico.encode("latin-1") + b"\nstream\n" + brut + b"\nendstream"
 
 
-def version_usb(donnees, dpi=400):
+def version_usb(donnees, dpi=300):   # 11/12 : 300 (= moitié exacte des 600 de la Konica) -> la C458 ne fait plus de pause toutes les 5 feuilles
     """PDF (bytes) -> PDF (bytes) « image » pour l'impression depuis une clé USB.
     Allégé (09/12, « c'est long le téléchargement ») : ce qui est identique sur toutes les pages
     (cadres, dessins, titres) n'est stocké qu'UNE fois ; chaque page ne garde que ses chiffres."""
