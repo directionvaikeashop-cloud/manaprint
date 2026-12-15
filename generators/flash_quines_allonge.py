@@ -56,13 +56,14 @@ GRIS_CLAIR = colors.Color(0.78, 0.78, 0.78)
 from reportlab.pdfbase import pdfmetrics as _pm
 from reportlab.pdfbase.ttfonts import TTFont as _TF
 try:
-    _pm.registerFont(_TF("DJLECO", "/usr/share/fonts/truetype/dejavu/DejaVuSans-ExtraLight.ttf"))
-    _POLICE_ECO = "DJLECO"
+    # 15/12 (Maeva : « les chiffres bien noirs ») : même famille DejaVu, trait normal au lieu d'extra-fin
+    _pm.registerFont(_TF("DJVNOIR", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"))
+    _POLICE_ECO = "DJVNOIR"
 except Exception:
     _POLICE_ECO = "Helvetica"
-_GRIS_ECO = colors.Color(0.50, 0.50, 0.50)
+_GRIS_ECO = colors.Color(0, 0, 0)   # 15/12 : chiffres en NOIR franc (avant : gris 0,50)
 _POLICE_P15 = "Helvetica-Bold"
-_GRIS_P15 = colors.Color(0.55, 0.55, 0.55)
+_GRIS_P15 = colors.Color(0, 0, 0)   # 15/12 : noir franc
 
 def _style_chiffres(style):
     """Retourne (police, gris) des chiffres selon la gamme choisie."""
