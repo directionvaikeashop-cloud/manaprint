@@ -39,6 +39,14 @@ header .sp{flex:1}
 .s-recue{background:var(--att-c);color:var(--att)}.s-preparation{background:var(--att-c);color:var(--att)}
 .s-preparee{background:var(--ok-c);color:var(--ok)}.s-bateau{background:var(--bat-c);color:var(--bat)}.s-livree{background:#eceff1;color:#455a64}
 .c-info{font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 14px}
+/* 💰 16/12 : payée / en attente de paiement */
+.pay{font-size:12px;font-weight:800;border-radius:999px;padding:3px 10px;white-space:nowrap;display:inline-block}
+.p-payee{background:var(--ok);color:#fff}.p-a_regler{background:var(--att-c);color:var(--att);border:1.5px solid var(--att)}.p-acompte{background:var(--bat-c);color:var(--bat);border:1.5px solid var(--bat)}
+.carte.attente{border-left:5px solid var(--att)}.carte.payee{border-left:5px solid var(--ok)}
+.paybloc{border-width:2px}.paybloc.payee{border-color:var(--ok);background:var(--ok-c)}.paybloc.a_regler{border-color:var(--att);background:var(--att-c)}.paybloc.acompte{border-color:var(--bat);background:var(--bat-c)}
+.frais{display:grid;grid-template-columns:auto minmax(0,1fr) 110px;gap:8px;align-items:center;margin:6px 0}
+.frais input[type=number],.frais select,.ent{border:1px solid var(--ligne);border-radius:10px;padding:10px;background:var(--papier);font-size:16px;width:100%}
+.frais input[type=checkbox]{width:22px;height:22px}
 .barre{height:8px;border-radius:99px;background:#eef2f1;overflow:hidden;display:flex}
 .barre i{display:block;height:100%}
 .barre .o{background:var(--ok)}.barre .n{background:var(--non)}
@@ -120,7 +128,8 @@ header .sp{display:none}
 const $ = (s, el=document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ETAPES = [['recue','Reçue'],['preparation','Préparation'],['preparee','Préparée'],['bateau','Au bateau'],['livree','Livrée']];
-const ONGLETS = [['afaire','À préparer',['recue','preparation']],['preparee','Préparées',['preparee']],['bateau','Au bateau',['bateau']],['livree','Livrées',['livree']]];
+const ONGLETS = [['afaire','À préparer',['recue','preparation']],['preparee','Préparées',['preparee']],['bateau','Au bateau',['bateau']],['livree','Livrées',['livree']],['aregler','⏳ En attente de paiement',null]];
+const enAttente = c => c.paiement_etat !== 'payee';
 let etat = {moi:'', commandes:[], onglet:'afaire', ouverte:null, telEquipe:'', archives:false, q:'', dernier:0, motifPour:null};
 
 async function api(url, opts={}) {
@@ -192,7 +201,7 @@ function rendreListe() {
   const ong = $('#ong'); if (!ong) return;
   ong.innerHTML = '';
   ONGLETS.forEach(([k, l, sts]) => {
-    const n = etat.commandes.filter(c => sts.includes(c.statut)).length;
+    const n = etat.commandes.filter(c => sts ? sts.includes(c.statut) : enAttente(c)).length;
     const b = document.createElement('button'); b.className = 'onglet'; b.type = 'button';
     b.setAttribute('aria-pressed', !etat.archives && etat.onglet === k);
     b.innerHTML = esc(l) + ' <b>' + n + '</b>';
@@ -203,16 +212,17 @@ function rendreListe() {
   ba.setAttribute('aria-pressed', etat.archives); ba.onclick = async () => { etat.archives = !etat.archives; await charger(); };
   ong.appendChild(ba);
   const sts = etat.archives ? null : ONGLETS.find(o => o[0] === etat.onglet)[2];
-  let liste = etat.commandes.filter(c => !sts || sts.includes(c.statut));
+  let liste = etat.commandes.filter(c => etat.archives || (sts ? sts.includes(c.statut) : enAttente(c)));
   if (etat.q) liste = liste.filter(c => [c.client, c.ile, c.ref, c.bateau, c.telephone].join(' ').toLowerCase().includes(etat.q));
   const g = $('#grille');
   if (!liste.length) { g.innerHTML = `<div class="vide" style="grid-column:1/-1"><b>Rien ici pour l'instant</b>${etat.onglet === 'afaire' && !etat.archives ? 'Touche « ＋ Commande » pour en créer une.' : ''}</div>`; return; }
   g.innerHTML = '';
   liste.forEach(c => {
     const t = c.nb_total || 1;
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'carte';
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'carte ' + (c.paiement_etat === 'payee' ? 'payee' : 'attente');
     b.innerHTML = `<div class="c-haut"><div><div class="c-nom">${esc(c.client)}</div><div class="c-ref">${esc(c.ref)} · créée le ${esc(c.cree_le)}</div></div>
       <span class="chip s-${c.statut}">${esc(c.libelle)}</span></div>
+      <div><span class="pay p-${esc(c.paiement_etat)}">${esc(c.paiement_lib)}</span>${c.devis ? ` <span class="c-ref">📄 ${c.devis.facture ? 'Facture ' + esc(c.devis.facture.numero) : 'Devis ' + esc(c.devis.numero)}</span>` : ''}</div>
       <div class="c-info">${c.ile ? '<span>📍 ' + esc(c.ile) + '</span>' : ''}${c.bateau ? '<span>🚢 ' + esc(c.bateau) + (c.depart ? ' · ' + esc(c.depart) : '') + '</span>' : ''}${c.nb_photos ? '<span>📷 ' + c.nb_photos + '</span>' : ''}</div>
       <div class="barre" aria-label="${c.nb_ok} validés, ${c.nb_non} non validés sur ${c.nb_total}"><i class="o" style="width:${100*c.nb_ok/t}%"></i><i class="n" style="width:${100*c.nb_non/t}%"></i></div>
       <div class="c-info"><span>✓ ${c.nb_ok}</span><span>✗ ${c.nb_non}</span><span>${c.nb_total - c.nb_ok - c.nb_non} à faire</span></div>`;
@@ -256,6 +266,7 @@ function rendreDetail(celebrer) {
   f.innerHTML = `<div class="f-tete"><h2>${esc(c.client)}</h2><button class="fermer" id="ff" aria-label="Fermer">×</button></div>
   <div class="f-corps">
     <div class="etapes">${ETAPES.map((e, i) => `<div class="etape ${i <= idx ? 'fait' : ''}"><i></i>${e[1]}</div>`).join('')}</div>
+    ${blocPaiement(c)}
     ${actions}
     <section class="bloc"><h3>📋 Articles <span class="c-ref">✓ ${c.nb_ok} · ✗ ${c.nb_non} · ${c.nb_total}</span></h3>
       <div id="arts">${c.articles.map(a => `
@@ -305,9 +316,52 @@ function rendreDetail(celebrer) {
     try { await api('/livraison/api/commandes/' + c.id + '/email', {method:'POST', body: JSON.stringify({type: b.dataset.mail})}); toast('✉️ Email en cours d\'envoi…'); setTimeout(() => ouvrir(c.id), 4000); }
     catch(err) { toast(err.message); }
   });
+  go('bpay', () => payer('payee'));
+  go('bacpt', () => payer('acompte'));
+  go('battente', () => payer('a_regler'));
+  go('bdevis', faireDevis);
   go('bajt', async () => { const d = await api('/livraison/api/commandes/' + c.id, {method:'PATCH', body: JSON.stringify({ajouter: $('#ajt').value})}); garder(d.commande); });
   const fph = $('#fph', f);
   if (fph) fph.onchange = () => envoyerPhotos(fph.files);
+}
+/* ── 💰 16/12 : paiement + conversion en devis (MANA DEVIS) ── */
+const STATUT_FAC = {brouillon:'brouillon', envoye:'envoyé au client', accepte:'accepté ✅', refuse:'refusé', facture:'transformé en facture', emise:'à encaisser', payee:'payée ✅', annulee:'annulée'};
+function blocPaiement(c) {
+  const p = c.paiement_etat;
+  const tot = c.total_estime ? `<div style="font:800 22px var(--display);margin:4px 0">${Number(c.total_estime).toLocaleString('fr-FR').replace(/\s/g,' ')} F <small style="font:600 12px var(--text);color:var(--muted)">estimé (articles)</small></div>` : '';
+  const boutons = p === 'payee'
+    ? `<button class="leger" id="battente">↩️ Remettre « en attente de paiement »</button>`
+    : `<div class="ligne2"><button class="gros vert" id="bpay">✅ Marquer payée</button>${p === 'acompte' ? `<button class="leger" id="battente">↩️ En attente</button>` : `<button class="leger" id="bacpt">💵 Acompte versé</button>`}</div>`;
+  let dv = '';
+  if (c.devis) {
+    const fa = c.devis.facture;
+    const lien = '/facturation?doc=' + (fa ? fa.id : c.devis.id);
+    dv = `<div style="margin-top:10px;font-size:14px">📄 Devis <b>${esc(c.devis.numero)}</b> · ${esc(STATUT_FAC[c.devis.statut] || c.devis.statut)}${fa ? `<br>🧾 Facture <b>${esc(fa.numero)}</b> · ${esc(STATUT_FAC[fa.statut] || fa.statut)}` : ''}</div>
+      <a class="gros" style="display:block;text-align:center;text-decoration:none;margin-top:8px;background:var(--lagon-f)" href="${esc(lien)}" target="_blank" rel="noopener">Ouvrir dans MANA DEVIS</a>`;
+  } else {
+    dv = `<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700;color:var(--lagon)">📄 Convertir en devis (MANA DEVIS)</summary>
+      <div style="margin-top:8px;font-size:13px;color:var(--muted)">Les articles et leurs prix partent dans un devis brouillon. Ajoute les frais d'envoi :</div>
+      <div class="frais"><input type="checkbox" id="fx-livraison"><label for="fx-livraison">🛵 Livraison</label><input type="number" min="0" inputmode="numeric" id="fm-livraison" placeholder="F"></div>
+      <div class="frais"><input type="checkbox" id="fx-port"><label for="fx-port">🚢 Frais portuaires</label><input type="number" min="0" inputmode="numeric" id="fm-port" placeholder="F"></div>
+      <div class="frais"><input type="checkbox" id="fx-aerien"><label for="fx-aerien">✈️ Frais aériens</label><input type="number" min="0" inputmode="numeric" id="fm-aerien" placeholder="F"></div>
+      <label class="ch" style="margin-top:6px">Au nom de<select class="ent" id="fx-ent"><option value="2K">2KEA &amp; Associé</option><option value="TI">EI TUKEA IMPORT</option></select></label>
+      <button class="gros" id="bdevis" style="margin-top:10px">📄 Convertir en devis</button></details>`;
+  }
+  return `<section class="bloc paybloc ${esc(p)}"><h3>💰 Paiement <span class="pay p-${esc(p)}">${esc(c.paiement_lib)}</span></h3>${tot}${boutons}${dv}</section>`;
+}
+async function payer(etatP) {
+  try { const d = await api('/livraison/api/commandes/' + etat.ouverte.id + '/paiement', {method:'POST', body: JSON.stringify({etat: etatP})}); garder(d.commande); toast(d.commande.paiement_lib, etatP === 'payee' ? 'vert' : ''); }
+  catch(err) { toast(err.message); }
+}
+async function faireDevis() {
+  const lu = k => ({oui: ($('#fx-' + k) || {}).checked || false, montant: ($('#fm-' + k) || {}).value || '0'});
+  ['livraison','port','aerien'].forEach(k => { const m = $('#fm-' + k); if (m && m.value && +m.value > 0) $('#fx-' + k).checked = true; });
+  try {
+    const d = await api('/livraison/api/commandes/' + etat.ouverte.id + '/devis', {method:'POST', body: JSON.stringify({entite: ($('#fx-ent') || {}).value || '2K', livraison: lu('livraison'), port: lu('port'), aerien: lu('aerien')})});
+    toast(d.deja ? 'Le devis existe déjà' : '📄 Devis prêt dans MANA DEVIS', 'vert');
+    window.open(d.url, '_blank');
+    ouvrir(etat.ouverte.id);
+  } catch(err) { toast(err.message); }
 }
 function mailBloc(c, type) {
   if (!c.email) return `<p style="margin:0;color:var(--muted);font-size:13px">✉️ Pas d'email pour ce client — touche « Modifier » pour en ajouter un.</p>`;
