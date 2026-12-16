@@ -705,6 +705,9 @@ def brancher_mana_devis(fac):
     fac._copier, fac._marquer_payee, fac._branche_1612 = _copier, _marquer_payee, True
 
 
+# 16/12 : commande.py branche ici les prix du catalogue (fonction membre → {désignation : prix})
+PRIX_CATALOGUE = None
+
 FRAIS_DEVIS = (("livraison", "Livraison"), ("port", "Frais portuaires (fret maritime)"),
                ("aerien", "Frais aériens (fret avion)"))
 
@@ -726,17 +729,45 @@ def api_devis(lid):
         l = c.execute("SELECT * FROM livraisons WHERE id=?", (lid,)).fetchone()
         if not l:
             return jsonify({"ok": False}), 404
-        if l["devis_id"] and c.execute("SELECT 1 FROM fac_documents WHERE id=?", (l["devis_id"],)).fetchone():
+        ancien = None
+        if l["devis_id"]:
+            ancien = c.execute("SELECT id, numero, statut, lie_id, entite FROM fac_documents WHERE id=?",
+                               (l["devis_id"],)).fetchone()
+        if ancien and not d.get("refaire"):
             return jsonify({"ok": True, "deja": True, "devis_id": l["devis_id"],
                             "url": "/facturation?doc=%d" % l["devis_id"]})
-        arts = c.execute("SELECT qte, designation, prix FROM livraison_articles WHERE livraison_id=? "
+        if ancien and (ancien["statut"] == "facture" or ancien["lie_id"]):
+            return jsonify({"ok": False, "message": "Ce devis est déjà devenu une facture : il ne peut plus être refait"}), 400
+        arts = c.execute("SELECT id, qte, designation, prix FROM livraison_articles WHERE livraison_id=? "
                          "AND COALESCE(etat,'')<>'non' ORDER BY ordre, id", (lid,)).fetchall()
+        # 16/12 : commandes faites avant l'affichage des prix → on prend le prix du catalogue
+        membre = "⭐ membre" in (l["notes"] or "").lower()
+        tarifs = {}
+        if PRIX_CATALOGUE and any(not a["prix"] for a in arts):
+            try:
+                tarifs = PRIX_CATALOGUE(membre) or {}
+            except Exception as e:
+                print("[LIVRAISON] prix du catalogue :", repr(e))
+        prix_de = {}
+        for a in arts:
+            pu = int(a["prix"] or 0) or int(tarifs.get(re.sub(r"\s+", " ", a["designation"] or "").strip()) or 0)
+            prix_de[a["id"]] = pu
+            if pu and not a["prix"]:
+                c.execute("UPDATE livraison_articles SET prix=? WHERE id=?", (pu, a["id"]))
     # 16/12 (Maeva) : payée par CARTE → les articles sont déjà réglés, le devis ne porte QUE les frais
     #                 (coursier, bateau, avion). Espèces / Commande express → le devis porte TOUT.
     carte = _mode_paiement(dict(l)) == "carte"
     lignes = [] if carte else [
-        {"designation": a["designation"], "qte": _qte_num(a["qte"]) or 1, "prix": int(a["prix"] or 0), "taux": 1}
+        {"designation": a["designation"], "qte": _qte_num(a["qte"]) or 1, "prix": prix_de[a["id"]], "taux": 1}
         for a in arts]
+    if ancien and not any((d.get(k) or {}).get("oui") for k, _ in FRAIS_DEVIS):
+        # devis refait : on reprend les frais d'envoi de l'ancien devis
+        with _fac._db() as c:
+            for f_ in c.execute("SELECT designation, qte, prix, taux FROM fac_lignes WHERE document_id=? ORDER BY ordre",
+                                (ancien["id"],)).fetchall():
+                if any((f_["designation"] or "").startswith(lib) for _, lib in FRAIS_DEVIS):
+                    lignes.append({"designation": f_["designation"], "qte": f_["qte"], "prix": f_["prix"],
+                                   "taux": f_["taux"]})
     for cle, lib in FRAIS_DEVIS:
         x = d.get(cle) or {}
         if x.get("oui"):
@@ -750,6 +781,21 @@ def api_devis(lid):
         return jsonify({"ok": False, "message": ("Payée par carte : cochez au moins un frais (livraison, bateau ou avion)"
                                                  if carte else "La commande n'a pas d'article")}), 400
     import secrets as _s
+    if ancien and ancien["statut"] == "brouillon":
+        # encore brouillon : on remet simplement les bonnes lignes dedans
+        with _fac._db() as c:
+            _fac._enregistrer_lignes(c, ancien["id"], lignes)
+            _fac._maj_totaux(c, ancien["id"])
+            _fac._journal(c, ancien["id"], "🔄 Devis refait avec les prix du catalogue (Livraison numérique)")
+        with _db() as c:
+            _journal(c, lid, "🔄 Devis refait avec les prix du catalogue", "devis")
+        return jsonify({"ok": True, "devis_id": ancien["id"], "url": "/facturation?doc=%d" % ancien["id"]})
+    if ancien:
+        entite = ancien["entite"] or entite
+        with _fac._db() as c:
+            c.execute("UPDATE fac_documents SET statut='refuse', livraison_id=NULL, maj_le=? WHERE id=?",
+                      (_maintenant(), ancien["id"]))
+            _fac._journal(c, ancien["id"], "✗ Remplacé par un nouveau devis (prix à jour) — commande %s" % (l["ref"] or ""))
     with _fac._db() as c:
         code = _s.token_urlsafe(9).replace("-", "x").replace("_", "y")
         cur = c.execute(
