@@ -115,6 +115,10 @@ def _tarifs(equipe, membre):
     return t
 
 
+# 16/12 : les devis faits depuis la Livraison numérique prennent ces prix pour les anciennes commandes
+_liv.PRIX_CATALOGUE = lambda membre: _tarifs(True, membre)
+
+
 def _xpf(n):
     return "{:,}".format(int(n or 0)).replace(",", " ") + " F"
 
