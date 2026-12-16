@@ -41,9 +41,9 @@ header .sp{flex:1}
 .c-info{font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 14px}
 /* 💰 16/12 : payée / en attente de paiement */
 .pay{font-size:12px;font-weight:800;border-radius:999px;padding:3px 10px;white-space:nowrap;display:inline-block}
-.p-payee{background:var(--ok);color:#fff}.p-a_regler{background:var(--att-c);color:var(--att);border:1.5px solid var(--att)}.p-acompte{background:var(--bat-c);color:var(--bat);border:1.5px solid var(--bat)}
+.p-payee{background:var(--ok);color:#fff}.p-a_regler{background:var(--att-c);color:var(--att);border:1.5px solid var(--att)}.p-acompte{background:var(--bat-c);color:var(--bat);border:1.5px solid var(--bat)}.p-acompte_attente{background:var(--att-c);color:var(--att);border:1.5px dashed var(--att)}
 .carte.attente{border-left:5px solid var(--att)}.carte.payee{border-left:5px solid var(--ok)}
-.paybloc{border-width:2px}.paybloc.payee{border-color:var(--ok);background:var(--ok-c)}.paybloc.a_regler{border-color:var(--att);background:var(--att-c)}.paybloc.acompte{border-color:var(--bat);background:var(--bat-c)}
+.paybloc{border-width:2px}.paybloc.payee{border-color:var(--ok);background:var(--ok-c)}.paybloc.a_regler{border-color:var(--att);background:var(--att-c)}.paybloc.acompte{border-color:var(--bat);background:var(--bat-c)}.paybloc.acompte_attente{border-color:var(--att);background:var(--att-c)}
 .frais{display:grid;grid-template-columns:auto minmax(0,1fr) 110px;gap:8px;align-items:center;margin:6px 0}
 .frais input[type=number],.frais select,.ent{border:1px solid var(--ligne);border-radius:10px;padding:10px;background:var(--papier);font-size:16px;width:100%}
 .frais input[type=checkbox]{width:22px;height:22px}
@@ -332,7 +332,7 @@ function blocPaiement(c) {
   const tot = c.total_estime ? `<div style="font:800 22px var(--display);margin:4px 0">${Number(c.total_estime).toLocaleString('fr-FR').replace(/\s/g,' ')} F <small style="font:600 12px var(--text);color:var(--muted)">estimé (articles)</small></div>` : '';
   const boutons = p === 'payee'
     ? `<button class="leger" id="battente">↩️ Remettre « en attente de paiement »</button>`
-    : `<div class="ligne2"><button class="gros vert" id="bpay">✅ Marquer payée</button>${p === 'acompte' ? `<button class="leger" id="battente">↩️ En attente</button>` : `<button class="leger" id="bacpt">💵 Acompte versé</button>`}</div>`;
+    : `<div class="ligne2"><button class="gros vert" id="bpay">✅ Marquer payée</button>${p === 'acompte' ? `<button class="leger" id="battente">↩️ En attente</button>` : p === 'acompte_attente' ? `<button class="gros" id="bacpt" style="background:var(--bat)">💵 Confirmer : acompte reçu</button>` : `<button class="leger" id="bacpt">💵 Acompte versé</button>`}</div>`;
   let dv = '';
   if (c.devis) {
     const fa = c.devis.facture;
