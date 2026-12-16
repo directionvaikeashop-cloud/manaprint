@@ -89,10 +89,16 @@ def init_tables():
         _cols = [r[1] for r in c.execute("PRAGMA table_info(livraisons)")]
         if "email" not in _cols:
             c.execute("ALTER TABLE livraisons ADD COLUMN email TEXT")
+        # 💰 16/12 (Maeva) : payée / à régler, et le devis MANA DEVIS fait depuis la commande
+        for _col, _def in (("paiement", "TEXT DEFAULT ''"), ("devis_id", "INTEGER"), ("montant", "INTEGER DEFAULT 0")):
+            if _col not in _cols:
+                c.execute("ALTER TABLE livraisons ADD COLUMN %s %s" % (_col, _def))
         c.execute("""CREATE TABLE IF NOT EXISTS livraison_articles (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             livraison_id INTEGER, ordre INTEGER, qte TEXT, designation TEXT,
             etat TEXT DEFAULT '', motif TEXT, par TEXT, le TEXT)""")
+        if "prix" not in [r[1] for r in c.execute("PRAGMA table_info(livraison_articles)")]:
+            c.execute("ALTER TABLE livraison_articles ADD COLUMN prix INTEGER DEFAULT 0")   # prix unitaire connu (16/12)
         c.execute("""CREATE TABLE IF NOT EXISTS livraison_photos (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             livraison_id INTEGER, fichier TEXT, legende TEXT, par TEXT, le TEXT)""")
@@ -256,6 +262,53 @@ def _analyser_articles(texte):
     return out[:200]
 
 
+# ── 💰 16/12 : PAYÉE ou EN ATTENTE DE PAIEMENT (demande de Maeva) ─────────────
+PAIEMENT_LIB = {"payee": "💳 Payée", "acompte": "💵 Acompte versé", "a_regler": "⏳ En attente de paiement"}
+
+
+def _etat_paiement(d):
+    """L'état réglé à la main gagne ; sinon on le déduit de l'origine de la commande."""
+    p = (d.get("paiement") or "").strip()
+    if p in PAIEMENT_LIB:
+        return p
+    o = (d.get("origine") or "").strip()
+    notes = (d.get("notes") or "").lower()
+    if o == "facture":
+        return "payee"
+    if o == "boutique":                         # cheztukea.app : payée en ligne / acompte espèces
+        return "acompte" if "reste" in notes else "payee"
+    return "a_regler"                          # commande express, téléphone, saisie à la main
+
+
+def _suivi_devis(c, d):
+    """Le devis MANA DEVIS fait depuis cette commande, et sa facture. Une facture PAYÉE marque
+    la commande payée toute seule."""
+    if not d.get("devis_id"):
+        return None
+    try:
+        dv = c.execute("SELECT id, numero, statut, lie_id, total_ttc FROM fac_documents WHERE id=?",
+                       (d["devis_id"],)).fetchone()
+    except sqlite3.Error:
+        return None
+    if not dv:
+        return None
+    out = {"id": dv["id"], "numero": dv["numero"] or "brouillon", "statut": dv["statut"],
+           "total": dv["total_ttc"] or 0, "facture": None}
+    if dv["lie_id"]:
+        fa = c.execute("SELECT id, numero, statut, total_ttc FROM fac_documents WHERE id=?",
+                       (dv["lie_id"],)).fetchone()
+        if fa:
+            out["facture"] = {"id": fa["id"], "numero": fa["numero"] or "brouillon", "statut": fa["statut"],
+                              "total": fa["total_ttc"] or 0}
+            if fa["statut"] == "payee" and d.get("paiement") != "payee":
+                c.execute("UPDATE livraisons SET paiement='payee' WHERE id=?", (d["id"],))
+                c.execute("INSERT INTO livraison_journal (livraison_id, le, qui, quoi, type) VALUES (?,?,?,?,?)",
+                          (d["id"], _maintenant(), "MANA DEVIS",
+                           "💳 Facture %s payée — commande marquée PAYÉE" % (fa["numero"] or ""), "paiement"))
+                d["paiement"] = "payee"
+    return out
+
+
 def _dossier(c, lid, pour_client=False, hote=None):
     l = c.execute("SELECT * FROM livraisons WHERE id=?", (lid,)).fetchone()
     if not l:
@@ -272,15 +325,26 @@ def _dossier(c, lid, pour_client=False, hote=None):
     d["nb_non"] = sum(1 for a in d["articles"] if a["etat"] == "non")
     d["nb_total"] = n
     d["libelle"] = LIBELLES.get(d["statut"], d["statut"])
+    d["devis"] = _suivi_devis(c, d)
+    d["paiement_etat"] = _etat_paiement(d)
+    d["paiement_lib"] = PAIEMENT_LIB[d["paiement_etat"]]
+    d["total_estime"] = sum(int(a.get("prix") or 0) * _qte_num(a.get("qte")) for a in d["articles"])
     _hote = hote or (request.host if request else "") or "manaprint.app"
     _sch = "http" if _hote.startswith(("localhost", "127.")) else "https"
     d["lien"] = "%s://%s/suivi/%s" % (_sch, _hote, d["code"])
     if pour_client:
-        for k in ("cree_par", "prepare_par", "bateau_par", "notes", "journal", "email"):
+        for k in ("cree_par", "prepare_par", "bateau_par", "notes", "journal", "email", "devis", "devis_id"):
             d.pop(k, None)
         for a in d["articles"]:
             a.pop("par", None)
     return d
+
+
+def _qte_num(q):
+    try:
+        return max(0, int(float(str(q).replace(",", "."))))
+    except Exception:
+        return 0
 
 
 def _messages(d):
@@ -357,6 +421,9 @@ def api_commandes():
             d["nb_photos"] = c.execute("SELECT COUNT(*) FROM livraison_photos WHERE livraison_id=?",
                                        (r["id"],)).fetchone()[0]
             d["libelle"] = LIBELLES.get(d["statut"], d["statut"])
+            d["devis"] = _suivi_devis(c, d)
+            d["paiement_etat"] = _etat_paiement(d)
+            d["paiement_lib"] = PAIEMENT_LIB[d["paiement_etat"]]
             out.append(d)
         eq = _reglage(c, "tel_equipe")
     return jsonify({"ok": True, "commandes": out, "tel_equipe": eq, "prenom": _qui()})
@@ -555,6 +622,123 @@ def api_photo_suppr(pid):
     return jsonify({"ok": True, "commande": dos})
 
 
+@bp.route("/livraison/api/commandes/<int:lid>/paiement", methods=["POST"])
+@_equipe_requise
+def api_paiement(lid):
+    """💰 16/12 : l'équipe dit si la commande est payée, en acompte ou en attente de paiement."""
+    d = request.get_json(force=True, silent=True) or {}
+    p = d.get("etat")
+    if p not in PAIEMENT_LIB:
+        return jsonify({"ok": False}), 400
+    with _db() as c:
+        if not c.execute("SELECT 1 FROM livraisons WHERE id=?", (lid,)).fetchone():
+            return jsonify({"ok": False}), 404
+        c.execute("UPDATE livraisons SET paiement=? WHERE id=?", (p, lid))
+        _journal(c, lid, PAIEMENT_LIB[p], "paiement")
+        dos = _dossier(c, lid)
+    dos["messages"] = _messages(dos)
+    dos["wa_client"] = _numero_whatsapp(dos.get("telephone"))
+    return jsonify({"ok": True, "commande": dos})
+
+
+def brancher_mana_devis(fac):
+    """🔗 16/12 : branche MANA DEVIS sur la commande d'origine, sans toucher au fichier de MANA DEVIS.
+      · devis fait depuis une commande → « Transformer en facture » : la facture garde la MÊME commande
+      · facture payée → cette commande passe « 💳 Payée » (pas de nouvelle commande en double)."""
+    if getattr(fac, "_branche_1612", False):
+        return
+    copier_orig, payee_orig = fac._copier, fac._marquer_payee
+
+    def _copier(c, r, type_, lier=True):
+        nid = copier_orig(c, r, type_, lier)
+        try:
+            if lier and type_ == "facture" and r["type"] == "devis" and r["livraison_id"]:
+                c.execute("UPDATE fac_documents SET livraison_id=?, a_livrer=1 WHERE id=?", (r["livraison_id"], nid))
+        except Exception as e:
+            print("[LIVRAISON] devis -> facture :", repr(e))
+        return nid
+
+    def _marquer_payee(c, did, mode, qui, le=None):
+        ok = payee_orig(c, did, mode, qui, le)
+        if ok:
+            try:
+                f_ = c.execute("SELECT livraison_id, numero FROM fac_documents WHERE id=?", (did,)).fetchone()
+                if f_ and f_["livraison_id"]:
+                    c.execute("UPDATE livraisons SET paiement='payee', maj_le=? WHERE id=?",
+                              (_maintenant(), f_["livraison_id"]))
+                    c.execute("INSERT INTO livraison_journal (livraison_id, le, qui, quoi, type) VALUES (?,?,?,?,?)",
+                              (f_["livraison_id"], _maintenant(), qui, "💳 Facture %s payée (%s) — commande marquée PAYÉE"
+                               % (f_["numero"] or "", fac.MODES.get(mode, mode)), "paiement"))
+            except Exception as e:
+                print("[LIVRAISON] facture payée :", repr(e))
+        return ok
+
+    fac._copier, fac._marquer_payee, fac._branche_1612 = _copier, _marquer_payee, True
+
+
+FRAIS_DEVIS = (("livraison", "Livraison"), ("port", "Frais portuaires (fret maritime)"),
+               ("aerien", "Frais aériens (fret avion)"))
+
+
+@bp.route("/livraison/api/commandes/<int:lid>/devis", methods=["POST"])
+@_equipe_requise
+def api_devis(lid):
+    """📄 16/12 : la commande devient un DEVIS dans MANA DEVIS (brouillon), avec ses articles et leurs
+    prix, + livraison / frais portuaires / frais aériens. Ensuite : devis → facture → payée, et la
+    commande est marquée payée toute seule (elle reste la même dans la Livraison numérique)."""
+    d = request.get_json(force=True, silent=True) or {}
+    try:
+        import facturation as _fac
+    except Exception as e:
+        return jsonify({"ok": False, "message": "MANA DEVIS indisponible : %s" % str(e)[:100]}), 500
+    brancher_mana_devis(_fac)
+    entite = d.get("entite") if d.get("entite") in _fac.ENTITES_DEFAUT else "2K"
+    with _db() as c:
+        l = c.execute("SELECT * FROM livraisons WHERE id=?", (lid,)).fetchone()
+        if not l:
+            return jsonify({"ok": False}), 404
+        if l["devis_id"] and c.execute("SELECT 1 FROM fac_documents WHERE id=?", (l["devis_id"],)).fetchone():
+            return jsonify({"ok": True, "deja": True, "devis_id": l["devis_id"],
+                            "url": "/facturation?doc=%d" % l["devis_id"]})
+        arts = c.execute("SELECT qte, designation, prix FROM livraison_articles WHERE livraison_id=? "
+                         "AND COALESCE(etat,'')<>'non' ORDER BY ordre, id", (lid,)).fetchall()
+    lignes = [{"designation": a["designation"], "qte": _qte_num(a["qte"]) or 1, "prix": int(a["prix"] or 0), "taux": 1}
+              for a in arts]
+    for cle, lib in FRAIS_DEVIS:
+        x = d.get(cle) or {}
+        if x.get("oui"):
+            try:
+                mt = max(0, int(str(x.get("montant") or "0").replace(" ", "")))
+            except Exception:
+                mt = 0
+            lignes.append({"designation": (lib + ((" — " + str(x.get("detail")).strip()[:80]) if x.get("detail") else "")),
+                           "qte": 1, "prix": mt, "taux": 13})
+    if not lignes:
+        return jsonify({"ok": False, "message": "La commande n'a pas d'article"}), 400
+    import secrets as _s
+    with _fac._db() as c:
+        code = _s.token_urlsafe(9).replace("-", "x").replace("_", "y")
+        cur = c.execute(
+            "INSERT INTO fac_documents (code, type, entite, statut, date, echeance, objet, client, telephone, email, ile,"
+            " saisie, notes, a_livrer, livraison_id, cree_le, cree_par, maj_le) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (code, "devis", entite, "brouillon", _fac._aujourdhui(),
+             (_fac._tahiti() + timedelta(days=30)).strftime("%Y-%m-%d"),
+             "Commande %s" % (l["ref"] or "#%d" % lid), l["client"] or "", l["telephone"] or "",
+             l["email"] or "", l["ile"] or "", "ttc",
+             "Fait depuis la Livraison numérique — commande %s" % (l["ref"] or ""), 1, lid,
+             _maintenant(), _qui(), _maintenant()))
+        did = cur.lastrowid
+        _fac._enregistrer_lignes(c, did, lignes)
+        _fac._maj_totaux(c, did)
+        _fac._journal(c, did, "📄 Devis fait depuis la commande %s (Livraison numérique)" % (l["ref"] or ""))
+    with _db() as c:
+        c.execute("UPDATE livraisons SET devis_id=? WHERE id=?", (did, lid))
+        sans_prix = sum(1 for x in lignes if not x["prix"])
+        _journal(c, lid, "📄 Devis préparé dans MANA DEVIS (brouillon)%s"
+                 % ((" — %d ligne(s) sans prix à compléter" % sans_prix) if sans_prix else ""), "devis")
+    return jsonify({"ok": True, "devis_id": did, "url": "/facturation?doc=%d" % did})
+
+
 @bp.route("/livraison/api/reglages", methods=["POST"])
 @_equipe_requise
 def api_reglages():
@@ -639,6 +823,8 @@ def api_import():
             (code, ref, client, (str(d.get("telephone") or "")).strip()[:30],
              (str(d.get("email") or "")).strip()[:120], (str(d.get("ile") or "")).strip()[:60],
              " · ".join(notes)[:600], "boutique", "recue", now, "cheztukea.app", now))
+        c.execute("UPDATE livraisons SET paiement=?, montant=? WHERE id=?",
+                  ("acompte" if reste > 0 else "payee", int(d.get("total") or 0), cur.lastrowid))
         lid = cur.lastrowid
         for i, (q, n) in enumerate(arts):
             c.execute("INSERT INTO livraison_articles (livraison_id, ordre, qte, designation) VALUES (?,?,?,?)",
