@@ -340,14 +340,17 @@ function blocPaiement(c) {
       <a class="gros" style="display:block;text-align:center;text-decoration:none;margin-top:8px;background:var(--lagon-f)" href="${esc(lien)}" target="_blank" rel="noopener">Ouvrir dans MANA DEVIS</a>`;
   } else {
     dv = `<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700;color:var(--lagon)">📄 Convertir en devis (MANA DEVIS)</summary>
-      <div style="margin-top:8px;font-size:13px;color:var(--muted)">Les articles et leurs prix partent dans un devis brouillon. Ajoute les frais d'envoi :</div>
+      ${c.paye_carte
+        ? `<div style="margin-top:8px;font-size:13px;padding:8px 10px;border-radius:10px;background:#E8F5EE;color:#14532D">💳 <b>Payée par carte</b> : les articles sont déjà réglés. Le devis ne contiendra <b>QUE les frais</b> d'envoi cochés ci-dessous.</div>`
+        : `<div style="margin-top:8px;font-size:13px;padding:8px 10px;border-radius:10px;background:#FFF4E0;color:#7C4A03">💵 <b>${esc(c.mode_paiement_lib || 'Non payée')}</b> : le devis contiendra <b>TOUT</b> — les articles avec leurs prix + les frais d'envoi cochés ci-dessous.</div>`}
       <div class="frais"><input type="checkbox" id="fx-livraison"><label for="fx-livraison">🛵 Livraison</label><input type="number" min="0" inputmode="numeric" id="fm-livraison" placeholder="F"></div>
       <div class="frais"><input type="checkbox" id="fx-port"><label for="fx-port">🚢 Frais portuaires</label><input type="number" min="0" inputmode="numeric" id="fm-port" placeholder="F"></div>
       <div class="frais"><input type="checkbox" id="fx-aerien"><label for="fx-aerien">✈️ Frais aériens</label><input type="number" min="0" inputmode="numeric" id="fm-aerien" placeholder="F"></div>
       <label class="ch" style="margin-top:6px">Au nom de<select class="ent" id="fx-ent"><option value="2K">2KEA &amp; Associé</option><option value="TI">EI TUKEA IMPORT</option></select></label>
       <button class="gros" id="bdevis" style="margin-top:10px">📄 Convertir en devis</button></details>`;
   }
-  return `<section class="bloc paybloc ${esc(p)}"><h3>💰 Paiement <span class="pay p-${esc(p)}">${esc(c.paiement_lib)}</span></h3>${tot}${boutons}${dv}</section>`;
+  const mp = c.mode_paiement_lib ? `<div style="font-size:13px;color:var(--muted)">Mode de paiement : <b>${esc(c.mode_paiement_lib)}</b></div>` : '';
+  return `<section class="bloc paybloc ${esc(p)}"><h3>💰 Paiement <span class="pay p-${esc(p)}">${esc(c.paiement_lib)}</span></h3>${mp}${tot}${boutons}${dv}</section>`;
 }
 async function payer(etatP) {
   try { const d = await api('/livraison/api/commandes/' + etat.ouverte.id + '/paiement', {method:'POST', body: JSON.stringify({etat: etatP})}); garder(d.commande); toast(d.commande.paiement_lib, etatP === 'payee' ? 'vert' : ''); }
