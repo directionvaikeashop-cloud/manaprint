@@ -707,6 +707,109 @@ def brancher_mana_devis(fac):
 
 # 16/12 : commande.py branche ici les prix du catalogue (fonction membre → {désignation : prix})
 PRIX_CATALOGUE = None
+_APP = {"app": None}
+
+
+def rattrapage_prix(forcer=False):
+    """🔄 16/12 (Maeva) : les commandes express / téléphone reçues AVANT l'affichage des prix
+    prennent les prix du catalogue, et leurs devis à 0 F sont refaits avec le TOTAL
+    (articles + mêmes frais d'envoi). Une seule fois (sauf si l'équipe le relance)."""
+    if not PRIX_CATALOGUE:
+        return {"ok": False, "message": "catalogue pas encore branché"}
+    with _db() as c:
+        if not forcer:
+            cur = c.execute("INSERT OR IGNORE INTO livraison_reglages (cle, valeur) VALUES ('rattrapage_prix_1612', 'en cours')")
+            if not cur.rowcount:
+                return {"ok": True, "deja": True}
+    try:
+        tarifs = {True: PRIX_CATALOGUE(True) or {}, False: PRIX_CATALOGUE(False) or {}}
+    except Exception as e:
+        tarifs = {True: {}, False: {}}
+        print("[LIVRAISON] rattrapage prix :", repr(e))
+    if not tarifs[False] and not tarifs[True]:
+        with _db() as c:
+            c.execute("DELETE FROM livraison_reglages WHERE cle='rattrapage_prix_1612'")
+        return {"ok": False, "message": "catalogue injoignable, on réessaiera"}
+    res = {"commandes": 0, "articles": 0, "devis_refaits": []}
+    with _db() as c:
+        cmds = c.execute("SELECT id, ref, notes, devis_id FROM livraisons WHERE origine IN ('en_ligne','telephone')").fetchall()
+        for l in cmds:
+            membre = "⭐ membre" in (l["notes"] or "").lower()
+            arts = c.execute("SELECT id, qte, designation, prix FROM livraison_articles WHERE livraison_id=?",
+                             (l["id"],)).fetchall()
+            n = 0
+            for a in arts:
+                if a["prix"]:
+                    continue
+                pu = int(tarifs[membre].get(re.sub(r"\s+", " ", a["designation"] or "").strip()) or 0)
+                if pu:
+                    c.execute("UPDATE livraison_articles SET prix=? WHERE id=?", (pu, a["id"]))
+                    n += 1
+            if n:
+                tot = c.execute("SELECT COALESCE(SUM(prix * CAST(qte AS INTEGER)),0) FROM livraison_articles "
+                                "WHERE livraison_id=? AND COALESCE(etat,'')<>'non'", (l["id"],)).fetchone()[0]
+                c.execute("UPDATE livraisons SET montant=? WHERE id=?", (int(tot or 0), l["id"]))
+                c.execute("INSERT INTO livraison_journal (livraison_id, le, qui, quoi, type) VALUES (?,?,?,?,?)",
+                          (l["id"], _maintenant(), "MANAPRINT", "💰 Prix du catalogue ajoutés sur %d article(s)" % n, "info"))
+                res["commandes"] += 1
+                res["articles"] += n
+    # devis à 0 F (articles sans prix) encore modifiables → refaits avec le total
+    app = _APP["app"]
+    if app is not None:
+        with _db() as c:
+            a_refaire = []
+            for l in c.execute("SELECT id, ref, devis_id FROM livraisons WHERE origine IN ('en_ligne','telephone') "
+                               "AND devis_id IS NOT NULL").fetchall():
+                try:
+                    dv = c.execute("SELECT statut, lie_id FROM fac_documents WHERE id=?", (l["devis_id"],)).fetchone()
+                    zero = c.execute("SELECT COUNT(*) FROM fac_lignes WHERE document_id=? AND taux=1 AND COALESCE(prix,0)=0",
+                                     (l["devis_id"],)).fetchone()[0]
+                except sqlite3.Error:
+                    continue
+                if dv and zero and not dv["lie_id"] and dv["statut"] in ("brouillon", "envoye", "accepte"):
+                    a_refaire.append((l["id"], l["ref"]))
+        for lid, ref in a_refaire:
+            try:
+                with app.test_request_context("/livraison/api/commandes/%d/devis" % lid, method="POST",
+                                              json={"refaire": True}):
+                    session["livraison_equipe"] = True
+                    session["livraison_prenom"] = "MANAPRINT"
+                    r = api_devis(lid)
+                    rep = r[0] if isinstance(r, tuple) else r
+                    if (rep.get_json() or {}).get("ok"):
+                        res["devis_refaits"].append(ref)
+            except Exception as e:
+                print("[LIVRAISON] rattrapage devis %s :" % ref, repr(e))
+    with _db() as c:
+        c.execute("INSERT OR REPLACE INTO livraison_reglages (cle, valeur) VALUES ('rattrapage_prix_1612', ?)",
+                  (json.dumps(res, ensure_ascii=False),))
+    print("[LIVRAISON] rattrapage prix :", res)
+    res["ok"] = True
+    return res
+
+
+@bp.record_once
+def _au_demarrage(state):
+    _APP["app"] = state.app
+    import threading
+    import time as _t
+
+    def tache():
+        for _ in range(10):                      # le catalogue de cheztukea.app peut mettre un moment
+            _t.sleep(45)
+            try:
+                if rattrapage_prix().get("ok"):
+                    return
+            except Exception as e:
+                print("[LIVRAISON] rattrapage prix :", repr(e))
+    if not os.environ.get("MANAPRINT_SANS_RATTRAPAGE"):
+        threading.Thread(target=tache, daemon=True).start()
+
+
+@bp.route("/livraison/api/rattrapage-prix", methods=["POST"])
+@_equipe_requise
+def api_rattrapage_prix():
+    return jsonify(rattrapage_prix(forcer=True))
 
 FRAIS_DEVIS = (("livraison", "Livraison"), ("port", "Frais portuaires (fret maritime)"),
                ("aerien", "Frais aériens (fret avion)"))
