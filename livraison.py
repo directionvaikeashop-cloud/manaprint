@@ -90,7 +90,8 @@ def init_tables():
         if "email" not in _cols:
             c.execute("ALTER TABLE livraisons ADD COLUMN email TEXT")
         # 💰 16/12 (Maeva) : payée / à régler, et le devis MANA DEVIS fait depuis la commande
-        for _col, _def in (("paiement", "TEXT DEFAULT ''"), ("devis_id", "INTEGER"), ("montant", "INTEGER DEFAULT 0")):
+        for _col, _def in (("paiement", "TEXT DEFAULT ''"), ("devis_id", "INTEGER"), ("montant", "INTEGER DEFAULT 0"),
+                           ("mode_paiement", "TEXT DEFAULT ''")):
             if _col not in _cols:
                 c.execute("ALTER TABLE livraisons ADD COLUMN %s %s" % (_col, _def))
         c.execute("""CREATE TABLE IF NOT EXISTS livraison_articles (
@@ -280,6 +281,29 @@ def _etat_paiement(d):
     return "a_regler"                          # commande express, téléphone, saisie à la main
 
 
+MODE_PAIEMENT_LIB = {"carte": "💳 Carte", "especes": "💵 Espèces", "virement": "🏦 Virement"}
+
+
+def _mode_paiement(d):
+    """16/12 (Maeva) : COMMENT le client paie. Seule la CARTE (payée en ligne sur cheztukea.app)
+    règle les articles d'avance ; la Commande express se paie en ESPÈCES → pas payée tant que
+    l'équipe ne l'a pas encaissée."""
+    m = (d.get("mode_paiement") or "").strip()
+    if m in MODE_PAIEMENT_LIB:
+        return m
+    notes = (d.get("notes") or "").lower()
+    o = (d.get("origine") or "").strip()
+    if o == "boutique":
+        if "carte" in notes:
+            return "carte"
+        if "virement" in notes:
+            return "virement"
+        return "especes"
+    if o in ("en_ligne", "telephone"):
+        return "especes"
+    return ""
+
+
 def _suivi_devis(c, d):
     """Le devis MANA DEVIS fait depuis cette commande, et sa facture. Une facture PAYÉE marque
     la commande payée toute seule."""
@@ -328,6 +352,9 @@ def _dossier(c, lid, pour_client=False, hote=None):
     d["devis"] = _suivi_devis(c, d)
     d["paiement_etat"] = _etat_paiement(d)
     d["paiement_lib"] = PAIEMENT_LIB[d["paiement_etat"]]
+    d["mode_paiement"] = _mode_paiement(d)
+    d["mode_paiement_lib"] = MODE_PAIEMENT_LIB.get(d["mode_paiement"], "")
+    d["paye_carte"] = d["mode_paiement"] == "carte"
     d["total_estime"] = sum(int(a.get("prix") or 0) * _qte_num(a.get("qte")) for a in d["articles"])
     _hote = hote or (request.host if request else "") or "manaprint.app"
     _sch = "http" if _hote.startswith(("localhost", "127.")) else "https"
@@ -424,6 +451,8 @@ def api_commandes():
             d["devis"] = _suivi_devis(c, d)
             d["paiement_etat"] = _etat_paiement(d)
             d["paiement_lib"] = PAIEMENT_LIB[d["paiement_etat"]]
+            d["mode_paiement"] = _mode_paiement(d)
+            d["mode_paiement_lib"] = MODE_PAIEMENT_LIB.get(d["mode_paiement"], "")
             out.append(d)
         eq = _reglage(c, "tel_equipe")
     return jsonify({"ok": True, "commandes": out, "tel_equipe": eq, "prenom": _qui()})
@@ -702,8 +731,12 @@ def api_devis(lid):
                             "url": "/facturation?doc=%d" % l["devis_id"]})
         arts = c.execute("SELECT qte, designation, prix FROM livraison_articles WHERE livraison_id=? "
                          "AND COALESCE(etat,'')<>'non' ORDER BY ordre, id", (lid,)).fetchall()
-    lignes = [{"designation": a["designation"], "qte": _qte_num(a["qte"]) or 1, "prix": int(a["prix"] or 0), "taux": 1}
-              for a in arts]
+    # 16/12 (Maeva) : payée par CARTE → les articles sont déjà réglés, le devis ne porte QUE les frais
+    #                 (coursier, bateau, avion). Espèces / Commande express → le devis porte TOUT.
+    carte = _mode_paiement(dict(l)) == "carte"
+    lignes = [] if carte else [
+        {"designation": a["designation"], "qte": _qte_num(a["qte"]) or 1, "prix": int(a["prix"] or 0), "taux": 1}
+        for a in arts]
     for cle, lib in FRAIS_DEVIS:
         x = d.get(cle) or {}
         if x.get("oui"):
@@ -714,7 +747,8 @@ def api_devis(lid):
             lignes.append({"designation": (lib + ((" — " + str(x.get("detail")).strip()[:80]) if x.get("detail") else "")),
                            "qte": 1, "prix": mt, "taux": 13})
     if not lignes:
-        return jsonify({"ok": False, "message": "La commande n'a pas d'article"}), 400
+        return jsonify({"ok": False, "message": ("Payée par carte : cochez au moins un frais (livraison, bateau ou avion)"
+                                                 if carte else "La commande n'a pas d'article")}), 400
     import secrets as _s
     with _fac._db() as c:
         code = _s.token_urlsafe(9).replace("-", "x").replace("_", "y")
@@ -723,7 +757,8 @@ def api_devis(lid):
             " saisie, notes, a_livrer, livraison_id, cree_le, cree_par, maj_le) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (code, "devis", entite, "brouillon", _fac._aujourdhui(),
              (_fac._tahiti() + timedelta(days=30)).strftime("%Y-%m-%d"),
-             "Commande %s" % (l["ref"] or "#%d" % lid), l["client"] or "", l["telephone"] or "",
+             ("Frais d'envoi — commande %s (articles déjà payés par carte)" if carte else "Commande %s")
+             % (l["ref"] or "#%d" % lid), l["client"] or "", l["telephone"] or "",
              l["email"] or "", l["ile"] or "", "ttc",
              "Fait depuis la Livraison numérique — commande %s" % (l["ref"] or ""), 1, lid,
              _maintenant(), _qui(), _maintenant()))
@@ -823,8 +858,9 @@ def api_import():
             (code, ref, client, (str(d.get("telephone") or "")).strip()[:30],
              (str(d.get("email") or "")).strip()[:120], (str(d.get("ile") or "")).strip()[:60],
              " · ".join(notes)[:600], "boutique", "recue", now, "cheztukea.app", now))
-        c.execute("UPDATE livraisons SET paiement=?, montant=? WHERE id=?",
-                  ("acompte" if reste > 0 else "payee", int(d.get("total") or 0), cur.lastrowid))
+        mp = d.get("paiement") if d.get("paiement") in MODE_PAIEMENT_LIB else "carte"
+        c.execute("UPDATE livraisons SET paiement=?, montant=?, mode_paiement=? WHERE id=?",
+                  ("acompte" if reste > 0 else "payee", int(d.get("total") or 0), mp, cur.lastrowid))
         lid = cur.lastrowid
         for i, (q, n) in enumerate(arts):
             c.execute("INSERT INTO livraison_articles (livraison_id, ordre, qte, designation) VALUES (?,?,?,?)",
