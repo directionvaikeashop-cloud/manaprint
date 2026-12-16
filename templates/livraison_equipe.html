@@ -320,6 +320,7 @@ function rendreDetail(celebrer) {
   go('bacpt', () => payer('acompte'));
   go('battente', () => payer('a_regler'));
   go('bdevis', faireDevis);
+  go('brefaire', refaireDevis);
   go('bajt', async () => { const d = await api('/livraison/api/commandes/' + c.id, {method:'PATCH', body: JSON.stringify({ajouter: $('#ajt').value})}); garder(d.commande); });
   const fph = $('#fph', f);
   if (fph) fph.onchange = () => envoyerPhotos(fph.files);
@@ -337,7 +338,9 @@ function blocPaiement(c) {
     const fa = c.devis.facture;
     const lien = '/facturation?doc=' + (fa ? fa.id : c.devis.id);
     dv = `<div style="margin-top:10px;font-size:14px">📄 Devis <b>${esc(c.devis.numero)}</b> · ${esc(STATUT_FAC[c.devis.statut] || c.devis.statut)}${fa ? `<br>🧾 Facture <b>${esc(fa.numero)}</b> · ${esc(STATUT_FAC[fa.statut] || fa.statut)}` : ''}</div>
-      <a class="gros" style="display:block;text-align:center;text-decoration:none;margin-top:8px;background:var(--lagon-f)" href="${esc(lien)}" target="_blank" rel="noopener">Ouvrir dans MANA DEVIS</a>`;
+      <a class="gros" style="display:block;text-align:center;text-decoration:none;margin-top:8px;background:var(--lagon-f)" href="${esc(lien)}" target="_blank" rel="noopener">Ouvrir dans MANA DEVIS</a>
+      ${fa ? '' : `<button class="leger" id="brefaire" style="margin-top:8px;width:100%">🔄 Refaire le devis avec les prix des articles</button>
+      <div style="font-size:12px;color:var(--muted);margin-top:4px">${c.devis.statut === 'brouillon' ? 'Le brouillon est corrigé.' : 'L’ancien devis passe « Refusé » et un nouveau devis est créé avec le TOTAL : articles + mêmes frais d’envoi.'}</div>`}`;
   } else {
     dv = `<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700;color:var(--lagon)">📄 Convertir en devis (MANA DEVIS)</summary>
       ${c.paye_carte
@@ -355,6 +358,14 @@ function blocPaiement(c) {
 async function payer(etatP) {
   try { const d = await api('/livraison/api/commandes/' + etat.ouverte.id + '/paiement', {method:'POST', body: JSON.stringify({etat: etatP})}); garder(d.commande); toast(d.commande.paiement_lib, etatP === 'payee' ? 'vert' : ''); }
   catch(err) { toast(err.message); }
+}
+async function refaireDevis() {
+  try {
+    const d = await api('/livraison/api/commandes/' + etat.ouverte.id + '/devis', {method:'POST', body: JSON.stringify({refaire: true})});
+    toast('🔄 Devis refait avec les prix', 'vert');
+    window.open(d.url, '_blank');
+    ouvrir(etat.ouverte.id);
+  } catch(err) { toast(err.message); }
 }
 async function faireDevis() {
   const lu = k => ({oui: ($('#fx-' + k) || {}).checked || false, montant: ($('#fm-' + k) || {}).value || '0'});
