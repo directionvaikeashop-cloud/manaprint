@@ -94,6 +94,13 @@ def init_tables():
                            ("mode_paiement", "TEXT DEFAULT ''")):
             if _col not in _cols:
                 c.execute("ALTER TABLE livraisons ADD COLUMN %s %s" % (_col, _def))
+        # 16/12 (Maeva) : un « acompte versé » mis automatiquement (pas confirmé par l'équipe)
+        #                 redevient « ⏳ Acompte en attente de versement »
+        try:
+            c.execute("UPDATE livraisons SET paiement='acompte_attente' WHERE paiement='acompte' AND id NOT IN "
+                      "(SELECT livraison_id FROM livraison_journal WHERE type='paiement')")
+        except sqlite3.Error:
+            pass
         c.execute("""CREATE TABLE IF NOT EXISTS livraison_articles (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             livraison_id INTEGER, ordre INTEGER, qte TEXT, designation TEXT,
@@ -264,7 +271,9 @@ def _analyser_articles(texte):
 
 
 # ── 💰 16/12 : PAYÉE ou EN ATTENTE DE PAIEMENT (demande de Maeva) ─────────────
-PAIEMENT_LIB = {"payee": "💳 Payée", "acompte": "💵 Acompte versé", "a_regler": "⏳ En attente de paiement"}
+PAIEMENT_LIB = {"payee": "💳 Payée", "acompte": "💵 Acompte versé", "a_regler": "⏳ En attente de paiement",
+                # 16/12 (Maeva) : un acompte n'est « versé » que quand l'équipe l'a confirmé à la main
+                "acompte_attente": "⏳ Acompte en attente de versement"}
 
 
 def _etat_paiement(d):
@@ -277,7 +286,7 @@ def _etat_paiement(d):
     if o == "facture":
         return "payee"
     if o == "boutique":                         # cheztukea.app : payée en ligne / acompte espèces
-        return "acompte" if "reste" in notes else "payee"
+        return "acompte_attente" if "reste" in notes else "payee"
     return "a_regler"                          # commande express, téléphone, saisie à la main
 
 
@@ -1009,7 +1018,7 @@ def api_import():
              " · ".join(notes)[:600], "boutique", "recue", now, "cheztukea.app", now))
         mp = d.get("paiement") if d.get("paiement") in MODE_PAIEMENT_LIB else "carte"
         c.execute("UPDATE livraisons SET paiement=?, montant=?, mode_paiement=? WHERE id=?",
-                  ("acompte" if reste > 0 else "payee", int(d.get("total") or 0), mp, cur.lastrowid))
+                  ("acompte_attente" if reste > 0 else "payee", int(d.get("total") or 0), mp, cur.lastrowid))
         lid = cur.lastrowid
         for i, (q, n) in enumerate(arts):
             c.execute("INSERT INTO livraison_articles (livraison_id, ordre, qte, designation) VALUES (?,?,?,?)",
