@@ -31,6 +31,13 @@ import livraison as _liv
 
 bp = Blueprint("commande", __name__)
 
+# 🔗 16/12 : MANA DEVIS suit la commande d'origine (devis → facture → payée → commande « 💳 Payée »)
+try:
+    import facturation as _fac_1612
+    _liv.brancher_mana_devis(_fac_1612)
+except Exception as _e_1612:
+    print("[COMMANDE] branchement MANA DEVIS :", repr(_e_1612))
+
 MODES_ENVOI = {
     "retrait": "🏪 Retrait en boutique à Papeete",
     "coursier": "🛵 Coursier du client",
@@ -215,9 +222,10 @@ def api_envoyer():
         lid = cur.lastrowid
         ref = ("TEL-%04d" if equipe else "WEB-%04d") % lid
         c.execute("UPDATE livraisons SET ref=? WHERE id=?", (ref, lid))
-        for i, (q, n, _pu) in enumerate(lignes):
-            c.execute("INSERT INTO livraison_articles (livraison_id, ordre, qte, designation) VALUES (?,?,?,?)",
-                      (lid, i, q, n))
+        for i, (q, n, pu) in enumerate(lignes):
+            c.execute("INSERT INTO livraison_articles (livraison_id, ordre, qte, designation, prix) VALUES (?,?,?,?,?)",
+                      (lid, i, q, n, int(pu or 0)))
+        c.execute("UPDATE livraisons SET paiement='a_regler', montant=? WHERE id=?", (int(total or 0), lid))
         c.execute("INSERT INTO livraison_journal (livraison_id, le, qui, quoi, type) VALUES (?,?,?,?,?)",
                   (lid, now, qui, ("📞 Commande prise au téléphone par %s (%d articles)" % (qui, len(lignes)))
                    if equipe else ("🛒 Commande passée en ligne par le client (%d articles)" % len(lignes)),
