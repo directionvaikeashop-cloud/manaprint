@@ -203,7 +203,7 @@ def api_envoyer():
     notes = ["Envoi : " + MODES_ENVOI[mode]]
     notes.append("⭐ Membre" if d.get("membre") else "Non-membre")
     if total:
-        notes.append("Montant estimé : " + _xpf(total) + " — à régler")
+        notes.append("Montant estimé : " + _xpf(total) + " — à régler en espèces")
     if d.get("adresse"):
         notes.append("Adresse : " + str(d["adresse"]).strip()[:200])
     if d.get("note"):
@@ -225,7 +225,9 @@ def api_envoyer():
         for i, (q, n, pu) in enumerate(lignes):
             c.execute("INSERT INTO livraison_articles (livraison_id, ordre, qte, designation, prix) VALUES (?,?,?,?,?)",
                       (lid, i, q, n, int(pu or 0)))
-        c.execute("UPDATE livraisons SET paiement='a_regler', montant=? WHERE id=?", (int(total or 0), lid))
+        # 💵 Commande express = paiement en ESPÈCES → « En attente de paiement » tant que rien n'est encaissé
+        c.execute("UPDATE livraisons SET paiement='a_regler', montant=?, mode_paiement='especes' WHERE id=?",
+                  (int(total or 0), lid))
         c.execute("INSERT INTO livraison_journal (livraison_id, le, qui, quoi, type) VALUES (?,?,?,?,?)",
                   (lid, now, qui, ("📞 Commande prise au téléphone par %s (%d articles)" % (qui, len(lignes)))
                    if equipe else ("🛒 Commande passée en ligne par le client (%d articles)" % len(lignes)),
