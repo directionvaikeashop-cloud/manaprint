@@ -62,21 +62,50 @@ def _catalogue():
     return _CATALOGUE["data"]
 
 
-def _public(data):
-    """Ne garde que ce que le client doit voir (noms + prix publics)."""
+def _pas_de_rame(nom):
+    """16/12 : un article dont le nom donne déjà un nombre de feuilles (« P6 couleur 100 feuilles »)
+    ou un carton n'est PAS un jeu en rame : on ne propose jamais « rame de 500 feuilles » dessus."""
+    n = nom.lower()
+    return bool(re.search(r"\d+\s*(feuilles?\b|f\.)", n)) or n.startswith("carton")
+
+
+def _public(data, equipe=False):
+    """Ne garde que ce que le client doit voir (noms + prix publics).
+    16/12 : les articles « 🧾 caisse seulement » de cheztukea.app ne sont plus proposés au client."""
     out = []
     for p in (data or {}).get("produits") or []:
         nom = str(p.get("nom") or "").strip()
         if not nom:
             continue
+        if p.get("caisse_seul") and not equipe:
+            continue
         if p.get("article"):
             out.append({"nom": nom, "article": True, "prix": p.get("prix") or 0,
                         "options": [str(o) for o in (p.get("options") or [])][:12]})
         else:
+            rame = not _pas_de_rame(nom)
             out.append({"nom": nom, "article": False,
-                        "m25": p.get("m25") or 0, "m500": p.get("m500") or 0,
-                        "nm25": p.get("nm25") or 0, "nm500": p.get("nm500") or 0})
+                        "m25": p.get("m25") or 0, "m500": (p.get("m500") or 0) if rame else 0,
+                        "nm25": p.get("nm25") or 0, "nm500": (p.get("nm500") or 0) if rame else 0})
+            if not (out[-1]["m25"] or out[-1]["nm25"] or out[-1]["m500"] or out[-1]["nm500"]):
+                out.pop()
     return out
+
+
+def _tarifs(equipe, membre):
+    """{désignation exacte de la page : prix unitaire} — recalculé ici, jamais celui envoyé par la page."""
+    t = {}
+    for p in _public(_catalogue(), equipe):
+        if p["article"]:
+            for o in (p["options"] or [""]):
+                t[p["nom"] + (" — " + o if o else "")] = p["prix"] or 0
+        else:
+            p25, p500 = (p["m25"], p["m500"]) if membre else (p["nm25"], p["nm500"])
+            if p25:
+                t[p["nom"] + " — paquet de 25 feuilles"] = p25
+            if p500:
+                t[p["nom"] + " — rame de 500 feuilles"] = p500
+    return t
 
 
 def _xpf(n):
@@ -101,7 +130,8 @@ def api_catalogue():
     data = _catalogue()
     if not data:
         return jsonify({"ok": False, "message": "Catalogue momentanément indisponible — appelez le 89 22 23 05"}), 502
-    r = jsonify({"ok": True, "produits": _public(data), "modes": [[k, v] for k, v in MODES_ENVOI.items()]})
+    r = jsonify({"ok": True, "produits": _public(data, bool(session.get("livraison_equipe"))),
+                 "modes": [[k, v] for k, v in MODES_ENVOI.items()]})
     r.headers["Cache-Control"] = "no-store"
     return r
 
@@ -135,6 +165,8 @@ def api_envoyer():
         return jsonify({"ok": False, "message": "Le numéro de téléphone est obligatoire"}), 400
     lignes = []
     total = 0
+    tarifs = _tarifs(equipe, bool(d.get("membre")))
+    refuses = []
     for a in (d.get("articles") or [])[:120]:
         try:
             q = max(1, min(999, int(a.get("qte") or 1)))
@@ -143,12 +175,21 @@ def api_envoyer():
         nom = re.sub(r"\s+", " ", str(a.get("designation") or "")).strip()[:160]
         if not nom:
             continue
-        try:
-            pu = max(0, int(a.get("prix") or 0))
-        except Exception:
-            pu = 0
+        if tarifs and nom not in tarifs:
+            refuses.append(nom)          # plus au catalogue (ou « caisse seulement » / pas en rame)
+            continue
+        if tarifs:
+            pu = int(tarifs[nom] or 0)   # 16/12 : le prix vient du catalogue, pas de la page
+        else:
+            try:
+                pu = max(0, int(a.get("prix") or 0))
+            except Exception:
+                pu = 0
         total += q * pu
-        lignes.append((str(q), nom))
+        lignes.append((str(q), nom, pu))
+    if refuses and not lignes:
+        return jsonify({"ok": False, "message": "Ces articles ne se commandent plus en ligne : %s. "
+                        "Rechargez la page ou appelez le 89 22 23 05." % ", ".join(refuses[:5])}), 400
     if not lignes:
         return jsonify({"ok": False, "message": "Choisissez au moins un article"}), 400
     mode = d.get("mode") if d.get("mode") in MODES_ENVOI else "retrait"
@@ -174,7 +215,7 @@ def api_envoyer():
         lid = cur.lastrowid
         ref = ("TEL-%04d" if equipe else "WEB-%04d") % lid
         c.execute("UPDATE livraisons SET ref=? WHERE id=?", (ref, lid))
-        for i, (q, n) in enumerate(lignes):
+        for i, (q, n, _pu) in enumerate(lignes):
             c.execute("INSERT INTO livraison_articles (livraison_id, ordre, qte, designation) VALUES (?,?,?,?)",
                       (lid, i, q, n))
         c.execute("INSERT INTO livraison_journal (livraison_id, le, qui, quoi, type) VALUES (?,?,?,?,?)",
@@ -184,7 +225,8 @@ def api_envoyer():
         dos = _liv._dossier(c, lid, hote="manaprint.app")
     lien = dos.get("lien") or ""
     if not equipe:
-        _alerter_equipe(ref, client, tel, MODES_ENVOI[mode], lignes, total, lien)
+        _alerter_equipe(ref, client, tel, MODES_ENVOI[mode], lignes, total, lien,
+                        "⭐ Membre" if d.get("membre") else "Non-membre", refuses)
     wa = _liv._numero_whatsapp(tel)
     msg = ("Ia ora na %s 🌺 Votre commande %s chez 2KEA & Associé · Chez TUKEA est bien notée"
            "%s. Suivez-la ici : %s — Mauruuru !") % (
@@ -208,7 +250,14 @@ def _destinataires():
         return [a.strip() for a in brut.split(",") if _liv._email_valide(a.strip())]
 
 
-def _alerter_equipe(ref, client, tel, envoi, lignes, total, lien):
+def _ligne_prix(q, n, pu):
+    """« · 4 × AUSTRALES — paquet de 25 feuilles · 150 F l'unité = 600 F » (16/12 : prix à chaque ligne)."""
+    if not pu:
+        return "· %s × %s · prix à confirmer" % (q, n)
+    return "· %s × %s · %s l'unité = %s" % (q, n, _xpf(pu), _xpf(int(q) * pu))
+
+
+def _alerter_equipe(ref, client, tel, envoi, lignes, total, lien, tarif="", refuses=()):
     """🔔 Email à l'équipe. Ne bloque jamais la commande du client."""
     def tache():
         try:
@@ -223,11 +272,13 @@ def _alerter_equipe(ref, client, tel, envoi, lignes, total, lien):
             m["To"] = ", ".join(dest)
             m.set_content(
                 "Ia ora na l'équipe 🌺\n\nNouvelle commande passée en ligne :\n\n"
-                "Client : %s\nTéléphone : %s\nEnvoi : %s\n\n%s\n\nMontant estimé : %s\n\n"
+                "Client : %s\nTéléphone : %s\nEnvoi : %s\nTarif : %s\n\n%s\n\nTOTAL : %s%s\n\n"
                 "À préparer dans la Livraison numérique : https://manaprint.app/livraison\n"
                 "Suivi client : %s\n\n— Commande express" % (
-                    client, tel, envoi, "\n".join("· %s × %s" % (q, n) for q, n in lignes),
-                    _xpf(total) if total else "—", lien))
+                    client, tel, envoi, tarif or "—", "\n".join(_ligne_prix(q, n, pu) for q, n, pu in lignes),
+                    _xpf(total) if total else "—",
+                    ("\n\n⚠️ Retiré(s) de la commande (plus proposé(s) en ligne) : " + ", ".join(refuses))
+                    if refuses else "", lien))
             with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=30) as s_:
                 s_.login(_liv.SMTP_USER, _liv.SMTP_PASS)
                 s_.send_message(m)
