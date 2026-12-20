@@ -85,6 +85,29 @@
     </p>
   </div>
 
+  <!-- 📋 20/12 (Maeva) : PROGRAMME DE LA SOIRÉE — facultatif, au choix de l'organisateur -->
+  <div class="card" id="carte-programme">
+    <label>📋 Programme de la soirée <span style="font-weight:400;color:var(--muted)">(facultatif)</span></label>
+    <div id="prog-actuel" style="display:none;margin:4px 0 10px;padding:10px;border-radius:10px;background:#1e293b;color:#f1f5f9;font-weight:800;text-align:center"></div>
+    <div style="display:flex;gap:6px">
+      <select id="prog-choix" style="flex:1;min-width:0"></select>
+      <button type="button" class="btn-sec" onclick="progAjouter()" style="width:auto;padding:0 14px">＋ Ajouter</button>
+    </div>
+    <ol id="prog-liste" style="margin:10px 0 0;padding-left:22px;line-height:1.9"></ol>
+    <div id="prog-actions" style="display:none;margin-top:8px">
+      <div style="display:flex;gap:6px">
+        <button type="button" class="btn-sec" onclick="progAller(PROG.idx - 1)">◀ Partie précédente</button>
+        <button type="button" class="btn-sec" onclick="progAller(PROG.idx + 1)">Partie suivante ▶</button>
+      </div>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-weight:400;font-size:.88rem">
+        <input type="checkbox" id="prog-auto" onchange="progAuto(this.checked)" style="width:auto">
+        Passer tout seul à la partie suivante après un gagnant validé
+      </label>
+      <button type="button" class="btn-sec" onclick="progVider()" style="margin-top:8px;font-size:.8rem">🗑 Effacer le programme</button>
+    </div>
+    <div class="mini" id="prog-aide">Sans programme, le CALLER marche comme d'habitude : tu choisis le jeu au-dessus.</div>
+  </div>
+
   <!-- Tirage -->
   <div class="card">
     <div class="boule-actuelle">
@@ -1419,6 +1442,7 @@ function afficherResultat(res) {
   if (res.statut === "VALIDE" && dernierCarton) tit = "CARTON N\u00b0 " + dernierCarton + " GAGNANT";
   montrerVerdict(cls, emo, tit, detail);
   annoncerGain(res);
+  if (res.statut === "VALIDE") progApresGain();
   // 🎨 pastille de la couleur officielle du carton
   if (res.couleur_nom && res.couleur_hex) {
     const pc = document.getElementById("v-couleur");
@@ -1475,6 +1499,91 @@ function annoncerGain(res) {
   parlerAvecAppareil(t);
 }
 
+// 📋 PROGRAMME DE LA SOIRÉE (20/12) — gardé sur le téléphone de l'organisateur
+var PROG = { liste: [], idx: 0, auto: false };
+try { PROG = Object.assign(PROG, JSON.parse(localStorage.getItem("mp_programme") || "{}")); } catch (e) {}
+PROG.liste = (PROG.liste || []).filter(function (k) { return JEUX[k]; });
+function progSauver() { try { localStorage.setItem("mp_programme", JSON.stringify(PROG)); } catch (e) {} }
+function progInit() {
+  var sel = document.getElementById("prog-choix");
+  if (!sel) return;
+  for (var k in JEUX) {
+    var o = document.createElement("option"); o.value = k; o.textContent = JEUX[k].nom; sel.appendChild(o);
+  }
+  document.getElementById("prog-auto").checked = !!PROG.auto;
+  progAfficher();
+  if (PROG.liste.length) progAller(Math.min(PROG.idx || 0, PROG.liste.length - 1), true);
+}
+function progAfficher() {
+  var ol = document.getElementById("prog-liste"); ol.innerHTML = "";
+  PROG.liste.forEach(function (k, i) {
+    var li = document.createElement("li");
+    li.style.fontWeight = (i === PROG.idx) ? "800" : "400";
+    li.style.color = (i < PROG.idx) ? "var(--muted)" : "";
+    li.textContent = (i === PROG.idx ? "▶ " : (i < PROG.idx ? "✔ " : "")) + JEUX[k].nom + " ";
+    var x = document.createElement("a"); x.href = "#"; x.textContent = "✖"; x.style.textDecoration = "none";
+    x.onclick = function (e) { e.preventDefault(); progRetirer(i); };
+    li.appendChild(x); ol.appendChild(li);
+  });
+  var on = PROG.liste.length > 0;
+  document.getElementById("prog-actions").style.display = on ? "block" : "none";
+  document.getElementById("prog-aide").style.display = on ? "none" : "block";
+  var a = document.getElementById("prog-actuel");
+  a.style.display = on ? "block" : "none";
+  if (on) a.textContent = "Partie " + (PROG.idx + 1) + " / " + PROG.liste.length + " : " + JEUX[PROG.liste[PROG.idx]].nom;
+}
+function progAjouter() {
+  var k = document.getElementById("prog-choix").value;
+  if (!JEUX[k]) return;
+  PROG.liste.push(k);
+  if (PROG.liste.length === 1) { PROG.idx = 0; progSauver(); progAller(0, true); return; }
+  progSauver(); progAfficher();
+}
+function progRetirer(i) {
+  PROG.liste.splice(i, 1);
+  if (PROG.idx >= PROG.liste.length) PROG.idx = Math.max(0, PROG.liste.length - 1);
+  progSauver(); progAfficher();
+}
+function progVider() {
+  if (!confirm("Effacer tout le programme de la soirée ?")) return;
+  PROG.liste = []; PROG.idx = 0; progSauver(); progAfficher();
+}
+function progAuto(v) { PROG.auto = !!v; progSauver(); }
+function progAller(i, silencieux) {
+  if (!PROG.liste.length || i < 0 || i >= PROG.liste.length) return;
+  PROG.idx = i; progSauver();
+  var k = PROG.liste[i], sel = document.getElementById("jeu");
+  if (sel.value !== k) { sel.value = k; changerJeu(); }
+  progAfficher();
+  if (!silencieux && ANNONCE_GAIN === "voix") parlerAvecAppareil("Partie " + (i + 1) + " : " + JEUX[k].nom.split("·")[0]);
+}
+var progMinuteur = null, progGagnes = {};
+function progAnnulerSuite() {
+  if (progMinuteur) { clearInterval(progMinuteur); progMinuteur = null; }
+  progAfficher();
+}
+function progApresGain() {
+  if (!PROG.auto || !PROG.liste.length || progMinuteur) return;
+  var cle = PROG.idx + ":" + dernierCarton;            // même carton rescanné : on ne saute pas 2 parties
+  if (progGagnes[cle]) return;
+  progGagnes[cle] = 1;
+  if (PROG.idx + 1 >= PROG.liste.length) {
+    setTimeout(function () { if (ANNONCE_GAIN === "voix") parlerAvecAppareil("C'était la dernière partie de la soirée. Merci à tous !"); }, 4000);
+    return;
+  }
+  var reste = 10, a = document.getElementById("prog-actuel");
+  var montrer = function () {
+    a.innerHTML = "Partie suivante dans " + reste + " s : " + JEUX[PROG.liste[PROG.idx + 1]].nom +
+      ' <button type="button" onclick="progAnnulerSuite()" style="margin-left:8px;padding:4px 10px;border-radius:8px;border:0;font-weight:800">Attendre</button>';
+  };
+  montrer();
+  progMinuteur = setInterval(function () {
+    reste--;
+    if (reste <= 0) { clearInterval(progMinuteur); progMinuteur = null; progAller(PROG.idx + 1); }
+    else montrer();
+  }, 1000);
+}
+
 function montrerVerdict(cls, emoji, titre, detail) {
   const v = document.getElementById("verdict");
   v.className = "verdict " + cls; v.style.display = "block";
@@ -1487,10 +1596,12 @@ function montrerVerdict(cls, emoji, titre, detail) {
 
 initJeux();
 majChoixAnnonce();
+progInit();
 // 🎱 20/12 (Maeva) : ouvert depuis le QR d'un carton (/caller/<soirée>) ->
 // le CALLER se règle tout seul sur le jeu de la soirée.
 (function () {
   // soit l'adresse /caller/<soirée>, soit on arrive de la page du QR (/v/<soirée>/…)
+  if (PROG.liste.length) return;   // un programme de soirée est en cours : il décide du jeu
   var m = location.pathname.match(/^\/caller\/([A-Za-z0-9_-]+)/) ||
           (document.referrer || "").match(/\/v\/([A-Za-z0-9_-]+)\/\d+\//i);
   if (!m) return;
