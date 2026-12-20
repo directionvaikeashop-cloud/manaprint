@@ -287,6 +287,16 @@ def _dessiner_carte(c, x0, y0, cols_nums, couleur_hex, serie, titre_jeu="", tele
             c.setFont(_POLICE_NUM, _t_num)
             c.drawCentredString(_nx, _ny, str(_n))
 
+    # 🔳 20/12 : le QR MANAPRINT sur le talon « VOTRE JEU » (les 8 perles restent)
+    if _sec is not None and not _sec.sans_qr_actif() and not _sec.signature_active():
+        _q = min(0.116 * _pw, 0.5 * _ph, 20 * mm)
+        _qx = _px + 0.087 * _pw - _q / 2
+        _qy = _py + 0.45 * _ph - _q / 2
+        c.saveState(); c.setFillColor(colors.white)
+        c.rect(_px + 0.040 * _pw, _py + 0.10 * _ph, 0.104 * _pw, 0.70 * _ph, stroke=0, fill=1)
+        c.restoreState()
+        _sec.carton_qr_compact(c, _qx, _qy, _q, evenement_id, serie)
+
     # ═══ LE BANDEAU, ecrit dans sa pastille (deja creuse au dessin) ═══
     c.setFillColor(gris_ch)
     _bl = "N\u00b0 %05d" % serie
