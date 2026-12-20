@@ -232,8 +232,17 @@ def _dessiner_ticket(c, x0, y0, cases, couleur_hex, serie, style="eco", evenemen
     c.setFillColor(GRIS); c.setFont(POLICE, 4)
     c.drawRightString(x0 + TICKET_W - 0.5 * mm, y0 - 2.1 * mm, "N\u00b0 %06d" % serie)
 
-    # 🚫 PAS DE QR sur ce jeu (décision Maeva 30/07 : le QUINES 90 est le seul
-    # jeu de la maison SANS QR CODE — le microtexte de sécurité reste en poste).
+    # 🔳 20/12 (Maeva) : « dans nos futurs PDF on remet nos QR CODE » — remplace la
+    # décision du 30/07 (QUINES 90 sans QR). Le QR ne touche PAS la grille : il se pose
+    # dans une CASE VIDE (la dernière case vide de la ligne du haut), en QR compact.
+    if _sec and evenement_id and hasattr(_sec, "carton_qr_compact"):
+        vides = [ci for ci in range(9) if cases[0][ci] is None]
+        if vides:
+            ci = vides[-1]
+            q = min(CELL_W, CELL_H) - 3.2
+            qx = x0 + ci * CELL_W + (CELL_W - q) / 2.0
+            qy = y0 + TICKET_H - CELL_H + (CELL_H - q) / 2.0
+            _sec.carton_qr_compact(c, qx, qy, q, evenement_id, serie, marge=1.0)
 
 
 def generer_pdf(nb_cartes=18, serie_start=1, theme="", couleur=True,
