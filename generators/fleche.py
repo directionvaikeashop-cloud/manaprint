@@ -320,6 +320,14 @@ def _dessiner_carte(c, x0, y0, cols_nums, bonus_des, couleur_hex, serie, titre_j
     c.setFont("Helvetica-Bold", _t10)
     c.drawCentredString(_px + _pw * 0.547, _py + _ph * 0.777, "10 BOUTEILLES")
 
+    # 🔳 20/12 : le QR MANAPRINT sur le talon « VOTRE JEU » (les 10 bouteilles gardent leurs numéros)
+    if _sec is not None and not _sec.sans_qr_actif() and not _sec.signature_active():
+        _q = min(0.125 * _pw, 0.5 * _ph, 20 * mm)
+        c.saveState(); c.setFillColor(colors.white)
+        c.rect(_px + 0.035 * _pw, _py + 0.14 * _ph, 0.115 * _pw, 0.62 * _ph, stroke=0, fill=1)
+        c.restoreState()
+        _sec.carton_qr_compact(c, _px + 0.090 * _pw - _q / 2, _py + 0.45 * _ph - _q / 2, _q, evenement_id, serie)
+
     # le numéro de série, discret au pied du bac
     _bl = "N\u00b0 %05d" % serie
     if telephone:
