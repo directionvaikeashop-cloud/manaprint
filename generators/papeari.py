@@ -228,6 +228,16 @@ def _dessiner_carte(c, x0, y0, nums, couleur_hex, serie, titre_jeu="", telephone
             c.setFont(police_ch, _t_num)
             c.drawCentredString(_nx, _ny, str(_val))
 
+    # 🔳 20/12 : le QR MANAPRINT sur le talon « VOTRE JEU » (les 6 numéros restent)
+    if _sec is not None and not _sec.sans_qr_actif() and not _sec.signature_active():
+        _q = min(0.105 * _pw, 0.62 * _ph, 20 * mm)
+        _qx = _px + 0.074 * _pw - _q / 2
+        _qy = _py + 0.50 * _ph - _q / 2
+        c.saveState(); c.setFillColor(colors.white)
+        c.rect(_px + 0.026 * _pw, _py + 0.21 * _ph, 0.124 * _pw, 0.58 * _ph, stroke=0, fill=1)   # le talon, entre les deux étoiles
+        c.restoreState()
+        _sec.carton_qr_compact(c, _qx, _qy, _q, evenement_id, serie)
+
     # ═══ 🎫 LE BANDEAU AUX BOUTS RONDS, en pied ═══
     _ligne = "N\u00b0 %05d" % serie
     if telephone:
