@@ -21,8 +21,8 @@ MM = 72 / 25.4
 QR_MIN = 6.0 * MM          # en dessous, un téléphone ne lit plus de façon sûre
 QR_MAX = 20.0 * MM         # 2 cm × 2 cm (demande Maeva)
 MARGE = 1.2                # blanc autour du QR (zone de silence), en points
-_RX_SERIE = re.compile(r"N\s*[°ºo]\s*\.?\s*(\d{3,7})")
-_RX_LONG = re.compile(r"(?<!\d)(\d{5,7})(?!\d)")
+_RX_SERIE = re.compile(r"(?:N\s*[°ºo]|S[ÉE]RIE\s*:?)\s*\.?\s*(\d{3,7})", re.I)
+_RX_LONG = re.compile(r"(?<![\d-])(\d{3,7})(?![\d-])")
 _RX_NOMBRE = re.compile(r"(?<!\d)(\d{1,3})(?!\d)")
 
 
@@ -58,10 +58,20 @@ def _textes(page):
             cand = []
             for m in _RX_LONG.finditer(txt):
                 b = _boites(tp, m.start(1), m.end(1) - 1)
-                if b and (b[3] - b[1]) < 9:          # petit texte discret
+                if b and (b[3] - b[1]) < 9:
                     cand.append((int(m.group(1)), (b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0, m.start(1), m.end(1)))
             vals = sorted(set(c[0] for c in cand))
-            if vals and (len(vals) == 1 or vals[-1] - vals[0] < 3 * len(vals)):
+            # le plus grand groupe de N° qui se suivent (on écarte un « 001 » isolé, etc.)
+            groupes, g = [], []
+            for v in vals:
+                if g and v - g[-1] > 3:
+                    groupes.append(g); g = []
+                g.append(v)
+            if g:
+                groupes.append(g)
+            if groupes:
+                garde = set(max(groupes, key=len))
+                cand = [c for c in cand if c[0] in garde]
                 series = [(c[0], c[1], c[2]) for c in cand]
                 pris = [(c[3], c[4]) for c in cand]
         for m in _RX_NOMBRE.finditer(txt):
@@ -87,6 +97,7 @@ class _Page:
         a = np.asarray(bm.to_pil().convert("L"))
         bm.close()
         self.encre = a < 215
+        self.leger = a < 245          # même les dessins gris très clairs
         self.lab, n = ndimage.label(~self.encre)
         self.bord = set(np.unique(np.concatenate([self.lab[0], self.lab[-1], self.lab[:, 0], self.lab[:, -1]])).tolist())
         self.objets = ndimage.find_objects(self.lab)
@@ -167,17 +178,28 @@ class _Page:
             out.append(((x0, y0, x1, y1), not dedans.any(), float(dedans.mean())))
         return out
 
-    def carre_dans(self, L, nb):
+    def dessin_sous(self, r, nb):
+        """True si le carré r (x, y, cote) recouvre un trait de dessin (hors du chiffre retiré)."""
+        X0, Y1 = self.px(r[0], r[1])
+        X1, Y0 = self.px(r[0] + r[2], r[1] + r[2])
+        zone = self.leger[max(0, Y0):Y1, max(0, X0):X1].copy()
+        gx0, gy1 = self.px(nb[0], nb[1])
+        gx1, gy0 = self.px(nb[2], nb[3])
+        zone[max(0, gy0 - Y0 - 2):max(0, gy1 - Y0 + 3), max(0, gx0 - X0 - 2):max(0, gx1 - X0 + 3)] = False
+        return bool(zone.any())
+
+    def carre_dans(self, L, nb, strict=False):
         """Plus grand carré centré sur le chiffre nb, entièrement dans la bulle/case L
         (le chiffre lui-même compte comme de la place, puisqu'on le retire)."""
         np = self.np
         sl = self.objets[L - 1]
         X0, Y1 = self.px(nb[0], nb[1])
         X1, Y0 = self.px(nb[2], nb[3])
-        masque = (self.lab == L)
+        masque = (~self.leger) if strict else (self.lab == L)
         masque[max(0, Y0 - 2):Y1 + 3, max(0, X0 - 2):X1 + 3] = True
         cx, cy = (X0 + X1) // 2, (Y0 + Y1) // 2
         haut = min(sl[0].stop - sl[0].start, sl[1].stop - sl[1].start)
+        haut = min(haut, int((QR_MAX + 2 * MARGE + 4) * self.s))
         h, w = masque.shape
         for cote in range(haut, 4, -1):
             r = cote // 2
@@ -277,20 +299,31 @@ def _plan_page(pg, W, H, retirer_chiffre=True):
             cands = []
             for nb in dans:
                 L = P.label_autour(*nb, pad=3)
-                if not L or L in P.bord or L == fond:
-                    continue           # chiffre posé sur le fond du billet : pas de case à lui
-                r = P.carre_dans(L, nb)
+                if not L:
+                    continue
+                sur_fond = (L in P.bord or L == fond)
+                r = P.carre_dans(L, nb, strict=sur_fond)
                 if not r:
                     continue
+                if sur_fond:
+                    if not (bx0 <= r[0] and r[0] + r[2] <= bx1 and by0 <= r[1] and r[1] + r[2] <= by1):
+                        continue       # le QR doit rester DANS le billet
+                    if P.dessin_sous(r, nb):
+                        continue       # jamais par-dessus un dessin, même gris clair
                 cote = r[2] - 2 * MARGE - 1.0
                 if cote >= QR_MIN:
-                    cands.append((min(cote, QR_MAX), r, nb))
+                    cands.append((min(cote, QR_MAX) - (1000 if sur_fond else 0), r, nb))
             if cands:
                 # même place d'un billet à l'autre : la case la plus au CENTRE des chiffres,
                 # parmi celles qui donnent (presque) le plus grand QR
                 gcx = sum((n[0] + n[2]) / 2.0 for n in dans) / len(dans)
                 gcy = sum((n[1] + n[3]) / 2.0 for n in dans) / len(dans)
                 top = max(c[0] for c in cands)
+                if top < 0:            # seulement des chiffres sur le fond
+                    cands = [(c[0] + 1000,) + c[1:] for c in cands]
+                    top = max(c[0] for c in cands)
+                else:
+                    cands = [c for c in cands if c[0] >= 0]
                 bons = [c for c in cands if c[0] >= 0.8 * top]
                 c = min(bons, key=lambda c: abs((c[2][0] + c[2][2]) / 2.0 - gcx) + abs((c[2][1] + c[2][3]) / 2.0 - gcy))
                 choix = ("efface_chiffre", c[1], c[2])
