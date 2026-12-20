@@ -42,9 +42,9 @@ except Exception:
     except Exception:
         _POLICE_ECO = "Helvetica"
 POLICE = _POLICE_ECO
-_GRIS_ECO = colors.Color(0.40, 0.40, 0.40)
+_GRIS_ECO = colors.Color(0, 0, 0)   # 20/12 : chiffres noir franc
 _POLICE_P15 = "Helvetica-Bold"
-_GRIS_P15 = colors.Color(0.14, 0.14, 0.14)
+_GRIS_P15 = colors.Color(0, 0, 0)
 
 
 def _style_chiffres(style):
@@ -166,6 +166,18 @@ def _dessiner_feuille(c, cartes, series, couleurs, style="eco"):
         c.setFillColor(couleurs[gi_c])
         c.translate(px, py)
         c.doForm(nom)
+        c.restoreState()
+        # 20/12 (Maeva) : comme le TRIO 90 — traits intérieurs bien lisibles + encadrement fermé
+        c.saveState()
+        c.setStrokeColor(colors.Color(0.30, 0.30, 0.30)); c.setLineWidth(1.1)
+        for _k in range(1, NB_GRILLES):
+            _ly = py + CELL_H - ROWS_FY[_k] * CELL_H
+            c.line(px + 4.6, _ly, px + CELL_W - 3.9, _ly)      # d'un bord à l'autre du cadre du dessin
+        c.setLineWidth(0.8)
+        _yh = py + CELL_H - ROWS_FY[0] * CELL_H; _yb = py + CELL_H - ROWS_FY[NB_GRILLES] * CELL_H
+        for _j in range(1, len(PLAGES)):
+            _lx = px + (COL_X0 + _j * (COL_X1 - COL_X0) / len(PLAGES)) * CELL_W
+            c.line(_lx, _yh, _lx, _yb)
         c.restoreState()
         grilles = cartes[gi_c]
         for gi in range(NB_GRILLES):
