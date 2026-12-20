@@ -33,6 +33,25 @@ _VERROU = threading.Lock()
 # sortent sans QR tant qu'on ne les a pas équipés un par un.
 JEUX_AVEC_QR = {   # vérifié au scan le 19-20/12
     "kea", "quines90",
+    # 20/12 : QR posé tout seul (case vide, case sans chiffre, ou un chiffre retiré)
+    "aloha75", "ani", "as_des_as", "australes", "baam", "bateau_pirate", "bgo", "bgo8", "bi75", 
+    "bi90", "billard", "bin6", "bingo_ball", "bio", "bio5", "bng", "bno", "bno6", "bo75", "bo90", 
+    "boules40", "boules60", "brown14", "bubulle", "cake75", "caller", "carob", "casino_bingo", 
+    "cerf_volant", "champagne", "chrono", "cible", "diamant", "dix_boules", "dodgemania", 
+    "dragon_or", "dual_dab", "fan90", "fatu_hiva", "feu", "flipgo", "gambier", "gameover", 
+    "hakari", "hakari_halloween", "hinano", "hiva_oa", "hoanui", "hoimai", "igo", "ing", "ino", 
+    "ino8", "italia", "italia_esc", "jeu4", "jeu5", "jeu6", "kai", "kapunka", "kaukura", "king", 
+    "lettre_l", "lettre_u", "losange", "love", "lundi_pair74", "lunes75", "mabuhai", "manureva", 
+    "mardi_pair90", "meme", "monde_noel", "montre", "moorea", "moua_puta", "ngo", "noel", 
+    "nuku_hiva", "oaoa", "ohana75_10b18", "ohana75_8b18", "ohana90_2series", "ohana90_4series", 
+    "ok", "opoa", "p15_bonus", "p15_marathon", "phare", "pietra", "player1", "poe", "poe_parau", 
+    "pol", "pow6", "pow9", "pow_halloween", "quatre_coin", "rai", "ranihei", "robot", "roma6", 
+    "royal", "rubis75", "rubis90", "rurutu", "scorpion", "sicile", "societe", "spacex", "star", 
+    "strike", "sun_casino", "sunset", "tahaa", "tahaa75_chenille", "tahaa90", "talon", "taptap", 
+    "tea", "technologia", "tesla", "tiare", "tictac", "trio75", "trio90", "triple_action", 
+    "triple_action_90", "triple_power", "triplex", "tuamotu", "tubuai", "vai", "valider", 
+    "valider_halloween", "vanira", "vision", "voeux", "win", "win_casino", "wiz", "wow4", "wow6", 
+    "zin", 
     "ahe", "ahuru", "aloha75_classic", "ani_classic", "arearea", "avinda", "avinda_fort",
     "avinda_myst", "bg75", "bgo5", "bien_sur", "bin8", "bingo_ball_classic", "blossom_pearl",
     "bn75", "bno_casino", "boules40_classic", "boules60_classic", "brown8_classic",
@@ -265,6 +284,17 @@ def _fabriquer(tid, base, nom, feuilles, version, teinte, s0, qui):
         finally:
             S.activer_mode_rapide(False)
             boites, _QR_LOCAL.boites = _QR_LOCAL.boites, None
+        if not boites:
+            # 🔳 20/12 : le dessin ne pose pas de QR -> on le met dans une CASE VIDE de chaque grille
+            etat(etape="QR dans les cases vides…")
+            try:
+                import qr_auto
+                b, nq, nsans = qr_auto.poser_qr_cases_vides(b, ev, boites=boites,
+                                                            verrou=getattr(F, "VERROU_PDFIUM", None))
+                if nsans:
+                    print("[RAMES] %s : %d billets sans case vide (pas de QR)" % (base, nsans))
+            except Exception as e_q:
+                print("[RAMES] QR cases vides impossible :", repr(e_q))
         etat(etape="Numéros de page…")
         b = F.fluidifier(b, version == "nb")
         b = _numeroter(b, 1)
