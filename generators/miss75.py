@@ -55,9 +55,9 @@ try:
     _POLICE_ECO = "DJLECO"
 except Exception:
     _POLICE_ECO = "Helvetica"
-_GRIS_ECO = colors.Color(0.50, 0.50, 0.50)
+_GRIS_ECO = colors.Color(0, 0, 0)   # 20/12 (Maeva) : chiffres bien noirs
 _POLICE_P15 = "Helvetica-Bold"
-_GRIS_P15 = colors.Color(0.55, 0.55, 0.55)
+_GRIS_P15 = colors.Color(0, 0, 0)
 
 def _style_chiffres(style):
     """Retourne (police, gris) des chiffres selon la gamme choisie."""
@@ -145,11 +145,15 @@ def _dessiner_carte(c, x0, y0, sections, couleur_hex, serie, titre_jeu="", telep
                 # la petite case claire autour du numéro (fidèle au modèle)
                 c.setStrokeColor(GRIS_CLAIR); c.setLineWidth(0.3)
                 c.rect(cx - case_w / 2, cyc - row_h * 0.44, case_w, row_h * 0.88, stroke=1, fill=0)
-                if _sec:  # chiffres "billet de banque" remplis de microtexte
+                if _sec and not getattr(_sec, "mode_rapide_actif", lambda: True)() and police_ch != _POLICE_ECO:  # PREMIUM « billet de banque »
                     _sec.chiffre_micro(c, val, cx, cyc - taille * 0.36, taille, gris_ch, police_ch)
                 else:
-                    c.setFillColor(gris_ch); c.setFont(police_ch, taille)
-                    c.drawCentredString(cx, cyc - taille * 0.36, str(val))
+                    # 20/12 (Maeva) : « bien noir et bien mis en valeur » — même écriture,
+                    # remplie ET cerclée d'un trait noir pour l'épaissir
+                    c.setFillColor(gris_ch); c.setStrokeColor(gris_ch); c.setLineWidth(max(0.35, taille * 0.035))
+                    _w = c.stringWidth(str(val), police_ch, taille)
+                    _t = c.beginText(cx - _w / 2.0, cyc - taille * 0.36); _t.setFont(police_ch, taille)
+                    _t.setTextRenderMode(2); _t.textOut(str(val)); c.drawText(_t)
 
     # QR de vérification — niché dans le coin vide bas-gauche de la section I (▽)
     if _sec and evenement_id:
