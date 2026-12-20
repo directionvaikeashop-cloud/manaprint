@@ -110,13 +110,20 @@ def _jeux():
     return out
 
 
+# 20/12 (Maeva : « une rame de 500 feuilles = une seule série, jamais de doublon ») :
+# la suite automatique ne redescend JAMAIS sous 136001 — les rames fabriquées avant le site
+# (jusqu'au 16/12) vont jusqu'au N° 136000. Au-delà, chaque rame reprend là où la précédente du jeu s'arrête.
+SERIE_PLANCHER = 136001
+
+
 def _serie_suivante(base):
     try:
         with _db().get_db() as c:
-            r = c.execute("SELECT MAX(serie_max) FROM rames_qr WHERE programme=? AND statut<>'echec'", (base,)).fetchone()
-        return int(r[0] or 0) + 1
+            r = c.execute("SELECT MAX(serie_max) FROM rames_qr WHERE programme=? AND statut<>'echec' "
+                          "AND serie_max >= ?", (base, SERIE_PLANCHER)).fetchone()
+        return max(int(r[0] or 0) + 1, SERIE_PLANCHER)
     except Exception:
-        return 1
+        return SERIE_PLANCHER
 
 
 # ── numéro de page en haut à droite, seulement quand le jeu ne l'écrit pas déjà ──────────────────
@@ -618,6 +625,16 @@ def api_fabriquer():
         s0 = int(d.get("serie") or 0) or _serie_suivante(base)
     except Exception:
         s0 = _serie_suivante(base)
+    # jamais de doublon : une série déjà sortie pour ce jeu (ou sous 136001) → suite automatique
+    try:
+        _fin = s0 + feuilles * jeux[base][1] - 1
+        with _db().get_db() as _c:
+            _deja = _c.execute("SELECT COUNT(*) FROM rames_qr WHERE programme=? AND statut<>'echec' "
+                               "AND serie_min <= ? AND serie_max >= ?", (base, _fin, s0)).fetchone()[0]
+        if s0 < SERIE_PLANCHER or _deja:
+            s0 = _serie_suivante(base)
+    except Exception:
+        pass
     nom = jeux[base][0]
     _init_table(); _nettoyer()
     qui = session.get("prenom") or session.get("livraison_prenom") or "gestion"
