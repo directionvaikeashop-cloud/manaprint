@@ -230,6 +230,13 @@ def _dessiner_carte(c, x0, y0, nums, couleur_hex, serie, telephone="",
         c.setFont(_POLICE_NUM, _t_num)
         c.drawCentredString(_nx, _ny, str(_n))
 
+    # 🔳 20/12 : le QR MANAPRINT dans le blanc libre entre « BGO » et le macaron « 5 BOULES »
+    if _sec is not None and not _sec.sans_qr_actif() and not _sec.signature_active():
+        _q = 10.4 * mm
+        _qx = x0 + 200.0 - _q / 2
+        _qy = y0 + CARD_H - 38.8 - _q / 2
+        _sec.carton_qr_compact(c, _qx, _qy, _q, evenement_id, serie)
+
     # ═══ LA SÉRIE, dans la bande blanche sous les tikis ═══
     c.setFillColor(colors.black)
     _tb = 9.0
