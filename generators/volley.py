@@ -14,6 +14,10 @@ la lettre B I N G O posée à côté de chaque numéro, et le dessin BLANCHI sou
    -> crieur 1 à 75.
 Le tout est réduit pour garder 6 mm de marge d'impression (Konica / Sharp)."""
 import io, os as _os, random
+try:
+    from generators import securite as _sec
+except Exception:
+    _sec = None
 from reportlab.pdfgen import canvas
 from reportlab.lib.pagesizes import landscape, A4
 from reportlab.lib import colors
@@ -57,7 +61,7 @@ def _numeros(rng):
     return [rng.randint(lo, hi) for _l, (lo, hi), _x, _y, _t in JOUEURS]
 
 
-def _billet(c, ox, oy, serie, nums, col):
+def _billet(c, ox, oy, serie, nums, col, evenement_id=None):
     c.saveState()
     c.translate(ox, oy)
     c.setStrokeColor(NOIR); c.setLineWidth(0.7)
@@ -97,6 +101,10 @@ def _billet(c, ox, oy, serie, nums, col):
     c.setFillColor(colors.white); c.rect(7.370079, 130.6772, 53.85827, 14.74016, stroke=0, fill=1)
     c.setFillColor(NOIR); c.setFont("Helvetica-Bold", 6.5)
     c.drawString(9.637795, 134.6457, "N\u00b0 %06d" % serie)
+    # 🔳 20/12 : le QR MANAPRINT dans le bandeau blanc du haut, entre le titre et le ballon
+    if _sec is not None and evenement_id is not None and not _sec.sans_qr_actif() and not _sec.signature_active():
+        _q = 24.5
+        _sec.carton_qr_compact(c, 195.0 - _q / 2.0, 131.8 - _q / 2.0, _q, evenement_id, serie)
     c.restoreState()
 
 
@@ -137,7 +145,7 @@ def generer_pdf(nb_cartes=None, nb_tickets=None, serie_start=1, theme="", couleu
             ox = (idx % COLS) * CELL_W
             oy = (RANGS - 1 - idx // COLS) * CELL_H
             col = (col_imposee or colors.HexColor(RAINBOW[serie % len(RAINBOW)])) if couleur else NOIR
-            _billet(c, ox, oy, serie, _numeros(rng), col)
+            _billet(c, ox, oy, serie, _numeros(rng), col, evenement_id)
             serie += 1
             faits += 1
         c.setStrokeColor(colors.Color(0.5, 0.5, 0.5)); c.setLineWidth(0.3); c.setDash(2, 2)
