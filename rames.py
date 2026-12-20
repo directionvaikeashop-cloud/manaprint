@@ -31,44 +31,43 @@ _VERROU = threading.Lock()
 # Jeux dont le générateur dessine déjà le QR de vérification sur chaque grille (contrôle du 19/12 :
 # une feuille de chaque jeu fabriquée avec un événement, QR cherchés au scanner). Les autres jeux
 # sortent sans QR tant qu'on ne les a pas équipés un par un.
-JEUX_AVEC_QR = {   # vérifié au scan le 19-20/12
-    "kea", "quines90",
-    # 20/12 : QR posé tout seul (case vide, case sans chiffre, ou un chiffre retiré)
-    "boussole", "chance", "maia", "olive", "sun", "teahupoo", "unite", "babord", "joker",
-    "raromatai75", "sangogo", "speed90",
-    "aloha75", "ani", "as_des_as", "australes", "baam", "bateau_pirate", "bgo", "bgo8", "bi75", 
-    "bi90", "billard", "bin6", "bingo_ball", "bio", "bio5", "bng", "bno", "bno6", "bo75", "bo90", 
-    "boules40", "boules60", "brown14", "bubulle", "cake75", "caller", "carob", "casino_bingo", 
-    "cerf_volant", "champagne", "chrono", "cible", "diamant", "dix_boules", "dodgemania", 
-    "dragon_or", "dual_dab", "fan90", "fatu_hiva", "feu", "flipgo", "gambier", "gameover", 
-    "hakari", "hakari_halloween", "hinano", "hiva_oa", "hoanui", "hoimai", "igo", "ing", "ino", 
-    "ino8", "italia", "italia_esc", "jeu4", "jeu5", "jeu6", "kai", "kapunka", "kaukura", "king", 
-    "lettre_l", "lettre_u", "losange", "love", "lundi_pair74", "lunes75", "mabuhai", "manureva", 
-    "mardi_pair90", "meme", "monde_noel", "montre", "moorea", "moua_puta", "ngo", "noel", 
-    "nuku_hiva", "oaoa", "ohana75_10b18", "ohana75_8b18", "ohana90_2series", "ohana90_4series", 
-    "ok", "opoa", "p15_bonus", "p15_marathon", "phare", "pietra", "player1", "poe", "poe_parau", 
-    "pol", "pow6", "pow9", "pow_halloween", "quatre_coin", "rai", "ranihei", "robot", "roma6", 
-    "royal", "rubis75", "rubis90", "rurutu", "scorpion", "sicile", "societe", "spacex", "star", 
-    "strike", "sun_casino", "sunset", "tahaa", "tahaa75_chenille", "tahaa90", "talon", "taptap", 
-    "tea", "technologia", "tesla", "tiare", "tictac", "trio75", "trio90", "triple_action", 
-    "triple_action_90", "triple_power", "triplex", "tuamotu", "tubuai", "vai", "valider", 
-    "valider_halloween", "vanira", "vision", "voeux", "win", "win_casino", "wiz", "wow4", "wow6", 
-    "zin", 
-    "ahe", "ahuru", "aloha75_classic", "ani_classic", "arearea", "avinda", "avinda_fort",
-    "avinda_myst", "bg75", "bgo5", "bien_sur", "bin8", "bingo_ball_classic", "blossom_pearl",
-    "bn75", "bno_casino", "boules40_classic", "boules60_classic", "brown8_classic",
-    "cerf_volant_classic", "corsica", "dollar1", "dual_dab_classic", "fafapiti", "fan90_classic",
-    "flash_debout", "flash_quines", "francs", "francs1000", "francs500", "francs5000", "funday",
-    "havai", "henua_enana", "huahine", "ing_casino", "italia_villes", "kai_classic", "katiu",
-    "lagoon_classic", "losange_classic", "makemo", "miss75", "moon_classic", "ngo_casino",
-    "ohana20b", "ohana20b_myst", "ohana20b_smo", "ohana75_10b", "ohana75_10b_myst", "ohana75_2s",
-    "ohana75_4series", "ohana75_8b", "ohana75_8b_myst", "ohana75_8b_smo", "ohana90_12b",
-    "ohana90_24b", "ohana90_3series", "p12_bonus", "p12_marathon", "p6_bonus", "p6_marathon",
-    "parata", "pietra_smo", "pol_classic", "pow", "pow_casino", "rai_classic", "rubis75_classic",
-    "rui", "salute_smo", "sicilio", "sicilio_smo", "sun_classic", "tahaa_classic", "tchin",
-    "topday", "triple_bg75", "triple_bg90", "triple_bi75", "triple_bi90", "triple_bn75",
-    "triple_bn90", "triple_bo90", "tureia", "tureia_atoll", "tureia_ranihei", "vanille",
-    "win_classic", "wiz_classic", "wow4_classic", "wow6_classic", "yes",
+JEUX_AVEC_QR = {   # vérifié au scan le 19-20/12 (dessin du jeu + QR automatique)
+    "ahe", "ahuru", "aloha75", "aloha75_classic", "ani", "ani_classic", "archer", "arearea", 
+    "as_des_as", "australes", "avinda", "avinda_fort", "avinda_myst", "baam", "babord", 
+    "bateau_pirate", "bg75", "bg90", "bgo", "bgo5", "bgo8", "bi75", "bi90", "bien_sur", "billard", 
+    "bin6", "bin8", "bingo_ball", "bingo_ball_classic", "bio", "bio5", "blossom_pearl", "bn75", 
+    "bn90", "bng", "bno", "bno6", "bno_casino", "bo75", "bo90", "boules40", "boules40_classic", 
+    "boules60", "boules60_classic", "boussole", "briquet", "brown14", "brown8", "brown8_classic", 
+    "bubulle", "cake75", "caller", "carbass", "carob", "casino_bingo", "cerf_volant", 
+    "cerf_volant_classic", "champagne", "chance", "chrono", "cible", "corsica", "diamant", 
+    "dix_boules", "dodgemania", "dollar1", "dragon_or", "dual_dab", "dual_dab_classic", "fafapiti", 
+    "fan90", "fan90_classic", "fatu_hiva", "feu", "flash_debout", "flash_quines", "flipgo", 
+    "francs", "francs1000", "francs500", "francs5000", "funday", "fusions", "gambier", "gameover", 
+    "hakari", "hakari_halloween", "havai", "henua_enana", "hinano", "hiva_oa", "hoanui", "hoimai", 
+    "huahine", "igo", "ing", "ing_casino", "ino", "ino8", "italia", "italia_esc", "italia_villes", 
+    "jeu4", "jeu5", "jeu6", "joie", "joker", "kai", "kai_classic", "kapunka", "katiu", "kaukura", 
+    "kea", "king", "lagoon", "lagoon_classic", "lettre_l", "lettre_u", "losange", 
+    "losange_classic", "love", "lover", "lundi_pair74", "lunes75", "mabuhai", "maia", "makemo", 
+    "manureva", "mardi_pair90", "melodie", "meme", "miel", "miss75", "monde_noel", "montre", 
+    "moon", "moon_classic", "moorea", "moua_puta", "ngo", "ngo_casino", "noel", "nuku_hiva", 
+    "oaoa", "ohana20b", "ohana20b_myst", "ohana20b_smo", "ohana75_10b", "ohana75_10b18", 
+    "ohana75_10b_myst", "ohana75_2s", "ohana75_4series", "ohana75_8b", "ohana75_8b18", 
+    "ohana75_8b_myst", "ohana75_8b_smo", "ohana90_12b", "ohana90_24b", "ohana90_2series", 
+    "ohana90_3series", "ohana90_4series", "ok", "olive", "opoa", "p12_bonus", "p12_marathon", 
+    "p15_bonus", "p15_marathon", "p6_bonus", "p6_marathon", "parata", "petanque", "phare", 
+    "pietra", "pietra_smo", "pingpong_go", "player1", "poe", "poe_parau", "pol", "pol_classic", 
+    "pow", "pow6", "pow9", "pow_casino", "pow_halloween", "quatre_coin", "quines90", "rai", 
+    "rai_classic", "ranihei", "raromatai75", "raromatai90", "robot", "roma6", "royal", "rubis75", 
+    "rubis75_classic", "rubis90", "rui", "rurutu", "salute", "salute_smo", "sangogo", "scorpion", 
+    "sicile", "sicilio", "sicilio_smo", "societe", "spacex", "speed90", "star", "strike", "sun", 
+    "sun_casino", "sun_classic", "sunset", "tahaa", "tahaa75_chenille", "tahaa90", "tahaa_classic", 
+    "talon", "taptap", "tchin", "tea", "teahupoo", "technologia", "tesla", "tiare", 
+    "tiare_halloween", "tictac", "topday", "trio75", "trio90", "triple_action", "triple_action_90", 
+    "triple_bg75", "triple_bg90", "triple_bi75", "triple_bi90", "triple_bn75", "triple_bn90", 
+    "triple_bo90", "triple_power", "triplex", "tuamotu", "tubuai", "tureia", "tureia_atoll", 
+    "tureia_ranihei", "unite", "vai", "valider", "valider_halloween", "vanille", "vanira", 
+    "vision", "voeux", "win", "win_casino", "win_classic", "wiz", "wiz_classic", "wow4", 
+    "wow4_classic", "wow6", "wow6_classic", "yes", "zin", 
 }
 
 COULEURS = [("ROUGE", "#D32F2F"), ("BLEU", "#1E63C8"), ("VERT", "#2E7D32"), ("ROSE", "#E91E63"),
@@ -121,7 +120,7 @@ def _serie_suivante(base):
 
 
 # ── numéro de page en haut à droite, seulement quand le jeu ne l'écrit pas déjà ──────────────────
-def _numeroter(b, p0):
+def _numeroter(b, p0, deja=None):
     from pypdf import PdfReader, PdfWriter
     from reportlab.pdfgen import canvas
     import numpy as np
@@ -129,7 +128,7 @@ def _numeroter(b, p0):
     import impression_fluide as F
     rd = PdfReader(io.BytesIO(b))
     manque = [k for k, pg in enumerate(rd.pages)
-              if not re.search(r"page\s*%d\b" % (p0 + k), pg.extract_text() or "", re.I)]
+              if k not in (deja or ()) and not re.search(r"page\s*%d\b" % (p0 + k), pg.extract_text() or "", re.I)]
     if not manque:
         return b
     with F.VERROU_PDFIUM:
@@ -138,15 +137,21 @@ def _numeroter(b, p0):
         bm.close(); pg0.close(); d.close()
     rows = np.nonzero(a.any(1))[0]; cols = np.nonzero(a.any(0))[0]
     top = H - rows[0] / 2.0; right = cols[-1] / 2.0
-    w = PdfWriter()
-    for k, p in enumerate(rd.pages):
+    # 20/12 : calque posé avec pikepdf (pypdf 7 refuse merge_page hors d'un writer)
+    import pikepdf
+    o = io.BytesIO(); c = canvas.Canvas(o, pagesize=(W, H))
+    for k in range(len(rd.pages)):
         if k in manque:
-            o = io.BytesIO(); c = canvas.Canvas(o, pagesize=(W, H)); c.setFont("Helvetica-Bold", 7)
-            c.drawRightString(right, min(top + 3, H - 12), "page %d" % (p0 + k)); c.save()
-            p.merge_page(PdfReader(io.BytesIO(o.getvalue())).pages[0])
-        w.add_page(p)
-    o = io.BytesIO(); w.write(o)
-    return o.getvalue()
+            c.setFont("Helvetica-Bold", 7)
+            c.drawRightString(right, min(top + 3, H - 12), "page %d" % (p0 + k))
+        c.showPage()
+    c.save()
+    calque = pikepdf.open(io.BytesIO(o.getvalue()))
+    doc = pikepdf.open(io.BytesIO(b))
+    for k in manque:
+        doc.pages[k].add_overlay(calque.pages[k])
+    out = io.BytesIO(); doc.save(out)
+    return out.getvalue()
 
 
 # ── version clé USB COULEUR : pages en image 200 dpi, traits épaissis, chiffres noirs nets ──────
@@ -281,7 +286,16 @@ def _fabriquer(tid, base, nom, feuilles, version, teinte, s0, qui):
         _QR_LOCAL.boites = []
         try:
             prog = base + ("_couleur" if version == "multi" else "_nb")
-            pdf = a.generer_jeu(prog, nb, version == "multi", {"page_start": 1}, evenement_id=ev, serie_start=s0)
+            try:
+                import qr_auto as _qa
+                _rl = _qa.releve()
+            except Exception:
+                _rl = None
+            if _rl is not None:
+                with _rl:
+                    pdf = a.generer_jeu(prog, nb, version == "multi", {"page_start": 1}, evenement_id=ev, serie_start=s0)
+            else:
+                pdf = a.generer_jeu(prog, nb, version == "multi", {"page_start": 1}, evenement_id=ev, serie_start=s0)
             b = pdf.getvalue() if hasattr(pdf, "getvalue") else pdf.read()
         finally:
             S.activer_mode_rapide(False)
@@ -292,14 +306,21 @@ def _fabriquer(tid, base, nom, feuilles, version, teinte, s0, qui):
             try:
                 import qr_auto
                 b, nq, nsans = qr_auto.poser_qr_cases_vides(b, ev, boites=boites,
-                                                            verrou=getattr(F, "VERROU_PDFIUM", None))
+                                                            verrou=getattr(F, "VERROU_PDFIUM", None),
+                                                            releve_textes=_rl.liste if _rl is not None else None,
+                                                            serie_depart=s0, par_page=cpf)
                 if nsans:
                     print("[RAMES] %s : %d billets sans case vide (pas de QR)" % (base, nsans))
             except Exception as e_q:
                 print("[RAMES] QR cases vides impossible :", repr(e_q))
         etat(etape="Numéros de page…")
         b = F.fluidifier(b, version == "nb")
-        b = _numeroter(b, 1)
+        deja = set()
+        try:     # pages dont le n° est déjà dessiné (même si la page sort en image)
+            deja = {p for (p, t, _b) in (_rl.liste if _rl is not None else []) if re.match(r"\s*page\s*\d+", t, re.I)}
+        except Exception:
+            pass
+        b = _numeroter(b, 1, deja)
         etat(etape="Version clé USB…")
         if version == "nb":
             try:
