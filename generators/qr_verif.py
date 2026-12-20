@@ -204,3 +204,49 @@ def dessiner_qr(c, x, y, taille, evenement_id, serie, avec_code=True,
             c.setFont("Helvetica", f)
             c.drawCentredString(x + taille / 2, y - taille * 0.14, code)
     return True
+
+
+# 🔳 20/12 (Maeva) : QR COMPACT pour les billets sans place (KEA, POW, QUINES 90…).
+# « Les QR ne doivent pas modifier nos grilles » : on le pose dans un coin libre
+# (décor, case vide). Pour qu'il reste lisible en petit, l'adresse est écrite en
+# MAJUSCULES (mode alphanumérique du QR -> 25x25 modules au lieu de 29x29) et la
+# zone de silence est faite par le carré blanc autour : chaque module est plus gros.
+def url_compacte(evenement_id, serie):
+    return "%s/V/%s/%d/%s" % (_BASE_URL.upper(), (evenement_id or "GEN").upper(), int(serie),
+                              code_verif(evenement_id, serie))
+
+
+def dessiner_qr_compact(c, x, y, taille, evenement_id, serie, marge=None):
+    """QR seul (sans code dessous), carré taille x taille posé en x,y, sur un carré
+    blanc qui déborde de `marge` tout autour (zone de silence)."""
+    if not _QR_OK:
+        return False
+    try:
+        from PIL import Image
+        from reportlab.lib.utils import ImageReader
+        widget = qr.QrCodeWidget(url_compacte(evenement_id, serie))
+        widget.barLevel = "M"
+        widget.draw()
+        matrice = widget.qr.modules
+        n = len(matrice)
+        if not n:
+            return False
+        if marge is None:
+            marge = taille / n * 2.2          # ≈ 2 modules de blanc autour
+        c.saveState()
+        c.setFillColor(colors.white)
+        c.rect(x - marge, y - marge, taille + 2 * marge, taille + 2 * marge, stroke=0, fill=1)
+        c.restoreState()
+        PX = 4
+        im = Image.new("1", (n * PX, n * PX), 1)
+        pix = im.load()
+        for i, ligne in enumerate(matrice):
+            for j, plein in enumerate(ligne):
+                if plein:
+                    for a in range(PX):
+                        for b in range(PX):
+                            pix[j * PX + a, i * PX + b] = 0
+        c.drawImage(ImageReader(im), x, y, taille, taille)
+        return True
+    except Exception:
+        return False
