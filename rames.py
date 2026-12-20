@@ -34,6 +34,8 @@ _VERROU = threading.Lock()
 JEUX_AVEC_QR = {   # vérifié au scan le 19-20/12
     "kea", "quines90",
     # 20/12 : QR posé tout seul (case vide, case sans chiffre, ou un chiffre retiré)
+    "boussole", "chance", "maia", "olive", "sun", "teahupoo", "unite", "babord", "joker",
+    "raromatai75", "sangogo", "speed90",
     "aloha75", "ani", "as_des_as", "australes", "baam", "bateau_pirate", "bgo", "bgo8", "bi75", 
     "bi90", "billard", "bin6", "bingo_ball", "bio", "bio5", "bng", "bno", "bno6", "bo75", "bo90", 
     "boules40", "boules60", "brown14", "bubulle", "cake75", "caller", "carob", "casino_bingo", 
