@@ -205,7 +205,26 @@ def _installer_releve_qr():
         Q.dessiner_qr_compact = dessiner_qr_compact
 
 
-def _usb_couleur(b, teinte=None, dpi=300, nb_couleurs=12, boites=None):
+def _erode3(a):
+    """Minimum 3×3 (épaissit les traits sombres), en 4 passes numpy — bien plus rapide que PIL."""
+    import numpy as np
+    h = a.copy()
+    np.minimum(h[:, 1:], a[:, :-1], out=h[:, 1:]); np.minimum(h[:, :-1], a[:, 1:], out=h[:, :-1])
+    v = h.copy()
+    np.minimum(v[1:], h[:-1], out=v[1:]); np.minimum(v[:-1], h[1:], out=v[:-1])
+    return v
+
+
+def _dilate3(m):
+    """Maximum 3×3 d'un masque booléen."""
+    h = m.copy()
+    h[:, 1:] |= m[:, :-1]; h[:, :-1] |= m[:, 1:]
+    v = h.copy()
+    v[1:] |= h[:-1]; v[:-1] |= h[1:]
+    return v
+
+
+def _usb_couleur(b, teinte=None, dpi=300, nb_couleurs=16, boites=None):
     import numpy as np
     import pypdfium2 as pdfium
     import pikepdf
@@ -219,21 +238,23 @@ def _usb_couleur(b, teinte=None, dpi=300, nb_couleurs=12, boites=None):
         doc = pdfium.PdfDocument(b); n = len(doc)
     for i in range(n):
         with F.VERROU_PDFIUM:
-            pg = doc[i]; W, H = pg.get_size(); bm = pg.render(scale=dpi / 72.0, no_smoothpath=True)   # QR net
+            pg = doc[i]; W, H = pg.get_size()
+            # 20/12 : rendu SANS lissage (bords francs) -> fichier 2× plus léger, invisible à l'impression
+            bm = pg.render(scale=dpi / 72.0, no_smoothpath=True, no_smoothtext=True)
             a = bm.to_numpy()[:, :, 2::-1].copy(); bm.close(); pg.close()
         L = a.mean(2)
         brut = L.copy()
-        noir = L < 95
-        noir_zone = np.array(Image.fromarray((noir * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3))) > 0
+        noir = a.max(2) < 95          # vrai noir (les couleurs foncées — vert, bleu, rouge — ne comptent pas)
+        noir_zone = _dilate3(noir)
         if C is not None:              # N&B éco recoloré : les gris prennent la couleur, le noir reste noir
             al = np.clip((255 - L) / (255 - 95) * 1.7, 0, 1)[..., None]
             t = (255 - al * (255 - C)).astype(np.uint8)
             a = np.where(noir_zone[..., None], a, t)
-        e = np.array(Image.fromarray(a).filter(ImageFilter.MinFilter(3)))   # traits du dessin épaissis
-        garde = (e.mean(2) < 95) & ~noir                                       # les chiffres ne grossissent pas
+        e = _erode3(a)                                                       # traits du dessin épaissis
+        garde = (e.max(2) < 95) & ~noir                                       # les chiffres ne grossissent pas
         e[garde] = a[garde]
         Le = e.mean(2)
-        e[Le < 110] = 0                       # noir franc : chiffres et QR bien nets
+        e[e.max(2) < 110] = 0                 # noir franc : chiffres et QR bien nets (seulement le gris très foncé)
         e[(Le > 225) & noir_zone] = 255       # blanc franc entre les modules du QR
         for (p, x0, y0, x1, y1) in (boites or ()):
             if p != i:
@@ -242,13 +263,34 @@ def _usb_couleur(b, teinte=None, dpi=300, nb_couleurs=12, boites=None):
             X0 = max(0, int((x0 - pad) * s_)); X1 = min(e.shape[1], int((x1 + pad) * s_) + 1)
             Y0 = max(0, int((H - y1 - pad) * s_)); Y1 = min(e.shape[0], int((H - y0 + pad) * s_) + 1)
             e[Y0:Y1, X0:X1] = np.where((brut[Y0:Y1, X0:X1] < 128)[..., None], 0, 255).astype(np.uint8)
-        im = Image.fromarray(e).quantize(nb_couleurs, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE)
+        # 20/12 : palette tirée de l'ENCRE seulement (le blanc dominant ne vole plus les couleurs
+        # des dessins pâles) : blanc + noir + les teintes vraiment présentes dans les traits
+        encre = e[(e.min(2) < 245) & (e.max(2) > 110)]      # traits colorés ou gris (le noir est déjà réservé)
+        if len(encre) > 200000:
+            encre = encre[:: max(1, len(encre) // 200000)]
+        if len(encre):
+            pal_im = Image.fromarray(encre.reshape(1, -1, 3)).quantize(nb_couleurs - 2, method=Image.Quantize.MEDIANCUT,
+                                                                        dither=Image.Dither.NONE)
+            pp = [255, 255, 255, 0, 0, 0] + pal_im.getpalette()[:3 * (nb_couleurs - 2)]
+        else:
+            pp = [255, 255, 255, 0, 0, 0]
+        pp += [255] * (768 - len(pp))
+        ref = Image.new("P", (1, 1)); ref.putpalette(pp)
+        im = Image.fromarray(e).quantize(palette=ref, dither=Image.Dither.NONE)
         pal = im.getpalette()[:3 * nb_couleurs]
         pal += [255] * (3 * nb_couleurs - len(pal))
         idx = np.array(im, np.uint8)
-        img = pikepdf.Stream(out, zlib.compress(idx.tobytes(), 6))
+        bits = 8
+        if nb_couleurs <= 16:          # 2 pixels par octet : fichier plus léger
+            if idx.shape[1] % 2:
+                idx = np.pad(idx, ((0, 0), (0, 1)))
+            donnees = ((idx[:, 0::2] << 4) | (idx[:, 1::2] & 15)).astype(np.uint8)
+            bits = 4
+        else:
+            donnees = idx
+        img = pikepdf.Stream(out, zlib.compress(donnees.tobytes(), 9))
         img.Type = pikepdf.Name.XObject; img.Subtype = pikepdf.Name.Image
-        img.Width = idx.shape[1]; img.Height = idx.shape[0]; img.BitsPerComponent = 8
+        img.Width = idx.shape[1]; img.Height = idx.shape[0]; img.BitsPerComponent = bits
         img.ColorSpace = pikepdf.Array([pikepdf.Name.Indexed, pikepdf.Name.DeviceRGB, nb_couleurs - 1,
                                         pikepdf.String(bytes(pal))])
         img.Filter = pikepdf.Name.FlateDecode
