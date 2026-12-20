@@ -178,6 +178,45 @@ class _Page:
             out.append(((x0, y0, x1, y1), not dedans.any(), float(dedans.mean())))
         return out
 
+    def blanc_libre(self, cadre, fond):
+        """Plus grand carré tout blanc (aucun trait, même clair) DANS le billet :
+        (x, y, cote) en points, ou None s'il fait moins de QR_MIN."""
+        from scipy import ndimage
+        np = self.np
+        X0, Y1 = self.px(cadre[0], cadre[1])
+        X1, Y0 = self.px(cadre[2], cadre[3])
+        m = int(2 * self.s)                      # on reste à 2 pt du cadre
+        if not fond or fond in self.bord:
+            return None                          # billet sans cadre : on ne sait pas où il s'arrête
+        # seulement un billet au cadre PLEIN (un cadre en pointillés laisse fuir le blanc)
+        fs = self.objets[fond - 1]
+        h, w = self.leger.shape
+        a0, a1 = max(0, fs[0].start - 2), min(h - 1, fs[0].stop + 1)
+        b0, b1 = max(0, fs[1].start - 2), min(w - 1, fs[1].stop + 1)
+        tour = np.concatenate([self.leger[a0, b0:b1], self.leger[a1, b0:b1],
+                               self.leger[a0:a1, b0], self.leger[a0:a1, b1]])
+        bande = np.concatenate([self.leger[a0:a0 + 3, b0:b1].any(0), self.leger[a1 - 2:a1 + 1, b0:b1].any(0),
+                                self.leger[a0:a1, b0:b0 + 3].any(1), self.leger[a0:a1, b1 - 2:b1 + 1].any(1)])
+        if bande.mean() < 0.9:
+            return None
+        sl = (slice(max(0, Y0 + m), Y1 - m), slice(max(0, X0 + m), X1 - m))
+        zone = (~self.leger[sl]) & (self.lab[sl] == fond)   # seulement l'intérieur du billet
+        if zone.size == 0:
+            return None
+        d = ndimage.distance_transform_cdt(zone, metric="chessboard")
+        k = int(d.max())
+        cote_px = 2 * k - 1
+        if cote_px / self.s < QR_MIN + 2 * MARGE + 1.0:
+            return None
+        yy, xx = np.unravel_index(int(np.argmax(d)), d.shape)
+        r = k - 1
+        px0 = max(0, X0 + m) + xx - r
+        py0 = max(0, Y0 + m) + yy - r
+        cote = min(cote_px / self.s, QR_MAX + 2 * MARGE + 1.0)
+        cx = (px0 + cote_px / 2.0) / self.s
+        cy = self.H - (py0 + cote_px / 2.0) / self.s
+        return (cx - cote / 2.0, cy - cote / 2.0, cote)
+
     def dessin_sous(self, r, nb):
         """True si le carré r (x, y, cote) recouvre un trait de dessin (hors du chiffre retiré)."""
         X0, Y1 = self.px(r[0], r[1])
@@ -209,6 +248,92 @@ class _Page:
             if masque[a0:a1, b0:b1].all():
                 return (b0 / self.s, self.H - a1 / self.s, cote / self.s)
         return None
+
+
+# ── Relevé des textes PENDANT la fabrication (jeux dont la page sort en image) ──
+import threading as _threading
+_RELEVE = _threading.local()
+
+
+def _installer_releve():
+    from reportlab.pdfgen import textobject as _T
+    if getattr(_T.PDFTextObject.textOut, "_qr_releve", False):
+        return
+
+    def noter(t, texte, x, y):
+        liste = getattr(_RELEVE, "liste", None)
+        if liste is None or not texte or not texte.strip():
+            return
+        try:
+            c = t._canvas
+            taille = float(t._fontsize)
+            w = c.stringWidth(texte, t._fontname, taille)
+            m = getattr(c, "_currentMatrix", (1, 0, 0, 1, 0, 0))
+            pts = [(m[0] * px + m[2] * py + m[4], m[1] * px + m[3] * py + m[5])
+                   for px, py in ((x, y - 0.22 * taille), (x + w, y - 0.22 * taille),
+                                  (x, y + 0.74 * taille), (x + w, y + 0.74 * taille))]
+            liste.append((c.getPageNumber() - 1, texte,
+                          (min(p[0] for p in pts), min(p[1] for p in pts),
+                           max(p[0] for p in pts), max(p[1] for p in pts))))
+        except Exception:
+            pass
+
+    o_out, o_line = _T.PDFTextObject.textOut, _T.PDFTextObject.textLine
+
+    def textOut(self, text):
+        noter(self, text, self._x, self._y)
+        return o_out(self, text)
+
+    def textLine(self, text=""):
+        noter(self, text, self._x0, self._y0 if hasattr(self, "_y0") else self._y)
+        return o_line(self, text)
+    textOut._qr_releve = textLine._qr_releve = True
+    _T.PDFTextObject.textOut = textOut
+    _T.PDFTextObject.textLine = textLine
+
+
+class releve:
+    """with qr_auto.releve() as r: ... fabrication ... ; r.liste = textes dessinés."""
+    def __enter__(self):
+        _installer_releve()
+        self.liste = []
+        _RELEVE.liste = self.liste
+        return self
+
+    def __exit__(self, *a):
+        _RELEVE.liste = None
+        return False
+
+
+def _textes_releves(liste, pi, cadre_page):
+    """(series, nombres) d'une page à partir du relevé."""
+    W, H = cadre_page
+    series, nombres, cand = [], [], []
+    for (p, t, b) in liste:
+        if p != pi:
+            continue
+        t = t.strip()
+        m = _RX_SERIE.search(t)
+        if m:
+            series.append((int(m.group(1)), (b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0))
+            continue
+        if re.fullmatch(r"\d{3,7}", t) and (b[3] - b[1]) < 9:
+            cand.append((int(t), (b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0))
+            continue
+        if re.fullmatch(r"\d{1,3}", t) and (b[3] - b[1]) >= 9:
+            nombres.append(b)
+    if not series and cand:
+        vals = sorted(set(c[0] for c in cand))
+        groupes, g = [], []
+        for v in vals:
+            if g and v - g[-1] > 3:
+                groupes.append(g); g = []
+            g.append(v)
+        if g:
+            groupes.append(g)
+        garde = set(max(groupes, key=len))
+        series = [c for c in cand if c[0] in garde]
+    return series, nombres
 
 
 def _decoupe_sans_cadre(series, nombres, W, H):
@@ -243,20 +368,48 @@ def _decoupe_sans_cadre(series, nombres, W, H):
     return {serie: (sx + ox, sy + oy - py, sx + ox + px, sy + oy) for (serie, sx, sy) in series}
 
 
-def _plan_page(pg, W, H, retirer_chiffre=True):
+def _plan_page(pg, W, H, retirer_chiffre=True, textes=None, premier_numero=None, par_page=None):
     """Liste des QR à poser : (qx, qy, q, serie, effacer) ; et nb de billets sans QR."""
     series, nombres = _textes(pg)
+    if (not series or not nombres) and textes:
+        series, nombres = textes
+    P = None
+    if not series and premier_numero is not None and par_page and nombres:
+        # billets SANS N° imprimé : chaque billet (grand cadre blanc qui contient des
+        # chiffres) reçoit son N° dans l'ordre de lecture (comme la fabrication)
+        P = _Page(pg, W, H)
+        billets = []
+        for i, sl in enumerate(P.objets, start=1):
+            if sl is None or i in P.bord:
+                continue
+            x0, y0, x1, y1 = P.pt_box(sl)
+            if (x1 - x0) < 30 * MM or (y1 - y0) < 20 * MM:
+                continue
+            n = sum(1 for b in nombres if x0 <= (b[0] + b[2]) / 2 <= x1 and y0 <= (b[1] + b[3]) / 2 <= y1)
+            if n >= 2:
+                billets.append((x0, y0, x1, y1))
+        # garder les plus petits cadres (pas un cadre qui en contient d'autres)
+        billets = [b for b in billets if not any(o != b and b[0] <= o[0] and b[1] <= o[1]
+                                                  and o[2] <= b[2] and o[3] <= b[3] for o in billets)]
+        if len(billets) != par_page:
+            return [], 0                   # on ne devine pas
+        billets.sort(key=lambda b: (-round(b[3] / 20.0), b[0]))
+        series = [(premier_numero + k, b[0] + 3, b[3] - 3) for k, b in enumerate(billets)]
     if not series:
         return [], 0
     vus, uniques = set(), []
     for t in series:                       # un seul QR par N° de série
         if t[0] not in vus:
             vus.add(t[0]); uniques.append(t)
-    P = _Page(pg, W, H)
+    if P is None:
+        P = _Page(pg, W, H)
     plan, sans = [], 0
     sans_cadre = None
     for (serie, sx, sy) in uniques:
         fond, cadre = P.billet(sx, sy)
+        if cadre and any(o != serie and cadre[0] <= ox <= cadre[2] and cadre[1] <= oy <= cadre[3]
+                         for (o, ox, oy) in uniques):
+            fond, cadre = 0, None          # cadre ouvert (pointillés) : il déborde sur d'autres billets
         if not cadre:
             # billets SANS cadre (ex. CALLER) : on découpe la feuille en billets à
             # partir de la position régulière des N°
@@ -302,7 +455,7 @@ def _plan_page(pg, W, H, retirer_chiffre=True):
                 if not L:
                     continue
                 sur_fond = (L in P.bord or L == fond)
-                r = P.carre_dans(L, nb, strict=sur_fond)
+                r = P.carre_dans(L, nb, strict=True)   # jamais sur un trait, même gris clair
                 if not r:
                     continue
                 if sur_fond:
@@ -328,10 +481,22 @@ def _plan_page(pg, W, H, retirer_chiffre=True):
                 c = min(bons, key=lambda c: abs((c[2][0] + c[2][2]) / 2.0 - gcx) + abs((c[2][1] + c[2][3]) / 2.0 - gcy))
                 choix = ("efface_chiffre", c[1], c[2])
         if not choix:
+            r = P.blanc_libre(cadre, fond)
+            if r:
+                rcx, rcy = r[0] + r[2] / 2.0, r[1] + r[2] / 2.0
+                proche = min(uniques, key=lambda t: (t[1] - rcx) ** 2 + (t[2] - rcy) ** 2)
+                if proche[0] == serie:     # le blanc choisi doit être plus près de SON N° que des autres
+                    choix = ("blanc", r, None)
+        if not choix:
             sans += 1
             continue
         kind, box, nb = choix
-        if kind == "efface_chiffre":
+        if kind == "blanc":
+            x, y, cote = box
+            q = min(cote - 2 * MARGE - 1.0, QR_MAX)
+            qx, qy = x + (cote - q) / 2.0, y + (cote - q) / 2.0
+            efface = []
+        elif kind == "efface_chiffre":
             x, y, cote = box
             q = min(cote - 2 * MARGE - 1.0, QR_MAX)
             qx, qy = x + (cote - q) / 2.0, y + (cote - q) / 2.0
@@ -344,11 +509,20 @@ def _plan_page(pg, W, H, retirer_chiffre=True):
         if q < QR_MIN:
             sans += 1
             continue
+        # jamais deux QR qui se touchent
+        if any(not (qx + q + 2 < px or px + pq + 2 < qx or qy + q + 2 < py or py + pq + 2 < qy)
+               for (px, py, pq, _s, _e) in plan):
+            sans += 1
+            continue
         plan.append((qx, qy, q, serie, efface))
+    if sans:
+        # tout ou rien sur une feuille : pas de feuille où certains billets ont un QR et d'autres non
+        return [], sans + len(plan)
     return plan, sans
 
 
-def poser_qr_cases_vides(pdf_bytes, evenement_id, boites=None, verrou=None, retirer_chiffre=True):
+def poser_qr_cases_vides(pdf_bytes, evenement_id, boites=None, verrou=None, retirer_chiffre=True, releve_textes=None,
+                         serie_depart=None, par_page=None):
     """Renvoie (pdf_bytes, nb_qr_poses, nb_billets_sans_qr)."""
     import pypdfium2 as pdfium
     import pikepdf
@@ -364,7 +538,9 @@ def poser_qr_cases_vides(pdf_bytes, evenement_id, boites=None, verrou=None, reti
             pg = d[pi]
             W, H = pg.get_size()
             try:
-                plan, sans = _plan_page(pg, W, H, retirer_chiffre)
+                tx = _textes_releves(releve_textes, pi, (W, H)) if releve_textes else None
+                plan, sans = _plan_page(pg, W, H, retirer_chiffre, tx,
+                                        (serie_depart + pi * par_page) if (serie_depart and par_page) else None, par_page)
             except Exception as e:
                 print("[QR AUTO] page", pi + 1, repr(e))
                 plan, sans = [], 0
