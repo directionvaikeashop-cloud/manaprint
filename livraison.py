@@ -800,6 +800,13 @@ def rattrapage_prix(forcer=False):
 @bp.record_once
 def _au_demarrage(state):
     _APP["app"] = state.app
+    # 🖨️ 19/12 : page équipe « Rames avec QR » (manaprint.app/rames), branchée ici
+    try:
+        import rames as _rames
+        if "rames" not in state.app.blueprints:
+            state.app.register_blueprint(_rames.bp)
+    except Exception as _e_r:
+        print("[RAMES] non branché :", repr(_e_r))
     import threading
     import time as _t
 
