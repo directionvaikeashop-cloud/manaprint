@@ -9,6 +9,10 @@ de chaque cercle (24/11) : B 1-15 · I 16-30 · N 31-45 · G 46-60 · O 61-75 ->
 Chiffres gras 28 pt comme la maquette. Seul ajout : le N° de série, discret, sous GUN.
 Le tout est réduit pour garder 6 mm de marge d'impression (Konica / Sharp)."""
 import io, os as _os, random
+try:
+    from generators import securite as _sec
+except Exception:
+    _sec = None
 from reportlab.pdfgen import canvas
 from reportlab.lib.pagesizes import landscape, A4
 from reportlab.lib import colors
@@ -48,7 +52,7 @@ def _numeros(rng):
     return [rng.randint(lo, hi) for lo, hi in PLAGES]
 
 
-def _billet(c, ox, oy, serie, nums, col):
+def _billet(c, ox, oy, serie, nums, col, evenement_id=None):
     c.saveState()
     c.translate(ox, oy)
     c.saveState()
@@ -63,11 +67,17 @@ def _billet(c, ox, oy, serie, nums, col):
     # titre GUN
     t = c.beginText(11.33858, 35.43307); t.setFont("Helvetica", 30); t.setCharSpace(5)
     t.setFillColor(NOIR); t.textOut("GUN"); t.setCharSpace(0); c.drawText(t)
-    # viseur central
-    c.setStrokeColor(NOIR); c.setLineWidth(0.5)
-    c.circle(130.3937, 63.98365, 10.20472, stroke=1, fill=0)
-    c.circle(130.3937, 63.98365, 4.535433, stroke=1, fill=0)
-    c.line(116.2205, 63.98365, 144.5669, 63.98365); c.line(130.3937, 49.81042, 130.3937, 78.15688)
+    # viseur central — 🔳 20/12 : le QR MANAPRINT prend la place du viseur (les 5 boules restent)
+    _q = 27.0
+    if _sec is not None and evenement_id is not None and not _sec.sans_qr_actif() and not _sec.signature_active():
+        c.setFillColor(colors.white)
+        c.rect(130.3937 - _q / 2 - 1, 63.98365 - _q / 2 - 1, _q + 2, _q + 2, stroke=0, fill=1)
+        _sec.carton_qr_compact(c, 130.3937 - _q / 2, 63.98365 - _q / 2, _q, evenement_id, serie)
+    else:
+        c.setStrokeColor(NOIR); c.setLineWidth(0.5)
+        c.circle(130.3937, 63.98365, 10.20472, stroke=1, fill=0)
+        c.circle(130.3937, 63.98365, 4.535433, stroke=1, fill=0)
+        c.line(116.2205, 63.98365, 144.5669, 63.98365); c.line(130.3937, 49.81042, 130.3937, 78.15688)
     # pied
     c.setFillColor(NOIR); c.setFont("Helvetica-Bold", 5.2)
     c.drawString(26.30012, 13.03937, "RANIHEI SISTERS & SHOP")
@@ -128,7 +138,7 @@ def generer_pdf(nb_cartes=None, nb_tickets=None, serie_start=1, theme="", couleu
             ox = (idx % COLS) * CELL_W
             oy = (RANGS - 1 - idx // COLS) * CELL_H
             col = (col_imposee or colors.HexColor(RAINBOW[serie % len(RAINBOW)])) if couleur else NOIR
-            _billet(c, ox, oy, serie, _numeros(rng), col)
+            _billet(c, ox, oy, serie, _numeros(rng), col, evenement_id)
             serie += 1
             faits += 1
         c.setStrokeColor(colors.Color(0.5, 0.5, 0.5)); c.setLineWidth(0.3); c.setDash(2, 2)
