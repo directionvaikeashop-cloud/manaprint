@@ -616,6 +616,14 @@ def _alleger_images(pikepdf, pdf, nb):
             if not trop and not (smask is not None and fond_page):
                 continue
             im = PdfImage(obj).as_pil_image()
+            # 20/12 : un QR (image noir & blanc pur) ne se ré-échantillonne JAMAIS — il resterait illisible
+            if smask is None and W <= 1200 and H <= 1200:
+                try:
+                    _cs = im.convert("L").getcolors(4)
+                    if _cs is not None and len(_cs) <= 2:
+                        continue
+                except Exception:
+                    pass
             if smask is not None:
                 if not fond_page:
                     continue                    # transparence au milieu du dessin : on laisse
