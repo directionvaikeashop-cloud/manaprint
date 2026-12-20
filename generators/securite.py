@@ -164,6 +164,17 @@ def carton_qr(c, x, y, taille, evenement_id, serie, **options):
 
 
 
+def carton_qr_compact(c, x, y, taille, evenement_id, serie, **options):
+    """QR compact (coin libre d'un petit billet). Mêmes règles que carton_qr."""
+    if sans_qr_actif() or signature_active() or _qr is None:
+        return False
+    try:
+        return _qr.dessiner_qr_compact(c, x, y, taille, evenement_id, serie, **options)
+    except Exception:
+        return False
+
+
+
 def _chaine_serie(serie):
     """Texte de sécurité unique par carte (contient le N° de série)."""
     try:
