@@ -6,3 +6,5 @@ pypdfium2==4.30.0
 pillow==11.3.0
 svglib==2.0.2
 pikepdf==9.4.2
+pypdf
+numpy
