@@ -178,6 +178,10 @@
   <!-- Vérification QR -->
   <div class="card">
     <label>Vérifier un carton gagnant</label>
+    <div style="display:flex;gap:6px;margin:0 0 10px" id="choix-annonce">
+      <button type="button" class="btn-sec" data-annonce="voix" onclick="choisirAnnonce('voix')" style="flex:1;font-size:.85rem">🔊 Annonce voix + écran</button>
+      <button type="button" class="btn-sec" data-annonce="ecran" onclick="choisirAnnonce('ecran')" style="flex:1;font-size:.85rem">📺 Écran seulement</button>
+    </div>
     <button class="btn-sec" id="btn-scan" onclick="toggleScan()">📷 Scanner le QR du carton</button>
     <div id="lecteur-qr"></div>
     <div id="zoom-bar" style="display:none;gap:8px;margin-top:8px;justify-content:center">
@@ -1386,7 +1390,8 @@ function onScan(texte) {
   if (scanActif) stopScan();
   // le QR contient une URL .../v/<ev>/<serie>/<code> ; on interroge l'API
   let ev = "", serie = "", code = "";
-  const m = texte.match(/\/v\/([^\/]+)\/(\d+)\/([^\/\?]+)/);
+  const m = texte.match(/\/v\/([^\/]+)\/(\d+)\/([^\/\?]+)/i);
+  dernierCarton = m ? parseInt(m[2]) : 0;
   if (m) { ev = m[1]; serie = parseInt(m[2]); code = m[3]; }
   else { montrerVerdict("v-no", "❌", "QR NON RECONNU", "Ce QR n'est pas un carton MANAPRINT."); return; }
 
@@ -1406,12 +1411,14 @@ function afficherResultat(res) {
     "PAS_ACTIF":    ["v-warn", "\ud83d\udd52", "PAS ENCORE ACTIF"],
     "TERMINE":      ["v-no", "\u26d4", "TOURNOI TERMIN\u00c9"],
   };
-  const [cls, emo, tit] = map[res.statut] || ["v-no", "\u2754", res.statut];
+  let [cls, emo, tit] = map[res.statut] || ["v-no", "\u2754", res.statut];
   let detail = res.message || "";
   if (res.statut === "VALIDE") {
     detail += " Comparez ses num\u00e9ros avec les " + tirees.length + " boules tir\u00e9es.";
   }
+  if (res.statut === "VALIDE" && dernierCarton) tit = "CARTON N\u00b0 " + dernierCarton + " GAGNANT";
   montrerVerdict(cls, emo, tit, detail);
+  annoncerGain(res);
   // 🎨 pastille de la couleur officielle du carton
   if (res.couleur_nom && res.couleur_hex) {
     const pc = document.getElementById("v-couleur");
@@ -1429,11 +1436,43 @@ function verifManuel() {
                    "Entre le N\u00b0 du carton ET son code \u00e0 6 lettres (imprim\u00e9s sous le QR).");
     return;
   }
+  dernierCarton = serie;
   fetch("/api/verifier-carton-code", {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ serie: serie, code: code })
   }).then(r => r.json()).then(afficherResultat)
     .catch(() => montrerVerdict("v-no", "\u26a0\ufe0f", "ERREUR", "Impossible de v\u00e9rifier (connexion ?)."));
+}
+
+// 📣 20/12 (Maeva) : annonce du gagnant — « les 2, au choix des organisateurs »
+let dernierCarton = 0;
+let ANNONCE_GAIN = "voix";
+try { ANNONCE_GAIN = localStorage.getItem("mp_annonce_gain") || "voix"; } catch (e) {}
+function majChoixAnnonce() {
+  document.querySelectorAll("#choix-annonce [data-annonce]").forEach(function (b) {
+    var on = b.getAttribute("data-annonce") === ANNONCE_GAIN;
+    b.style.background = on ? "#16a34a" : "";
+    b.style.color = on ? "#fff" : "";
+    b.style.fontWeight = on ? "800" : "";
+  });
+}
+function choisirAnnonce(mode) {
+  ANNONCE_GAIN = mode;
+  try { localStorage.setItem("mp_annonce_gain", mode); } catch (e) {}
+  majChoixAnnonce();
+}
+function annoncerGain(res) {
+  if (ANNONCE_GAIN !== "voix" || !res) return;
+  var t = "";
+  if (res.statut === "VALIDE") {
+    t = (dernierCarton ? "Carton numéro " + dernierCarton + ", " : "Carton ") + "gagnant !";
+    // la couleur officielle reste secrète (sécurité silencieuse) : jamais dite à voix haute
+  } else if (res.statut === "DEJA_RECLAME") {
+    t = "Attention, ce carton a déjà été réclamé.";
+  } else {
+    t = "Carton non valide.";
+  }
+  parlerAvecAppareil(t);
 }
 
 function montrerVerdict(cls, emoji, titre, detail) {
@@ -1447,6 +1486,7 @@ function montrerVerdict(cls, emoji, titre, detail) {
 }
 
 initJeux();
+majChoixAnnonce();
 // 🎱 20/12 (Maeva) : ouvert depuis le QR d'un carton (/caller/<soirée>) ->
 // le CALLER se règle tout seul sur le jeu de la soirée.
 (function () {
