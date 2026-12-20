@@ -68,6 +68,9 @@ JEUX_AVEC_QR = {   # vérifié au scan le 19-20/12 (dessin du jeu + QR automatiq
     "tureia_ranihei", "unite", "vai", "valider", "valider_halloween", "vanille", "vanira", 
     "vision", "voeux", "win", "win_casino", "win_classic", "wiz", "wiz_classic", "wow4", 
     "wow4_classic", "wow6", "wow6_classic", "yes", "zin", 
+
+    # 20/12 : les 15 derniers (QR posé par le dessin ou en retirant un chiffre)
+    "alalia", "cristal", "gun", "hunter", "papeari", "perle", "tifai", "tiki", "ukulele", "echec_et_mat", "fleche", "pomare", "triple_inia", "volley", "wowowo",
 }
 
 COULEURS = [("ROUGE", "#D32F2F"), ("BLEU", "#1E63C8"), ("VERT", "#2E7D32"), ("ROSE", "#E91E63"),
