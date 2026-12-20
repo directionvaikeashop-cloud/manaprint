@@ -8,3 +8,4 @@ svglib==2.0.2
 pikepdf==9.4.2
 pypdf
 numpy
+scipy
