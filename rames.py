@@ -447,6 +447,105 @@ def caller_app_sw():
     return rep
 
 
+# 📲 20/12 : PLAY STORE — page de confidentialité + lien de confiance Android
+_CONFIDENTIALITE = """<!doctype html><html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MANAPRINT CALLER — Politique de confidentialité</title>
+<style>body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:720px;margin:0 auto;padding:24px;line-height:1.6;color:#1f2937}
+h1{font-size:1.5rem}h2{font-size:1.1rem;margin-top:1.6rem}</style></head><body>
+<h1>MANAPRINT CALLER — Politique de confidentialité</h1>
+<p>Dernière mise à jour : 20 décembre 2026.</p>
+<p>MANAPRINT CALLER est une application de tirage de boules de bingo éditée par EI TUKEA IMPORT
+(Papeete, Polynésie française). Cette page explique quelles données l'application utilise.</p>
+<h2>Aucun compte, aucune publicité</h2>
+<p>L'application ne demande ni inscription, ni nom, ni adresse e-mail. Elle n'affiche aucune publicité
+et ne contient aucun outil de suivi publicitaire.</p>
+<h2>Données traitées</h2>
+<ul>
+<li><b>Tirage des boules</b> : chaque boule est tirée par notre serveur et enregistrée (numéro, heure,
+identifiant de partie) pour servir de preuve en cas de contestation. Ces données ne permettent pas
+d'identifier une personne.</li>
+<li><b>Vérification d'un carton</b> : quand vous scannez le QR code d'un carton, son numéro de série et
+son code sont envoyés à notre serveur pour dire s'il est authentique. Un carton validé comme gagnant
+est marqué « réclamé ».</li>
+<li><b>Caméra</b> : la caméra sert uniquement à lire le QR code d'un carton, sur votre téléphone.
+Aucune image n'est enregistrée ni envoyée.</li>
+<li><b>Réglages</b> : vos choix (voix, langue, programme de la soirée) restent enregistrés sur votre
+téléphone uniquement.</li>
+</ul>
+<h2>Partage</h2>
+<p>Nous ne vendons ni ne partageons aucune donnée. Les données de tirage et de vérification sont
+hébergées par notre prestataire d'hébergement pour faire fonctionner le service.</p>
+<h2>Contact</h2>
+<p>EI TUKEA IMPORT — Papeete, Polynésie française — Tél. 89 22 23 05 — site : manaprint.app</p>
+</body></html>"""
+
+
+@bp.route("/caller-app/confidentialite")
+def caller_app_confidentialite():
+    from flask import Response
+    return Response(_CONFIDENTIALITE, mimetype="text/html")
+
+
+def _android_conf():
+    try:
+        with _db().get_db() as c:
+            c.execute("CREATE TABLE IF NOT EXISTS android_app (id INTEGER PRIMARY KEY, paquet TEXT, empreinte TEXT)")
+            r = c.execute("SELECT paquet, empreinte FROM android_app WHERE id=1").fetchone()
+            return (r[0], r[1]) if r else ("", "")
+    except Exception:
+        return ("", "")
+
+
+@bp.route("/.well-known/assetlinks.json")
+def assetlinks():
+    """Lien de confiance entre l'application Android et manaprint.app
+    (sans lui, l'application s'ouvrirait avec une barre d'adresse)."""
+    paquet, empreinte = _android_conf()
+    if not paquet or not empreinte:
+        return jsonify([])
+    emp = [e.strip().upper() for e in empreinte.replace("\n", ",").split(",") if e.strip()]
+    return jsonify([{"relation": ["delegate_permission/common.handle_all_urls"],
+                     "target": {"namespace": "android_app", "package_name": paquet,
+                                "sha256_cert_fingerprints": emp}}])
+
+
+@bp.route("/caller-app/android", methods=["GET", "POST"])
+def caller_app_android():
+    """Page admin : coller ici le nom du paquet et l'empreinte SHA-256 donnés par PWABuilder."""
+    if not session.get("admin"):
+        return redirect("/")
+    msg = ""
+    if request.method == "POST":
+        paquet = (request.form.get("paquet") or "").strip()
+        emp = (request.form.get("empreinte") or "").strip()
+        if not re.fullmatch(r"[a-zA-Z][\w]*(\.[a-zA-Z][\w]*)+", paquet):
+            msg = "❌ Nom du paquet invalide (exemple : app.manaprint.caller)."
+        elif not re.fullmatch(r"([0-9A-Fa-f]{2}:){31}[0-9A-Fa-f]{2}(\s*,\s*([0-9A-Fa-f]{2}:){31}[0-9A-Fa-f]{2})*", emp):
+            msg = "❌ Empreinte invalide : 32 paires séparées par « : » (ex. AB:CD:…)."
+        else:
+            with _db().get_db() as c:
+                c.execute("CREATE TABLE IF NOT EXISTS android_app (id INTEGER PRIMARY KEY, paquet TEXT, empreinte TEXT)")
+                c.execute("INSERT OR REPLACE INTO android_app (id, paquet, empreinte) VALUES (1, ?, ?)", (paquet, emp))
+            msg = "✅ Enregistré. Vérifie : manaprint.app/.well-known/assetlinks.json"
+    paquet, emp = _android_conf()
+    import html as _h
+    from flask import Response
+    return Response("""<!doctype html><html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Application Android — CALLER</title></head>
+<body style="font-family:system-ui;max-width:640px;margin:0 auto;padding:20px">
+<h2>📲 Application Android — lien de confiance</h2>
+<p>Colle ici ce que PWABuilder t'a donné (fichier <b>assetlinks.json</b> du dossier téléchargé) :</p>
+<form method="post">
+<label>Nom du paquet (package_name)<br><input name="paquet" value="%s" style="width:100%%;padding:10px;font-size:1rem"></label><br><br>
+<label>Empreinte SHA-256 (sha256_cert_fingerprints)<br><textarea name="empreinte" rows="3" style="width:100%%;padding:10px;font-size:.9rem">%s</textarea></label><br><br>
+<button style="padding:12px 20px;font-size:1rem;background:#16a34a;color:#fff;border:0;border-radius:10px">Enregistrer</button>
+</form><p>%s</p>
+<p style="color:#64748b;font-size:.9rem">Si Google Play signe lui-même l'application, ajoute aussi son empreinte
+(Play Console → Configuration → Intégrité de l'application → certificat de signature), séparée par une virgule.</p>
+</body></html>""" % (_h.escape(paquet), _h.escape(emp), _h.escape(msg)), mimetype="text/html")
+
+
 @bp.route("/V/<ev>/<int:serie>/<code>")
 def qr_compact(ev, serie, code):
     """Les QR compacts (KEA, QUINES 90…) écrivent l'adresse en majuscules :
