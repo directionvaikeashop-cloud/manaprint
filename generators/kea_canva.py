@@ -48,6 +48,14 @@ DECAL_Y = (PAGE_H - PAGE_H * ECHELLE) / 2.0
 _DEJA = set()
 
 
+try:
+    from generators import securite as _sec
+except Exception:
+    try:
+        import securite as _sec
+    except Exception:
+        _sec = None
+
 def _numeros(rng):
     t = None
     for _ in range(500):
@@ -101,12 +109,16 @@ def _modele(c):
     c._kea_modele = True
 
 
-def _billet(c, ox, oy, serie, nums, col):
+def _billet(c, ox, oy, serie, nums, col, evenement_id=""):
     _modele(c)
     c.saveState()
     c.translate(ox, oy)
     c.doForm("KEA_CANVA")
     _txt(c, "N\u00b0 %06d" % serie, 7.937008, 139.748, "Helvetica", 4.4, colors.Color(.4, .4, .4))
+    # 🔳 20/12 (Maeva) : QR en haut à droite, dans le blanc à côté des images —
+    # la grille, les lettres et les images ne bougent pas.
+    if evenement_id and _sec and hasattr(_sec, "carton_qr_compact"):
+        _sec.carton_qr_compact(c, 183.6, 124.0, 18.6, evenement_id, serie, marge=1.3)
     for (x, y, t), n in zip(CASES, nums):
         s_ = str(n)
         w_ = c.stringWidth(s_, POLICE_NUM, t)
@@ -147,7 +159,7 @@ def generer_pdf(nb_cartes=None, nb_tickets=None, serie_start=1, theme="", couleu
                 break
             ox = (idx % COLS) * CELL_W
             oy = (RANGS - 1 - idx // COLS) * CELL_H
-            _billet(c, ox, oy, serie, _numeros(rng), NOIR)
+            _billet(c, ox, oy, serie, _numeros(rng), NOIR, evenement_id)
             serie += 1
             faits += 1
         c.setStrokeColor(colors.Color(0.5, 0.5, 0.5)); c.setLineWidth(0.3); c.setDash(2, 2)
