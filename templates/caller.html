@@ -151,6 +151,12 @@
       <details style="margin-top:.6rem;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:.35rem .6rem">
         <summary style="cursor:pointer;font-size:.9rem;font-weight:600">🎙️ Choisir la voix du crieur</summary>
         <div style="display:flex;flex-direction:column;gap:.45rem;padding:.6rem .1rem">
+          <label style="font-size:.82rem">🌍 Langue des annonces
+            <select id="langue-voix" onchange="changerLangue(this.value)" style="width:100%;padding:.45rem;border-radius:6px;border:1px solid #ccc;font-size:.85rem;color:#123">
+              <option value="fr">🇫🇷 Français</option>
+              <option value="es">🇪🇸 Español</option>
+              <option value="en">🇬🇧 English</option>
+            </select></label>
           <select id="choix-voix" onchange="changerVoix()" style="padding:.5rem;border-radius:6px;border:1px solid #ccc;font-size:.9rem;color:#123"></select>
           <label style="font-size:.82rem">Qui annonce les boules
             <select id="source-voix" onchange="changerSourceVoix()" style="width:100%;padding:.45rem;border-radius:6px;border:1px solid #ccc;font-size:.85rem;color:#123">
@@ -763,10 +769,31 @@ try {
   VOIX_PREF.rate = parseFloat(localStorage.getItem("mp_voix_rate") || "0.85") || 0.85;
   VOIX_PREF.pitch = parseFloat(localStorage.getItem("mp_voix_pitch") || "1") || 1.0;
 } catch (e) {}
+// 🌍 20/12 (Maeva) : langue des annonces au choix — français (bande + voix de Tatie),
+// espagnol ou anglais (voix du téléphone dans la langue choisie).
+var LANGUE = "fr";
+try { LANGUE = localStorage.getItem("mp_langue") || "fr"; } catch (e) {}
+var LANG_CODE = { fr: "fr-FR", es: "es-ES", en: "en-US" };
+var TXT = {
+  gagnant: { fr: "Carton numéro {n}, gagnant !", es: "¡Cartón número {n}, ganador!", en: "Card number {n}, winner!" },
+  gagnant0: { fr: "Carton gagnant !", es: "¡Cartón ganador!", en: "Winning card!" },
+  deja: { fr: "Attention, ce carton a déjà été réclamé.", es: "Atención, este cartón ya fue reclamado.", en: "Attention, this card has already been claimed." },
+  invalide: { fr: "Carton non valide.", es: "Cartón no válido.", en: "Invalid card." },
+  partie: { fr: "Partie {n} : ", es: "Partida {n}: ", en: "Game {n}: " },
+  fin: { fr: "C'était la dernière partie de la soirée. Merci à tous !", es: "Era la última partida de la noche. ¡Gracias a todos!", en: "That was the last game of the night. Thank you all!" },
+  essai: { fr: "Bonsoir à tous, bienvenue au loto !", es: "¡Buenas noches a todos, bienvenidos al bingo!", en: "Good evening everyone, welcome to bingo!" }
+};
+function T(cle, n) { var t = (TXT[cle] || {})[LANGUE] || (TXT[cle] || {}).fr || ""; return t.replace("{n}", n); }
+function changerLangue(l) {
+  LANGUE = LANG_CODE[l] ? l : "fr";
+  try { localStorage.setItem("mp_langue", LANGUE); } catch (e) {}
+  if (typeof remplirChoixVoix === "function") remplirChoixVoix();
+}
 function voixFrancaises() {
   try {
+    var pre = LANGUE || "fr";
     return window.speechSynthesis.getVoices().filter(function (v) {
-      return (v.lang || "").toLowerCase().indexOf("fr") === 0;
+      return (v.lang || "").toLowerCase().indexOf(pre) === 0;
     });
   } catch (e) { return []; }
 }
@@ -861,7 +888,7 @@ function voixChoisie() {
   return vs[0];
 }
 function reglerUtterance(u) {
-  u.lang = "fr-FR"; u.rate = VOIX_PREF.rate; u.pitch = VOIX_PREF.pitch; u.volume = 1.0;
+  u.lang = LANG_CODE[LANGUE] || "fr-FR"; u.rate = VOIX_PREF.rate; u.pitch = VOIX_PREF.pitch; u.volume = 1.0;
   var v = voixChoisie();
   if (v) u.voice = v;
 }
@@ -905,7 +932,7 @@ function changerHauteurVoix(val) {
 function essayerVoix() {
   try {
     window.speechSynthesis.cancel();
-    var u = new SpeechSynthesisUtterance("Le quarante-quatre\u2026 quarante-quatre ! Et le sept, le petit sept !");
+    var u = new SpeechSynthesisUtterance(LANGUE === "fr" ? "Le quarante-quatre\u2026 quarante-quatre ! Et le sept, le petit sept !" : T("essai") + " 44... 7!");
     reglerUtterance(u);
     window.speechSynthesis.speak(u);
   } catch (e) {}
@@ -1150,6 +1177,7 @@ function parlerBoule(n) {
     } catch (e) {}
     return;
   }
+  if (LANGUE !== "fr") { parlerAvecAppareil(String(n)); return; }
   if (SOURCE_VOIX === "appareil") { parlerAvecAppareil(nombreEnLettres(n)); return; }
   if (jouerBande(n)) return;  // la bande audio d'abord : elle sort sur la JBL
   // 🎙️ la bande est en route ? on lui garde l'annonce plutôt que d'appeler le robot
@@ -1489,12 +1517,12 @@ function annoncerGain(res) {
   if (ANNONCE_GAIN !== "voix" || !res) return;
   var t = "";
   if (res.statut === "VALIDE") {
-    t = (dernierCarton ? "Carton numéro " + dernierCarton + ", " : "Carton ") + "gagnant !";
+    t = dernierCarton ? T("gagnant", dernierCarton) : T("gagnant0");
     // la couleur officielle reste secrète (sécurité silencieuse) : jamais dite à voix haute
   } else if (res.statut === "DEJA_RECLAME") {
-    t = "Attention, ce carton a déjà été réclamé.";
+    t = T("deja");
   } else {
-    t = "Carton non valide.";
+    t = T("invalide");
   }
   parlerAvecAppareil(t);
 }
@@ -1555,7 +1583,7 @@ function progAller(i, silencieux) {
   var k = PROG.liste[i], sel = document.getElementById("jeu");
   if (sel.value !== k) { sel.value = k; changerJeu(); }
   progAfficher();
-  if (!silencieux && ANNONCE_GAIN === "voix") parlerAvecAppareil("Partie " + (i + 1) + " : " + JEUX[k].nom.split("·")[0]);
+  if (!silencieux && ANNONCE_GAIN === "voix") parlerAvecAppareil(T("partie", i + 1) + JEUX[k].nom.split("·")[0]);
 }
 var progMinuteur = null, progGagnes = {};
 function progAnnulerSuite() {
@@ -1568,7 +1596,7 @@ function progApresGain() {
   if (progGagnes[cle]) return;
   progGagnes[cle] = 1;
   if (PROG.idx + 1 >= PROG.liste.length) {
-    setTimeout(function () { if (ANNONCE_GAIN === "voix") parlerAvecAppareil("C'était la dernière partie de la soirée. Merci à tous !"); }, 4000);
+    setTimeout(function () { if (ANNONCE_GAIN === "voix") parlerAvecAppareil(T("fin")); }, 4000);
     return;
   }
   var reste = 10, a = document.getElementById("prog-actuel");
@@ -1597,6 +1625,7 @@ function montrerVerdict(cls, emoji, titre, detail) {
 initJeux();
 majChoixAnnonce();
 progInit();
+try { document.getElementById("langue-voix").value = LANGUE; } catch (e) {}
 // 🎱 20/12 (Maeva) : ouvert depuis le QR d'un carton (/caller/<soirée>) ->
 // le CALLER se règle tout seul sur le jeu de la soirée.
 (function () {
