@@ -242,6 +242,13 @@ def _dessiner_ticket(c, x0, y0, nums, couleur_hex, serie, telephone="",
             c.setFont(_POLICE_NUM, _t_num)
             c.drawCentredString(_cx, _ny - _t_num * 0.34, str(_n))
 
+    # 🔳 20/12 : le QR MANAPRINT dans le blanc libre en haut à gauche (à gauche du titre)
+    if _sec is not None and not _sec.sans_qr_actif() and not _sec.signature_active():
+        _q = 14.0 * mm
+        _qx = _px + 0.108 * _pw - _q / 2
+        _qy = _py + 0.815 * _ph - _q / 2
+        _sec.carton_qr_compact(c, _qx, _qy, _q, evenement_id, serie)
+
     # ═══ LA SÉRIE, dans le pied du ticket ═══
     c.setFillColor(gris_ch)
     _tb = 9.0
