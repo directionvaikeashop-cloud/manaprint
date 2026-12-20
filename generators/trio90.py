@@ -44,9 +44,9 @@ except Exception:
     except Exception:
         _POLICE_ECO = "Helvetica"
 POLICE = _POLICE_ECO
-_GRIS_ECO = colors.Color(0.40, 0.40, 0.40)
+_GRIS_ECO = colors.Color(0, 0, 0)   # 16/12 : chiffres noir franc
 _POLICE_P15 = "Helvetica-Bold"
-_GRIS_P15 = colors.Color(0.14, 0.14, 0.14)
+_GRIS_P15 = colors.Color(0, 0, 0)
 
 
 def _style_chiffres(style):
@@ -172,11 +172,23 @@ def _dessiner_feuille(c, cartes, series, couleurs, style="eco"):
         c.translate(px, py)
         c.doForm(nom)
         c.restoreState()
-        # les 4 lignes grises qui separent les 5 rangees (comme la maquette)
-        c.setStrokeColor(colors.Color(0.80, 0.80, 0.80)); c.setLineWidth(0.4)
-        for _k in (1, 2, 3, 4):
+        # 16/12 (Maeva) : traits intérieurs bien lisibles + encadrement fermé en trait plein
+        c.saveState()
+        c.setStrokeColor(colors.Color(0.30, 0.30, 0.30)); c.setLineWidth(1.1)
+        for _k in range(1, NB_GRILLES):
             _ly = py + CELL_H - ROWS_FY[_k] * CELL_H
             c.line(px + COL_X0 * CELL_W, _ly, px + COL_X1 * CELL_W, _ly)
+        c.setLineWidth(0.8)
+        _yh = py + CELL_H - ROWS_FY[0] * CELL_H; _yb = py + CELL_H - ROWS_FY[NB_GRILLES] * CELL_H
+        for _j in range(1, len(PLAGES)):
+            _lx = px + (COL_X0 + _j * (COL_X1 - COL_X0) / len(PLAGES)) * CELL_W
+            c.line(_lx, _yh, _lx, _yb)
+        c.setFillColor(colors.white)
+        c.rect(px + COL_X0 * CELL_W - 2, _yh - 0.4, (COL_X1 - COL_X0) * CELL_W + 4, 3.2, stroke=0, fill=1)
+        c.rect(px + COL_X0 * CELL_W - 2, _yb - 2.8, (COL_X1 - COL_X0) * CELL_W + 4, 3.2, stroke=0, fill=1)
+        c.setLineWidth(1.4)
+        c.rect(px + COL_X0 * CELL_W, _yb, (COL_X1 - COL_X0) * CELL_W, _yh - _yb, stroke=1, fill=0)
+        c.restoreState()
         grilles = cartes[gi_c]
         for gi in range(NB_GRILLES):
             fy_top = ROWS_FY[gi]; fy_bot = ROWS_FY[gi + 1]
