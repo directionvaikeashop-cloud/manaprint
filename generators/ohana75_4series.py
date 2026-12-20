@@ -119,6 +119,36 @@ def _gen_carte(rng):
     return carte
 
 
+# 🔳 19/12 (Maeva) : QR de vérification PAR GRILLE, dans la case centrale libre.
+try:
+    from generators import securite as _sec
+except Exception:
+    try:
+        import securite as _sec
+    except Exception:
+        _sec = None
+
+
+def _qr_case_centrale(c, cxN, cyN, larg, haut, evenement_id, serie, police, t_serie, avec_code):
+    """20/12 (Maeva) : le QR REMPLIT la case du milieu (le plus grand possible sans
+    toucher les traits), N° de série à droite. Renvoie True si posé."""
+    if not (_sec and evenement_id and hasattr(_sec, "carton_qr_compact")):
+        return False
+    marge = 1.6
+    q = haut - 2 * marge - 3.2                     # hauteur de la case moins traits et blanc
+    gauche = cxN - larg / 2.0
+    xq = gauche + marge + 2.6
+    yq = cyN - q / 2.0
+    if not _sec.carton_qr_compact(c, xq, yq, q, evenement_id, serie, marge=marge):
+        return False
+    xs = (xq + q + marge + cxN + larg / 2.0) / 2.0
+    c.setFillColor(GRIS)
+    c.setFont(police, t_serie)
+    c.drawCentredString(xs, cyN + t_serie * 0.25, "N°")
+    c.drawCentredString(xs, cyN - t_serie * 1.05, "%05d" % serie)
+    return True
+
+
 def generer_pdf(nb_cartes=None, nb_tickets=None, serie_start=1, theme="", couleur=True,
                 nom_evenement="", titre_jeu="", couleur_perso="", date_lieu="",
                 telephone="", page_start=1, evenement_id="", style="", motif="",
@@ -177,9 +207,11 @@ def generer_pdf(nb_cartes=None, nb_tickets=None, serie_start=1, theme="", couleu
                 # case centrale (N du milieu) = N° de série
                 cxN = COL_X[CC * 5 + 2]
                 cyN = ROW_Y[CR * 5 + _FREE_ROW]
-                c.setFillColor(GRIS)
-                c.setFont(POLICE_NUM, 9.0)
-                c.drawCentredString(cxN, cyN - 9.0 * 0.34, "N° %05d" % serie)
+                if not _qr_case_centrale(c, cxN, cyN, COL_X[1] - COL_X[0], ROW_Y[0] - ROW_Y[1],
+                                         evenement_id, serie, POLICE_NUM, 8.0, False):
+                    c.setFillColor(GRIS)
+                    c.setFont(POLICE_NUM, 9.0)
+                    c.drawCentredString(cxN, cyN - 9.0 * 0.34, "N° %05d" % serie)
                 # 🖊️ personnalisation À DROITE du titre « OHANA 75 » de cette carte
                 if _PERSO:
                     _tcy = _ROW_PX[CR * 5] - 106     # centre exact des glyphes du titre « OHANA 75 »
