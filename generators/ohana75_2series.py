@@ -39,6 +39,12 @@ try:
     POLICE_COND = "DJCONDB"
 except Exception:
     POLICE_COND = "Helvetica-Bold"
+# 💧 (Maeva) 2e chiffre : écriture toujours bien visible mais plus fine -> économie d'encre
+try:
+    pdfmetrics.registerFont(TTFont("DJVECO2", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"))
+    POLICE_COND = "DJVECO2"
+except Exception:
+    pass
 GRIS = colors.Color(0.42, 0.42, 0.42)
 
 PLAGES = [("B", 1, 15), ("I", 16, 30), ("N", 31, 45), ("G", 46, 60), ("O", 61, 75)]
@@ -132,6 +138,36 @@ def _gen_carte(rng):
     return carte
 
 
+# 🔳 19/12 (Maeva) : QR de vérification PAR GRILLE, dans la case centrale libre.
+try:
+    from generators import securite as _sec
+except Exception:
+    try:
+        import securite as _sec
+    except Exception:
+        _sec = None
+
+
+def _qr_case_centrale(c, cxN, cyN, larg, haut, evenement_id, serie, police, t_serie, avec_code):
+    """20/12 (Maeva) : le QR REMPLIT la case du milieu (le plus grand possible sans
+    toucher les traits), N° de série à droite. Renvoie True si posé."""
+    if not (_sec and evenement_id and hasattr(_sec, "carton_qr_compact")):
+        return False
+    marge = 1.6
+    q = haut - 2 * marge - 3.2                     # hauteur de la case moins traits et blanc
+    gauche = cxN - larg / 2.0
+    xq = gauche + marge + 2.6
+    yq = cyN - q / 2.0
+    if not _sec.carton_qr_compact(c, xq, yq, q, evenement_id, serie, marge=marge):
+        return False
+    xs = (xq + q + marge + cxN + larg / 2.0) / 2.0
+    c.setFillColor(GRIS)
+    c.setFont(police, t_serie)
+    c.drawCentredString(xs, cyN + t_serie * 0.25, "N°")
+    c.drawCentredString(xs, cyN - t_serie * 1.05, "%05d" % serie)
+    return True
+
+
 def generer_pdf(nb_cartes=None, nb_tickets=None, serie_start=1, theme="", couleur=True,
                 nom_evenement="", titre_jeu="", couleur_perso="", date_lieu="",
                 telephone="", page_start=1, evenement_id="", style="", motif="",
@@ -191,13 +227,23 @@ def generer_pdf(nb_cartes=None, nb_tickets=None, serie_start=1, theme="", couleu
                     c.drawCentredString(cx + CIRC_DX, cy - T_GROS * 0.34, str(petit))
                     # 2e chiffre (à droite) — autre police (DejaVu Condensed Bold)
                     c.setFont(POLICE_COND, T_PETIT)
-                    c.drawCentredString(cx + RIGHT_DX, cy - T_PETIT * 0.34, str(grand))
+                    if POLICE_COND == "DJVECO2":
+                        # écriture fine + léger contour : bien voyante, moins d'encre qu'un gras plein
+                        _w = stringWidth(str(grand), POLICE_COND, T_PETIT)
+                        _t = c.beginText(cx + RIGHT_DX - _w / 2.0, cy - T_PETIT * 0.34)
+                        _t.setFont(POLICE_COND, T_PETIT); _t.setTextRenderMode(2)
+                        c.saveState(); c.setStrokeColor(c._fillColorObj); c.setLineWidth(0.45)
+                        _t.textOut(str(grand)); c.drawText(_t); c.restoreState()
+                    else:
+                        c.drawCentredString(cx + RIGHT_DX, cy - T_PETIT * 0.34, str(grand))
             # case centrale (N du milieu) = N° de série
             cxN = COL_X[2]
             cyN = rows_y[_FREE_ROW]
-            c.setFillColor(GRIS)
-            c.setFont(POLICE_NUM, 11.0)
-            c.drawCentredString(cxN, cyN - 11.0 * 0.34, "N° %05d" % serie)
+            if not _qr_case_centrale(c, cxN, cyN, COL_X[1] - COL_X[0], rows_y[0] - rows_y[1],
+                                     evenement_id, serie, POLICE_NUM, 10.0, True):
+                c.setFillColor(GRIS)
+                c.setFont(POLICE_NUM, 11.0)
+                c.drawCentredString(cxN, cyN - 11.0 * 0.34, "N° %05d" % serie)
             # 🖊️ personnalisation À DROITE du titre « OHANA 75 » de cette carte
             if _PERSO:
                 _tcy = _ROW_PX[k][0] - 146          # centre du titre de la carte k
