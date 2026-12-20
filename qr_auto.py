@@ -1,0 +1,376 @@
+# -*- coding: utf-8 -*-
+"""🔳 QR AUTOMATIQUE SUR CHAQUE BILLET (20/12, demandes Maeva)
+
+Pour les jeux dont le dessin ne pose pas encore de QR, on lit chaque feuille
+déjà fabriquée et, pour chaque « N° de série » trouvé, on pose le QR de
+vérification DANS LE BILLET de ce N° :
+
+  1. dans une CASE VIDE de la grille (rien ne bouge) ;
+  2. sinon dans une case de la grille SANS chiffre (case barrée, décor) ;
+  3. sinon — « retire un chiffre et place le QR CODE » (Maeva, 20/12) — on
+     retire UN chiffre (celui dont la case/bulle est la plus grande, au plus
+     près du centre du billet) et le QR prend sa place, dans sa case.
+
+Jamais dans la marge, jamais hors du billet. Si rien ne convient, le billet
+reste sans QR (compté dans « sans »).
+"""
+import io
+import re
+
+MM = 72 / 25.4
+QR_MIN = 6.0 * MM          # en dessous, un téléphone ne lit plus de façon sûre
+QR_MAX = 20.0 * MM         # 2 cm × 2 cm (demande Maeva)
+MARGE = 1.2                # blanc autour du QR (zone de silence), en points
+_RX_SERIE = re.compile(r"N\s*[°ºo]\s*\.?\s*(\d{3,7})")
+_RX_LONG = re.compile(r"(?<!\d)(\d{5,7})(?!\d)")
+_RX_NOMBRE = re.compile(r"(?<!\d)(\d{1,3})(?!\d)")
+
+
+def _boites(tp, i0, i1):
+    out = []
+    for k in range(i0, i1 + 1):
+        try:
+            b = tp.get_charbox(k)
+            if b and b[2] > b[0] and b[3] > b[1]:
+                out.append(b)
+        except Exception:
+            pass
+    if not out:
+        return None
+    return (min(b[0] for b in out), min(b[1] for b in out), max(b[2] for b in out), max(b[3] for b in out))
+
+
+def _textes(page):
+    """(series, nombres) : series = [(serie, x, y)], nombres = [(x0, y0, x1, y1)] des gros chiffres."""
+    series, nombres = [], []
+    try:
+        tp = page.get_textpage()
+        n = tp.count_chars()
+        txt = tp.get_text_range(0, n) if n else ""
+        pris = []
+        for m in _RX_SERIE.finditer(txt):
+            b = _boites(tp, m.start(1), m.end(1) - 1)
+            if b:
+                series.append((int(m.group(1)), (b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0))
+                pris.append((m.start(1), m.end(1)))
+        if not series:
+            # billets qui impriment le N° sans « N° » (ex. STAR : « 000001 »)
+            cand = []
+            for m in _RX_LONG.finditer(txt):
+                b = _boites(tp, m.start(1), m.end(1) - 1)
+                if b and (b[3] - b[1]) < 9:          # petit texte discret
+                    cand.append((int(m.group(1)), (b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0, m.start(1), m.end(1)))
+            vals = sorted(set(c[0] for c in cand))
+            if vals and (len(vals) == 1 or vals[-1] - vals[0] < 3 * len(vals)):
+                series = [(c[0], c[1], c[2]) for c in cand]
+                pris = [(c[3], c[4]) for c in cand]
+        for m in _RX_NOMBRE.finditer(txt):
+            if any(a <= m.start(1) < z for a, z in pris):
+                continue
+            b = _boites(tp, m.start(1), m.end(1) - 1)
+            if b and (b[3] - b[1]) >= 9:               # un vrai chiffre de jeu (gros)
+                nombres.append(b)
+        tp.close()
+    except Exception:
+        pass
+    return series, nombres
+
+
+class _Page:
+    def __init__(self, page, W, H, dpi=90):
+        import numpy as np
+        from scipy import ndimage
+        self.np = np
+        self.W, self.H = W, H
+        self.s = s = dpi / 72.0
+        bm = page.render(scale=s, grayscale=True, no_smoothtext=True, no_smoothpath=True)
+        a = np.asarray(bm.to_pil().convert("L"))
+        bm.close()
+        self.encre = a < 215
+        self.lab, n = ndimage.label(~self.encre)
+        self.bord = set(np.unique(np.concatenate([self.lab[0], self.lab[-1], self.lab[:, 0], self.lab[:, -1]])).tolist())
+        self.objets = ndimage.find_objects(self.lab)
+
+    # conversions points <-> pixels
+    def px(self, x, y):
+        return int(round(x * self.s)), int(round((self.H - y) * self.s))
+
+    def pt_box(self, sl):
+        s = self.s
+        return (sl[1].start / s, self.H - sl[0].stop / s, sl[1].stop / s, self.H - sl[0].start / s)
+
+    def label_autour(self, x0, y0, x1, y1, pad=3):
+        """Label blanc majoritaire juste autour d'une boîte (en points)."""
+        np = self.np
+        X0, Y1 = self.px(x0, y0)
+        X1, Y0 = self.px(x1, y1)
+        h, w = self.lab.shape
+        a0, a1 = max(0, Y0 - pad), min(h, Y1 + pad + 1)
+        b0, b1 = max(0, X0 - pad), min(w, X1 + pad + 1)
+        f = self.lab[a0:a1, b0:b1].copy()
+        f[(pad):(f.shape[0] - pad), (pad):(f.shape[1] - pad)] = 0     # seulement l'anneau
+        vals, nb = np.unique(f[f > 0], return_counts=True)
+        if not len(vals):
+            return 0
+        return int(vals[np.argmax(nb)])
+
+    def billet(self, sx, sy):
+        """(label, cadre en points) de la zone blanche du billet qui porte ce N°."""
+        L = self.label_autour(sx - 2, sy - 2, sx + 2, sy + 2, pad=4)
+        if L and L not in self.bord:
+            x0, y0, x1, y1 = self.pt_box(self.objets[L - 1])
+            if (x1 - x0) >= 30 * MM and (y1 - y0) >= 20 * MM:
+                return L, (x0, y0, x1, y1)
+        # N° posé sur le trait du cadre ou dans un petit cartouche : on prend la
+        # zone blanche de billet (grande) la plus proche qui entoure ce N°
+        best = None
+        for i, sl in enumerate(self.objets, start=1):
+            if sl is None or i in self.bord:
+                continue
+            x0, y0, x1, y1 = self.pt_box(sl)
+            if (x1 - x0) < 30 * MM or (y1 - y0) < 20 * MM:
+                continue
+            if not (x0 - 12 <= sx <= x1 + 12 and y0 - 12 <= sy <= y1 + 12):
+                continue
+            aire = (x1 - x0) * (y1 - y0)
+            if best is None or aire < best[0]:
+                best = (aire, i, (x0, y0, x1, y1))
+        if best:
+            return best[1], best[2]
+        return 0, None
+
+    def cases(self, cadre, fond):
+        """Cases rectangulaires fermées dans le billet : [(box_pt, vide, encre_frac)]."""
+        np = self.np
+        out = []
+        bx0, by0, bx1, by1 = cadre
+        for i, sl in enumerate(self.objets, start=1):
+            if sl is None or i in self.bord or i == fond:
+                continue
+            x0, y0, x1, y1 = self.pt_box(sl)
+            cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
+            if not (bx0 <= cx <= bx1 and by0 <= cy <= by1):
+                continue
+            hpx, wpx = sl[0].stop - sl[0].start, sl[1].stop - sl[1].start
+            if min(wpx, hpx) / self.s < QR_MIN + 2 * MARGE + 2 or max(wpx, hpx) > 3.2 * min(wpx, hpx):
+                continue
+            comp = (self.lab[sl] == i)
+            if comp.sum() < 0.50 * wpx * hpx:
+                continue
+            bordure = np.concatenate([comp[1, 1:-1], comp[-2, 1:-1], comp[1:-1, 1], comp[1:-1, -2]])
+            if bordure.size == 0 or bordure.mean() < 0.92:
+                continue
+            m = 3
+            dedans = self.encre[sl[0].start + m:sl[0].stop - m, sl[1].start + m:sl[1].stop - m]
+            if dedans.size == 0:
+                continue
+            out.append(((x0, y0, x1, y1), not dedans.any(), float(dedans.mean())))
+        return out
+
+    def carre_dans(self, L, nb):
+        """Plus grand carré centré sur le chiffre nb, entièrement dans la bulle/case L
+        (le chiffre lui-même compte comme de la place, puisqu'on le retire)."""
+        np = self.np
+        sl = self.objets[L - 1]
+        X0, Y1 = self.px(nb[0], nb[1])
+        X1, Y0 = self.px(nb[2], nb[3])
+        masque = (self.lab == L)
+        masque[max(0, Y0 - 2):Y1 + 3, max(0, X0 - 2):X1 + 3] = True
+        cx, cy = (X0 + X1) // 2, (Y0 + Y1) // 2
+        haut = min(sl[0].stop - sl[0].start, sl[1].stop - sl[1].start)
+        h, w = masque.shape
+        for cote in range(haut, 4, -1):
+            r = cote // 2
+            a0, a1, b0, b1 = cy - r, cy - r + cote, cx - r, cx - r + cote
+            if a0 < 0 or b0 < 0 or a1 > h or b1 > w:
+                continue
+            if masque[a0:a1, b0:b1].all():
+                return (b0 / self.s, self.H - a1 / self.s, cote / self.s)
+        return None
+
+
+def _decoupe_sans_cadre(series, nombres, W, H):
+    """{serie: cadre} pour des billets sans cadre : même pas (largeur/hauteur) entre
+    les N°, et un décalage commun choisi pour que chaque billet ait autant de chiffres."""
+    if not series or not nombres:
+        return {}
+
+    def pas(vals, total):
+        v = sorted(set(round(x) for x in vals))
+        d = [b - a for a, b in zip(v, v[1:]) if b - a > 20]
+        return min(d) if d else total
+    px = pas([t[1] for t in series], W)
+    py = pas([t[2] for t in series], H)
+    centres = [((n[0] + n[2]) / 2.0, (n[1] + n[3]) / 2.0) for n in nombres]
+    best = None
+    for ox in range(-int(px), 1, 4):
+        for oy in range(0, int(py) + 1, 4):
+            comptes = []
+            for (_, sx, sy) in series:
+                x0, x1 = sx + ox, sx + ox + px
+                y1, y0 = sy + oy, sy + oy - py
+                comptes.append(sum(1 for (cx, cy) in centres if x0 <= cx < x1 and y0 < cy <= y1))
+            if min(comptes) == 0:
+                continue
+            note = (sum(comptes), -(max(comptes) - min(comptes)))
+            if best is None or note > best[0]:
+                best = (note, ox, oy)
+    if not best:
+        return {}
+    _, ox, oy = best
+    return {serie: (sx + ox, sy + oy - py, sx + ox + px, sy + oy) for (serie, sx, sy) in series}
+
+
+def _plan_page(pg, W, H, retirer_chiffre=True):
+    """Liste des QR à poser : (qx, qy, q, serie, effacer) ; et nb de billets sans QR."""
+    series, nombres = _textes(pg)
+    if not series:
+        return [], 0
+    vus, uniques = set(), []
+    for t in series:                       # un seul QR par N° de série
+        if t[0] not in vus:
+            vus.add(t[0]); uniques.append(t)
+    P = _Page(pg, W, H)
+    plan, sans = [], 0
+    sans_cadre = None
+    for (serie, sx, sy) in uniques:
+        fond, cadre = P.billet(sx, sy)
+        if not cadre:
+            # billets SANS cadre (ex. CALLER) : on découpe la feuille en billets à
+            # partir de la position régulière des N°
+            if sans_cadre is None:
+                sans_cadre = _decoupe_sans_cadre(uniques, nombres, W, H)
+            cadre = sans_cadre.get(serie)
+            fond = 0
+        if not cadre:
+            sans += 1
+            continue
+        bx0, by0, bx1, by1 = cadre
+        bcx, bcy = (bx0 + bx1) / 2.0, (by0 + by1) / 2.0
+        cases = P.cases(cadre, fond)
+
+        def a_un_nombre(c):
+            x0, y0, x1, y1 = c
+            return any(x0 <= (n[0] + n[2]) / 2.0 <= x1 and y0 <= (n[1] + n[3]) / 2.0 <= y1 for n in nombres)
+
+        choix = None
+        # 1) case vide
+        vides = [c for c in cases if c[1]]
+        if vides:
+            box = max(vides, key=lambda c: (min(min(c[0][2] - c[0][0], c[0][3] - c[0][1]), QR_MAX),
+                                            -abs((c[0][0] + c[0][2]) / 2 - bcx) - abs((c[0][1] + c[0][3]) / 2 - bcy)))[0]
+            choix = ("case", box, None)
+        # 2) case de grille sans chiffre (barrée, décor) — seulement dans une vraie grille
+        if not choix:
+            def semblable(a, b):
+                return (abs((a[2] - a[0]) - (b[2] - b[0])) < 0.15 * (b[2] - b[0])
+                        and abs((a[3] - a[1]) - (b[3] - b[1])) < 0.15 * (b[3] - b[1]))
+            grille = [c for c in cases if sum(1 for d in cases if semblable(d[0], c[0])) >= 4]
+            libres = [c for c in grille if not a_un_nombre(c[0])]
+            if libres:
+                box = min(libres, key=lambda c: (c[2], abs((c[0][0] + c[0][2]) / 2 - bcx) + abs((c[0][1] + c[0][3]) / 2 - bcy)))[0]
+                choix = ("efface_case", box, None)
+        # 3) on retire un chiffre : sa case / sa bulle reçoit le QR
+        if not choix and retirer_chiffre:
+            dans = [nb for nb in nombres
+                    if bx0 <= (nb[0] + nb[2]) / 2.0 <= bx1 and by0 <= (nb[1] + nb[3]) / 2.0 <= by1]
+            cands = []
+            for nb in dans:
+                L = P.label_autour(*nb, pad=3)
+                if not L or L in P.bord or L == fond:
+                    continue           # chiffre posé sur le fond du billet : pas de case à lui
+                r = P.carre_dans(L, nb)
+                if not r:
+                    continue
+                cote = r[2] - 2 * MARGE - 1.0
+                if cote >= QR_MIN:
+                    cands.append((min(cote, QR_MAX), r, nb))
+            if cands:
+                # même place d'un billet à l'autre : la case la plus au CENTRE des chiffres,
+                # parmi celles qui donnent (presque) le plus grand QR
+                gcx = sum((n[0] + n[2]) / 2.0 for n in dans) / len(dans)
+                gcy = sum((n[1] + n[3]) / 2.0 for n in dans) / len(dans)
+                top = max(c[0] for c in cands)
+                bons = [c for c in cands if c[0] >= 0.8 * top]
+                c = min(bons, key=lambda c: abs((c[2][0] + c[2][2]) / 2.0 - gcx) + abs((c[2][1] + c[2][3]) / 2.0 - gcy))
+                choix = ("efface_chiffre", c[1], c[2])
+        if not choix:
+            sans += 1
+            continue
+        kind, box, nb = choix
+        if kind == "efface_chiffre":
+            x, y, cote = box
+            q = min(cote - 2 * MARGE - 1.0, QR_MAX)
+            qx, qy = x + (cote - q) / 2.0, y + (cote - q) / 2.0
+            efface = [(nb[0] - 1.0, nb[1] - 1.0, nb[2] + 1.0, nb[3] + 1.0)]
+        else:
+            x0, y0, x1, y1 = box
+            q = min(min(x1 - x0, y1 - y0) - 2 * MARGE - 2.4, QR_MAX)
+            qx, qy = (x0 + x1 - q) / 2.0, (y0 + y1 - q) / 2.0
+            efface = [(x0 + 0.9, y0 + 0.9, x1 - 0.9, y1 - 0.9)] if kind == "efface_case" else []
+        if q < QR_MIN:
+            sans += 1
+            continue
+        plan.append((qx, qy, q, serie, efface))
+    return plan, sans
+
+
+def poser_qr_cases_vides(pdf_bytes, evenement_id, boites=None, verrou=None, retirer_chiffre=True):
+    """Renvoie (pdf_bytes, nb_qr_poses, nb_billets_sans_qr)."""
+    import pypdfium2 as pdfium
+    import pikepdf
+    from reportlab.pdfgen import canvas
+    from generators import securite as S
+
+    plans = []
+    total_sans = [0]
+
+    def _analyse():
+        d = pdfium.PdfDocument(pdf_bytes)
+        for pi in range(len(d)):
+            pg = d[pi]
+            W, H = pg.get_size()
+            try:
+                plan, sans = _plan_page(pg, W, H, retirer_chiffre)
+            except Exception as e:
+                print("[QR AUTO] page", pi + 1, repr(e))
+                plan, sans = [], 0
+            pg.close()
+            total_sans[0] += sans
+            plans.append((W, H, plan))
+        d.close()
+
+    if verrou is not None:
+        with verrou:
+            _analyse()
+    else:
+        _analyse()
+
+    if not any(p[2] for p in plans):
+        return pdf_bytes, 0, total_sans[0]
+
+    o = io.BytesIO()
+    c = canvas.Canvas(o)
+    for (W, H, plan) in plans:
+        c.setPageSize((W, H))
+        for (qx, qy, q, serie, efface) in plan:
+            c.setFillColorRGB(1, 1, 1)
+            for (x0, y0, x1, y1) in efface:      # le chiffre / la marque retirés
+                c.rect(x0, y0, x1 - x0, y1 - y0, stroke=0, fill=1)
+            S.carton_qr_compact(c, qx, qy, q, evenement_id, serie, marge=MARGE)
+        c.showPage()
+    c.save()
+    calque = pikepdf.open(io.BytesIO(o.getvalue()))
+    doc = pikepdf.open(io.BytesIO(pdf_bytes))
+    n = 0
+    for pi, (W, H, plan) in enumerate(plans):
+        if not plan:
+            continue
+        doc.pages[pi].add_overlay(calque.pages[pi])
+        for (qx, qy, q, serie, efface) in plan:
+            n += 1
+            if boites is not None:
+                boites.append((pi, qx, qy, qx + q, qy + q))
+    out = io.BytesIO()
+    doc.save(out)
+    return out.getvalue(), n, total_sans[0]
