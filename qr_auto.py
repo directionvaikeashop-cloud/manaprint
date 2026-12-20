@@ -40,6 +40,28 @@ def _boites(tp, i0, i1):
     return (min(b[0] for b in out), min(b[1] for b in out), max(b[2] for b in out), max(b[3] for b in out))
 
 
+def _tous_caracteres(page):
+    """Boîtes de TOUS les caractères écrits (titres, légendes…) : obstacles pour le QR."""
+    out = []
+    try:
+        tp = page.get_textpage()
+        n = tp.count_chars()
+        txt = tp.get_text_range(0, n) if n else ""
+        for k in range(min(n, len(txt))):
+            if txt[k].isspace():
+                continue
+            try:
+                b = tp.get_charbox(k)
+            except Exception:
+                continue
+            if b and b[2] > b[0] and b[3] > b[1]:
+                out.append(b)
+        tp.close()
+    except Exception:
+        pass
+    return out
+
+
 def _textes(page):
     """(series, nombres) : series = [(serie, x, y)], nombres = [(x0, y0, x1, y1)] des gros chiffres."""
     series, nombres = [], []
@@ -405,6 +427,7 @@ def _plan_page(pg, W, H, retirer_chiffre=True, textes=None, premier_numero=None,
         P = _Page(pg, W, H)
     plan, sans = [], 0
     sans_cadre = None
+    tous = None
     for (serie, sx, sy) in uniques:
         fond, cadre = P.billet(sx, sy)
         if cadre and any(o != serie and cadre[0] <= ox <= cadre[2] and cadre[1] <= oy <= cadre[3]
@@ -487,6 +510,48 @@ def _plan_page(pg, W, H, retirer_chiffre=True, textes=None, premier_numero=None,
                 proche = min(uniques, key=lambda t: (t[1] - rcx) ** 2 + (t[2] - rcy) ** 2)
                 if proche[0] == serie:     # le blanc choisi doit être plus près de SON N° que des autres
                     choix = ("blanc", r, None)
+        # 5) dernier recours (20/12, Maeva : « retire un chiffre et place le QR CODE ») :
+        #    on retire le chiffre qui a le plus de place autour de lui, même posé sur un dessin
+        if not choix and retirer_chiffre:
+            dans = [nb for nb in nombres
+                    if bx0 <= (nb[0] + nb[2]) / 2.0 <= bx1 and by0 <= (nb[1] + nb[3]) / 2.0 <= by1]
+            if dans:
+                hmax = max(nb[3] - nb[1] for nb in dans)
+                jeu = [nb for nb in dans if (nb[3] - nb[1]) >= 0.7 * hmax]   # les vrais chiffres du jeu
+                if tous is None:
+                    tous = _tous_caracteres(pg)
+                # le QR reste dans la zone des chiffres du jeu (jamais sur le titre ni hors du billet)
+                zx0 = min(n[0] for n in jeu) - 0.6 * hmax; zx1 = max(n[2] for n in jeu) + 0.6 * hmax
+                zy0 = min(n[1] for n in jeu) - 0.6 * hmax; zy1 = max(n[3] for n in jeu) + 0.6 * hmax
+                gcx = sum((n[0] + n[2]) / 2.0 for n in jeu) / len(jeu)
+                gcy = sum((n[1] + n[3]) / 2.0 for n in jeu) / len(jeu)
+                cands = []
+                for nb in jeu:
+                    cx, cy = (nb[0] + nb[2]) / 2.0, (nb[1] + nb[3]) / 2.0
+                    h = min(cx - bx0, bx1 - cx, cy - by0, by1 - cy) - 1.5
+                    h = min(h, cx - zx0, zx1 - cx, cy - zy0, zy1 - cy, 1.2 * (nb[3] - nb[1]))
+                    for o in tous:                    # aucun autre texte (titre, légende) sous le QR
+                        if nb[0] - 0.5 <= (o[0] + o[2]) / 2.0 <= nb[2] + 0.5 and nb[1] - 0.5 <= (o[1] + o[3]) / 2.0 <= nb[3] + 0.5:
+                            continue
+                        gx = max(o[0] - cx, cx - o[2]); gy = max(o[1] - cy, cy - o[3])
+                        h = min(h, max(gx, gy) - 0.6)
+                    for o in nombres:
+                        if o is nb:
+                            continue
+                        gx = max(o[0] - cx, cx - o[2]); gy = max(o[1] - cy, cy - o[3])
+                        h = min(h, max(gx, gy) - 0.8)
+                    for (_o, ox, oy) in uniques:      # jamais sur un N° de série
+                        h = min(h, max(abs(ox - cx), abs(oy - cy)) - 4.0)
+                    if 2 * h < max(nb[2] - nb[0], nb[3] - nb[1]) + 1.0:
+                        continue                      # le chiffre ne serait pas entièrement effacé
+                    cote = min(2 * h, QR_MAX + 2 * MARGE + 1.0)
+                    if cote - 2 * MARGE - 1.0 >= 8.0 * MM:      # assez grand pour être beau et lisible
+                        cands.append((cote, cx, cy))
+                if cands:
+                    top = max(c[0] for c in cands)
+                    bons = [c for c in cands if c[0] >= 0.85 * top]
+                    cote, cx, cy = min(bons, key=lambda c: abs(c[1] - gcx) + abs(c[2] - gcy))
+                    choix = ("force", (cx - cote / 2.0, cy - cote / 2.0, cote), None)
         if not choix:
             sans += 1
             continue
@@ -496,6 +561,11 @@ def _plan_page(pg, W, H, retirer_chiffre=True, textes=None, premier_numero=None,
             q = min(cote - 2 * MARGE - 1.0, QR_MAX)
             qx, qy = x + (cote - q) / 2.0, y + (cote - q) / 2.0
             efface = []
+        elif kind == "force":
+            x, y, cote = box
+            q = min(cote - 2 * MARGE - 1.0, QR_MAX)
+            qx, qy = x + (cote - q) / 2.0, y + (cote - q) / 2.0
+            efface = [(x, y, x + cote, y + cote)]
         elif kind == "efface_chiffre":
             x, y, cote = box
             q = min(cote - 2 * MARGE - 1.0, QR_MAX)
