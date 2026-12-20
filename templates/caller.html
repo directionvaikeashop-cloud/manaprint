@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>MANAPRINT CALLER — Tirage & Vérification</title>
+<link rel="manifest" href="/caller-app/manifest.json">
+<meta name="theme-color" content="#0b1120">
+<link rel="icon" type="image/png" href="/caller-app/icone-192.png">
+<link rel="apple-touch-icon" href="/caller-app/icone-192.png">
 <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -68,6 +72,7 @@
 </head>
 <body>
   <h1>🎱 MANAPRINT CALLER</h1>
+  <button type="button" id="btn-installer" onclick="installerApp()" style="display:none;width:100%;margin:0 0 12px;padding:14px;border:0;border-radius:12px;background:#22c55e;color:#0b1120;font-weight:800;font-size:1rem">📲 Installer l'application CALLER sur ce téléphone</button>
   <div class="sub">Tirage & Vérification — 2KEA & Associé</div>
 <div style="text-align:center;margin:-8px 0 12px">
   <a href="/caller-local" style="color:#94a3b8;font-size:.72rem;text-decoration:none">
@@ -1620,6 +1625,27 @@ function montrerVerdict(cls, emoji, titre, detail) {
   document.getElementById("v-detail").textContent = detail;
   const pc = document.getElementById("v-couleur");
   if (pc) pc.style.display = "none";
+}
+
+// 📲 20/12 : installation comme application (Android / Chrome)
+var invitationInstall = null;
+window.addEventListener("beforeinstallprompt", function (e) {
+  e.preventDefault(); invitationInstall = e;
+  var b = document.getElementById("btn-installer"); if (b) b.style.display = "block";
+});
+window.addEventListener("appinstalled", function () {
+  var b = document.getElementById("btn-installer"); if (b) b.style.display = "none";
+});
+function installerApp() {
+  if (!invitationInstall) return;
+  invitationInstall.prompt();
+  invitationInstall.userChoice.finally(function () {
+    invitationInstall = null;
+    var b = document.getElementById("btn-installer"); if (b) b.style.display = "none";
+  });
+}
+if ("serviceWorker" in navigator) {
+  try { navigator.serviceWorker.register("/caller-app/sw.js", { scope: "/caller" }).catch(function () {}); } catch (e) {}
 }
 
 initJeux();
