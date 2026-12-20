@@ -19,6 +19,10 @@ IMPRESSION : la planche est réduite pour garder 6 mm de marge (Konica / Sharp) 
    est posé juste au-dessus de la grille, à droite. Le dessin est une image ordinaire (pas de pochoir).
 """
 import io
+try:
+    from generators import securite as _sec
+except Exception:
+    _sec = None
 import random
 from reportlab.pdfgen import canvas
 from reportlab.lib.pagesizes import A4, landscape
@@ -129,7 +133,7 @@ def _txt(c, s, x, y, police, taille, couleur, centre=False, espace=0.0):
     c.drawText(t)
 
 
-def _carton(c, ox, oy, grille, serie, teinte, telephone=""):
+def _carton(c, ox, oy, grille, serie, teinte, telephone="", evenement_id=None):
     c.saveState()
     c.translate(ox, oy)
     c.drawImage(_image_teinte(_PNG, teinte), 0, 0, _IMG_W, _IMG_H)
@@ -155,6 +159,12 @@ def _carton(c, ox, oy, grille, serie, teinte, telephone=""):
     for cx, paire in zip(_COL_X, grille):
         for cy, n in zip(_RONDS_Y, paire):
             _txt(c, str(n), cx, cy + _BASE_DY, POLICE_NUM, _T_NUM, NOIR, centre=True)
+    # 🔳 20/12 (Maeva) : le QR MANAPRINT À LA PLACE DE LA FLEUR d'hibiscus (les 10 numéros restent)
+    if _sec is not None and evenement_id is not None and not _sec.sans_qr_actif() and not _sec.signature_active():
+        c.setFillColor(colors.white)
+        c.rect(0.6, 1.2, 45.4, 42.6, stroke=0, fill=1)
+        _q = 40.0
+        _sec.carton_qr_compact(c, 23.2 - _q / 2.0, 22.6 - _q / 2.0, _q, evenement_id, serie)
     c.restoreState()
 
 
@@ -198,7 +208,7 @@ def generer_pdf(nb_cartes=8, serie_start=1, theme="", couleur=True,
                 teinte = GRIS_DESSIN
             ox = _IMG_X0 + (idx % COLS) * _PAS_X
             oy = _IMG_Y0 - (idx // COLS) * _PAS_Y
-            _carton(c, ox, oy, _tirer(rng, deja), s, teinte, telephone)
+            _carton(c, ox, oy, _tirer(rng, deja), s, teinte, telephone, evenement_id=evenement_id)
             faites += 1
         c.setStrokeColor(GRIS_COUPE)
         c.setLineWidth(0.4)
