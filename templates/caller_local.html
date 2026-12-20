@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>MANAPRINT CALLER · Hors-ligne</title>
 <link rel="manifest" href="/caller-local/manifest.json">
-<meta name="theme-color" content="#0b1120">
+<meta name="theme-color" content="#1a0630">
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   :root {
@@ -52,9 +52,150 @@
   #journal div { padding: 2px 0; border-bottom: 1px dashed var(--line); }
   .pied { text-align: center; color: var(--muted); font-size: .68rem; margin-top: 14px; }
   .danger { color: var(--red); border-color: var(--red) !important; }
+
+  /* ✨ 20/12 (Maeva) : THÈME TUKEA « bling bling » — lagon, corail, sable et or. Rien ne bouge
+     dans le fonctionnement : seulement l'habillage. Le thème « Nuit » garde l'ancien look. */
+  body.theme-tukea {
+    --bg: #0a4a47; --panel: #0d5c58; --panel2: #0a4a47; --line: #2f8a80;
+    --muted: #b9d8d3; --txt: #fffaf0; --accent: #e0533d; --green: #22c55e;
+    --or1: #fff3c4; --or2: #e9c46a; --or3: #b8860b; --sable: #f3efe6; --corail: #e0533d;
+    background-color: #0a4a47;
+    background-image:
+      radial-gradient(ellipse at 50% -10%, rgba(255,243,196,.22), transparent 55%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.07' stroke-width='1.6'%3E%3Cpath d='M0 16 L8 6 L16 16 L24 6 L32 16 L40 6 L48 16 L56 6 L64 16'/%3E%3Cpath d='M0 48 L8 58 L16 48 L24 58 L32 48 L40 58 L48 48 L56 58 L64 48'/%3E%3Ccircle cx='32' cy='32' r='6'/%3E%3Cpath d='M32 22 L32 26 M32 38 L32 42 M22 32 L26 32 M38 32 L42 32'/%3E%3C/g%3E%3C/svg%3E");
+  }
+  body.theme-tukea .entete-bling { display: block; }
+  body.theme-tukea h1.titre-simple { display: none; }
+  .entete-bling { display: none; text-align: center; margin: 4px 0 10px; }
+  .entete-bling .marque { font-size: .78rem; font-weight: 800; letter-spacing: .42em; color: var(--corail);
+    text-shadow: 0 1px 0 rgba(0,0,0,.25); }
+  .entete-bling .nom { font-size: 2.3rem; font-weight: 900; line-height: 1.05; letter-spacing: .04em;
+    background: linear-gradient(180deg, var(--or1) 0%, var(--or2) 45%, var(--or3) 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 2px 0 rgba(0,0,0,.35)); position: relative; display: inline-block; }
+  .entete-bling .nom::after { content: ""; position: absolute; inset: 0;
+    background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.75) 45%, transparent 60%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    background-size: 250% 100%; animation: reflet 4.5s ease-in-out infinite; }
+  @keyframes reflet { 0%, 60% { background-position: 150% 0; } 100% { background-position: -100% 0; } }
+  .entete-bling .boules-deco { display: flex; justify-content: center; gap: 8px; margin: 6px 0 2px; }
+  .entete-bling .bd { width: 26px; height: 26px; border-radius: 50%; font-size: .7rem; font-weight: 900;
+    display: flex; align-items: center; justify-content: center; color: #3a2400;
+    background: radial-gradient(circle at 35% 30%, #fff 0 18%, var(--or1) 19%, var(--or2) 55%, var(--or3) 100%);
+    box-shadow: 0 2px 6px rgba(0,0,0,.35); }
+  .entete-bling .bd.c { background: radial-gradient(circle at 35% 30%, #fff 0 18%, #ffb3a6 19%, var(--corail) 60%, #9e2b1a 100%); color: #fff; }
+  body.theme-tukea .sub { color: var(--sable); opacity: .85; }
+  body.theme-tukea .card { background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.02)), var(--panel);
+    border: 1px solid rgba(233,196,106,.55); box-shadow: 0 6px 18px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,243,196,.18);
+    position: relative; overflow: hidden; }
+  body.theme-tukea .card::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px;
+    background: repeating-linear-gradient(90deg, var(--or2) 0 10px, var(--corail) 10px 20px, var(--sable) 20px 30px); opacity: .9; }
+  body.theme-tukea label { color: var(--or1); font-weight: 700; }
+  body.theme-tukea select, body.theme-tukea input { background: #083f3c; border-color: #2f8a80; color: var(--txt); }
+  body.theme-tukea .btn-sec { background: linear-gradient(180deg, #0f6b66, #0a4a47); border: 1px solid rgba(233,196,106,.5); color: var(--txt); }
+  body.theme-tukea .btn-tirer { color: #fff; font-weight: 900; letter-spacing: .06em; text-shadow: 0 1px 0 rgba(0,0,0,.3);
+    background: linear-gradient(180deg, #ff7a5c 0%, var(--corail) 55%, #b23a26 100%);
+    border: 2px solid var(--or2); box-shadow: 0 6px 0 #7d2417, 0 10px 22px rgba(224,83,61,.45);
+    animation: appel 2.2s ease-in-out infinite; }
+  body.theme-tukea .btn-tirer:active { transform: translateY(4px); box-shadow: 0 2px 0 #7d2417; }
+  @keyframes appel { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.12); } }
+  body.theme-tukea .boule-big { width: 156px; height: 156px; color: #1b1b1b; font-size: 3.6rem; font-weight: 900;
+    background:
+      radial-gradient(circle at 50% 50%, #fffdf6 0 38%, transparent 39%),
+      radial-gradient(circle at 32% 26%, #ffd9cf 0 10%, #ff8a70 22%, var(--corail) 52%, #8f2516 100%);
+    box-shadow: 0 0 0 5px var(--or2), 0 0 0 8px rgba(255,243,196,.35), 0 14px 36px rgba(0,0,0,.45), 0 0 40px rgba(233,196,106,.45);
+    position: relative; }
+  body.theme-tukea .boule-big::after { content: ""; position: absolute; top: 14%; left: 22%; width: 26%; height: 16%;
+    border-radius: 50%; background: rgba(255,255,255,.55); transform: rotate(-30deg); filter: blur(1px); }
+  .boule-big.pop { animation: pop .55s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes pop { 0% { transform: scale(.4) rotate(-40deg); opacity: .2; } 100% { transform: scale(1) rotate(0); opacity: 1; } }
+  .paillette { position: absolute; width: 8px; height: 8px; pointer-events: none; border-radius: 50%;
+    background: radial-gradient(circle, #fff 0 30%, var(--or2, #e9c46a) 60%, transparent 70%);
+    animation: paillette .9s ease-out forwards; }
+  @keyframes paillette { to { transform: translate(var(--dx), var(--dy)) scale(.2); opacity: 0; } }
+  body.theme-tukea .boule-actuelle { position: relative; }
+  body.theme-tukea .boule-lettre, body.theme-tukea .compteur { color: var(--or1); }
+  body.theme-tukea .pastille { background: radial-gradient(circle at 35% 30%, #fff, #e9f3f1 60%, #b9d8d3);
+    color: #0a4a47; border: 1px solid var(--or2); }
+  body.theme-tukea .pastille.derniere { background: radial-gradient(circle at 35% 30%, #ffd9cf, var(--corail) 60%, #8f2516);
+    color: #fff; border-color: var(--or1); box-shadow: 0 0 10px rgba(233,196,106,.7); }
+  body.theme-tukea .num-case { background: rgba(255,255,255,.06); border-color: rgba(185,216,211,.25); color: var(--muted); }
+  body.theme-tukea .num-case.sorti { color: #fff; font-weight: 900; border-color: var(--or2);
+    background: radial-gradient(circle at 35% 30%, #ff9a82, var(--corail) 60%, #a5321f); box-shadow: 0 0 6px rgba(233,196,106,.55); }
+  body.theme-tukea .v-ok { background: linear-gradient(180deg, #2fd16a, #16a34a); color: #fff; border: 3px solid var(--or2);
+    box-shadow: 0 0 30px rgba(233,196,106,.6); }
+  body.theme-tukea .mini, body.theme-tukea .mini b { color: var(--muted); }
+  .confetti { position: fixed; top: -12px; width: 9px; height: 14px; z-index: 9999; pointer-events: none;
+    animation: tombe linear forwards; }
+  @keyframes tombe { to { transform: translateY(110vh) rotate(720deg); } }
+
+  /* 💜 20/12 : thème MAUVE FLUO (même habillage bling, en néon violet) */
+  body.theme-tukea.theme-mauve {
+    --bg: #1a0630; --panel: #2a0b4a; --panel2: #1f0838; --line: #7b2cbf;
+    --muted: #e0c3ff; --txt: #fff6ff; --accent: #d63cff; --corail: #ff2fd0;
+    --or1: #fbe7ff; --or2: #d63cff; --or3: #7b00d4; --sable: #f6e9ff;
+    background-color: #1a0630;
+    background-image:
+      radial-gradient(ellipse at 50% -10%, rgba(214,60,255,.35), transparent 55%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23e8a6ff' stroke-opacity='.10' stroke-width='1.6'%3E%3Cpath d='M0 16 L8 6 L16 16 L24 6 L32 16 L40 6 L48 16 L56 6 L64 16'/%3E%3Cpath d='M0 48 L8 58 L16 48 L24 58 L32 48 L40 58 L48 48 L56 58 L64 48'/%3E%3Ccircle cx='32' cy='32' r='6'/%3E%3Cpath d='M32 22 L32 26 M32 38 L32 42 M22 32 L26 32 M38 32 L42 32'/%3E%3C/g%3E%3C/svg%3E");
+  }
+  body.theme-mauve .entete-bling .nom { filter: drop-shadow(0 0 10px rgba(214,60,255,.9)) drop-shadow(0 2px 0 rgba(0,0,0,.4)); }
+  body.theme-mauve .card { border-color: rgba(214,60,255,.7); box-shadow: 0 0 18px rgba(214,60,255,.35), inset 0 1px 0 rgba(251,231,255,.15); }
+  body.theme-mauve .card::before { background: repeating-linear-gradient(90deg, #d63cff 0 10px, #ff2fd0 10px 20px, #fbe7ff 20px 30px); }
+  body.theme-mauve select, body.theme-mauve input { background: #160428; border-color: #7b2cbf; }
+  body.theme-mauve .btn-sec { background: linear-gradient(180deg, #3a1065, #22093f); border-color: rgba(214,60,255,.6); }
+  body.theme-mauve .btn-tirer { background: linear-gradient(180deg, #ff6bf0 0%, #d63cff 55%, #7b00d4 100%);
+    border-color: #fbe7ff; box-shadow: 0 6px 0 #4a0080, 0 0 26px rgba(214,60,255,.8); }
+  body.theme-mauve .boule-big { background:
+      radial-gradient(circle at 50% 50%, #fffdf6 0 38%, transparent 39%),
+      radial-gradient(circle at 32% 26%, #ffd6fb 0 10%, #ff6bf0 24%, #d63cff 55%, #5a0099 100%);
+    box-shadow: 0 0 0 5px #fbe7ff, 0 0 0 8px rgba(214,60,255,.5), 0 14px 36px rgba(0,0,0,.5), 0 0 50px rgba(214,60,255,.9); }
+  body.theme-mauve .pastille { background: radial-gradient(circle at 35% 30%, #fff, #f3e3ff 60%, #d9b3ff); color: #3a0066; border-color: #d63cff; }
+  body.theme-mauve .pastille.derniere, body.theme-mauve .num-case.sorti {
+    background: radial-gradient(circle at 35% 30%, #ff9cf5, #d63cff 60%, #6a00b3); color: #fff;
+    border-color: #fbe7ff; box-shadow: 0 0 10px rgba(214,60,255,.9); }
+  body.theme-mauve .num-case { background: rgba(214,60,255,.08); border-color: rgba(224,195,255,.25); }
+  body.theme-mauve .v-ok { border-color: #fbe7ff; box-shadow: 0 0 30px rgba(214,60,255,.8); }
+  body.theme-mauve .entete-bling .bd { background: radial-gradient(circle at 35% 30%, #fff 0 18%, #fbe7ff 19%, #e8a6ff 55%, #a64dff 100%); color: #3a0066; }
+  body.theme-mauve .entete-bling .bd.c { background: radial-gradient(circle at 35% 30%, #fff 0 18%, #ffb3f5 19%, #ff2fd0 60%, #8a0070 100%); color: #fff; }
+  .choix-theme { display: flex; gap: 6px; justify-content: center; margin: 0 0 12px; }
+  .choix-theme button { padding: 6px 12px; font-size: .78rem; border-radius: 999px; background: rgba(255,255,255,.08);
+    color: inherit; border: 1px solid rgba(255,255,255,.25); font-weight: 700; }
+  .choix-theme button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  /* correspondances propres au CALLER hors-ligne */
+  body.theme-tukea .tirer { color:#fff; font-weight:900; letter-spacing:.06em; text-shadow:0 1px 0 rgba(0,0,0,.3);
+    background: linear-gradient(180deg, #ff7a5c 0%, var(--corail) 55%, #b23a26 100%);
+    border: 2px solid var(--or2); box-shadow: 0 6px 0 #7d2417, 0 10px 22px rgba(224,83,61,.45); animation: appel 2.2s ease-in-out infinite; }
+  body.theme-mauve .tirer { background: linear-gradient(180deg, #ff6bf0 0%, #d63cff 55%, #7b00d4 100%);
+    border-color:#fbe7ff; box-shadow: 0 6px 0 #4a0080, 0 0 26px rgba(214,60,255,.8); }
+  body.theme-tukea .boule-zone { position: relative; }
+  body.theme-tukea #boule-big { display:inline-flex; align-items:center; justify-content:center; width:150px; height:150px;
+    border-radius:50%; margin:10px auto 4px; color:#1b1b1b; font-size:3.4rem; position:relative;
+    background: radial-gradient(circle at 50% 50%, #fffdf6 0 38%, transparent 39%),
+      radial-gradient(circle at 32% 26%, #ffd9cf 0 10%, #ff8a70 22%, var(--corail) 52%, #8f2516 100%);
+    box-shadow: 0 0 0 5px var(--or2), 0 0 0 8px rgba(255,243,196,.35), 0 14px 36px rgba(0,0,0,.45), 0 0 40px rgba(233,196,106,.45); }
+  body.theme-mauve #boule-big { background: radial-gradient(circle at 50% 50%, #fffdf6 0 38%, transparent 39%),
+      radial-gradient(circle at 32% 26%, #ffd6fb 0 10%, #ff6bf0 24%, #d63cff 55%, #5a0099 100%);
+    box-shadow: 0 0 0 5px #fbe7ff, 0 0 0 8px rgba(214,60,255,.5), 0 14px 36px rgba(0,0,0,.5), 0 0 50px rgba(214,60,255,.9); }
+  body.theme-tukea #boule-lettre, body.theme-tukea #compteur { color: var(--or1) !important; }
+  body.theme-tukea .b { background: rgba(255,255,255,.06); border-color: rgba(185,216,211,.25); color: var(--muted); }
+  body.theme-tukea .b.t { color:#fff; font-weight:900; border-color: var(--or2);
+    background: radial-gradient(circle at 35% 30%, #ff9a82, var(--corail) 60%, #a5321f); box-shadow: 0 0 6px rgba(233,196,106,.55); }
+  body.theme-mauve .b { background: rgba(214,60,255,.08); border-color: rgba(224,195,255,.25); }
+  body.theme-mauve .b.t { background: radial-gradient(circle at 35% 30%, #ff9cf5, #d63cff 60%, #6a00b3); border-color:#fbe7ff;
+    box-shadow: 0 0 10px rgba(214,60,255,.9); }
+  body.theme-tukea .ligne-btn button { background: linear-gradient(180deg, #0f6b66, #0a4a47); border-color: rgba(233,196,106,.5); color: var(--txt); }
+  body.theme-mauve .ligne-btn button { background: linear-gradient(180deg, #3a1065, #22093f); border-color: rgba(214,60,255,.6); }
+  body.theme-tukea .ligne-btn button.on { background: var(--green); color:#052e12; }
+  body.theme-tukea .etat, body.theme-tukea .pied { color: var(--muted); }
+  .gagnant-btn { width:100%; margin-top:10px; padding:14px; border:0; border-radius:12px; font-weight:900; font-size:1.05rem;
+    background: linear-gradient(180deg,#2fd16a,#16a34a); color:#fff; cursor:pointer; }
+  body.theme-tukea .gagnant-btn { border:2px solid var(--or2); box-shadow:0 0 18px rgba(233,196,106,.5); }
 </style>
 </head>
-<body>
+<body class="theme-tukea theme-mauve">
+<script>try { var _t = localStorage.getItem("mp_theme") || "mauve"; document.body.className = _t === "nuit" ? "theme-nuit" : (_t === "mauve" ? "theme-tukea theme-mauve" : "theme-tukea"); } catch (e) {}</script>
 <!-- 🕵️ ATTRAPE-ERREUR (sceau Maeva 02/08, « c'est toujours noir ») : si le
      moteur de la page meurt, on ne laisse PAS un écran noir — on écrit la
      panne À L'ÉCRAN pour pouvoir la lire et la réparer. -->
@@ -86,7 +227,17 @@
 })();
 </script>
 
-<h1>🎱 MANAPRINT CALLER</h1>
+<div class="entete-bling">
+  <div class="marque">MANAPRINT</div>
+  <div class="nom">CALLER</div>
+  <div class="boules-deco"><span class="bd">B</span><span class="bd c">I</span><span class="bd">N</span><span class="bd c">G</span><span class="bd">O</span></div>
+</div>
+<h1 class="titre-simple">🎱 MANAPRINT CALLER</h1>
+<div class="choix-theme">
+  <button type="button" data-th="mauve" onclick="changerTheme('mauve')">💜 Mauve fluo</button>
+  <button type="button" data-th="tukea" onclick="changerTheme('tukea')">✨ TUKEA</button>
+  <button type="button" data-th="nuit" onclick="changerTheme('nuit')">🌙 Nuit</button>
+</div>
 <div class="sub">Formule hors-ligne · le tirage vit dans l'appareil <span style="opacity:.5;font-size:.75em">· version {{ tampon }} · <a href="/version" style="color:inherit;opacity:.6;text-decoration:none">v</a></span></div>
 <div class="etat" id="etat">⏳ préparation du mode hors-ligne…</div>
 
@@ -100,6 +251,12 @@
       <details style="margin-top:.6rem;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:.35rem .6rem">
         <summary style="cursor:pointer;font-size:.9rem;font-weight:600">🎙️ Choisir la voix du crieur</summary>
         <div style="display:flex;flex-direction:column;gap:.45rem;padding:.6rem .1rem">
+          <label style="font-size:.82rem">🌍 Langue des annonces
+            <select id="langue-voix" onchange="changerLangue(this.value)" style="width:100%;padding:.45rem;border-radius:6px;border:1px solid #ccc;font-size:.85rem;color:#123">
+              <option value="fr">🇫🇷 Français</option>
+              <option value="es">🇪🇸 Español</option>
+              <option value="en">🇬🇧 English</option>
+            </select></label>
           <select id="choix-voix" onchange="changerVoix()" style="padding:.5rem;border-radius:6px;border:1px solid #ccc;font-size:.9rem;color:#123"></select>
           <label style="font-size:.82rem">Qui annonce les boules
             <select id="source-voix" onchange="changerSourceVoix()" style="width:100%;padding:.45rem;border-radius:6px;border:1px solid #ccc;font-size:.85rem;color:#123">
@@ -136,6 +293,27 @@
   </div>
   <button id="btn-mystere" onclick="revelerMystere()">🔮 Révélation verrouillée</button>
   <div class="grille" id="grille"></div>
+</div>
+
+<div class="card" id="carte-programme">
+  <b style="font-size:.85rem">📋 Programme de la soirée</b> <span style="color:var(--muted);font-size:.78rem">(facultatif)</span>
+  <div id="prog-actuel" style="display:none;margin:8px 0;padding:10px;border-radius:10px;background:rgba(0,0,0,.25);font-weight:800;text-align:center"></div>
+  <div style="display:flex;gap:6px;margin-top:8px">
+    <select id="prog-choix" style="flex:1;min-width:0"></select>
+    <button type="button" onclick="progAjouter()" style="padding:0 14px;background:var(--panel2);color:var(--txt);border:1px solid var(--line);cursor:pointer">＋ Ajouter</button>
+  </div>
+  <ol id="prog-liste" style="margin:10px 0 0;padding-left:22px;line-height:1.9"></ol>
+  <div id="prog-actions" style="display:none">
+    <div class="ligne-btn">
+      <button type="button" onclick="progAller(PROG.idx - 1)">◀ Partie précédente</button>
+      <button type="button" onclick="progAller(PROG.idx + 1)">Partie suivante ▶</button>
+    </div>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:.85rem">
+      <input type="checkbox" id="prog-auto" onchange="progAuto(this.checked)"> Passer tout seul à la partie suivante après « Gagnant »
+    </label>
+    <button type="button" onclick="progVider()" style="margin-top:8px;padding:8px 12px;font-size:.8rem;background:var(--panel2);color:var(--txt);border:1px solid var(--line);cursor:pointer">🗑 Effacer le programme</button>
+  </div>
+  <button type="button" class="gagnant-btn" onclick="gagnant()">🏆 GAGNANT !</button>
 </div>
 
 <div class="card">
@@ -480,7 +658,7 @@ try {
 function voixFrancaises() {
   try {
     return window.speechSynthesis.getVoices().filter(function (v) {
-      return (v.lang || "").toLowerCase().indexOf("fr") === 0;
+      return (v.lang || "").toLowerCase().indexOf((typeof LANGUE !== "undefined" && LANGUE) || "fr") === 0;
     });
   } catch (e) { return []; }
 }
@@ -691,7 +869,7 @@ function voixChoisie() {
   return vs[0];
 }
 function reglerUtterance(u) {
-  u.lang = "fr-FR"; u.rate = VOIX_PREF.rate; u.pitch = VOIX_PREF.pitch; u.volume = 1.0;
+  u.lang = (typeof LANG_CODE !== "undefined" && LANG_CODE[LANGUE]) || "fr-FR"; u.rate = VOIX_PREF.rate; u.pitch = VOIX_PREF.pitch; u.volume = 1.0;
   var v = voixChoisie();
   if (v) u.voice = v;
 }
@@ -808,6 +986,188 @@ function charger() {
   if (P && !JEUX[P.jeu]) P = null;
 }
 
+// ✨💜 20/12 (Maeva) : thèmes, langues, programme de soirée et bouton GAGNANT — comme le CALLER en ligne
+Object.assign(JEUX, {
+  "ahe": {"nom": "AHE", "min": 1, "max": 90, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90]},
+  "archer": {"nom": "ARCHER · 4 cibles", "min": 1, "max": 90, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90]},
+  "arearea": {"nom": "AREAREA", "min": 1, "max": 75, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75]},
+  "babord": {"nom": "BÂBORD TRIBORD ⚓ (1-15 · 16-30 · 46-75)", "min": 1, "max": 75, "lettres": ""},
+  "bateau_pirate": {"nom": "BATEAU PIRATE · 5 boules", "min": 1, "max": 75, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75]},
+  "bgo5": {"nom": "BGO 5 boules", "min": 1, "max": 75, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75]},
+  "bgo8": {"nom": "BGO 8 boules", "min": 1, "max": 75, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75]},
+  "bi75": {"nom": "BI 75", "min": 1, "max": 75, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75]},
+  "billard": {"nom": "BILLARD · 6 boules", "min": 1, "max": 90, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90]},
+  "bio5": {"nom": "BIO 6 boules", "min": 1, "max": 75, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75]},
+  "blossom_pearl": {"nom": "BLOSSOM PEARL", "min": 1, "max": 60, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60]},
+  "bno6": {"nom": "BNO · 6 boules", "min": 1, "max": 75, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75]},
+  "boussole": {"nom": "BOUSSOLE · 8 boules", "min": 1, "max": 90, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90]},
+  "cake75": {"nom": "CAKE 75 · 30 boules", "min": 1, "max": 75, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75]},
+  "carbass": {"nom": "CARBASS · 5 boules", "min": 1, "max": 90, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90]},
+  "carob": {"nom": "CARO-BOULE · 10 boules", "min": 1, "max": 90, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90]},
+  "chrono": {"nom": "CHRONO · 5 boules", "min": 1, "max": 90, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90]},
+  "dix_boules": {"nom": "10 BOULES", "min": 1, "max": 75, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75]},
+  "dodgemania": {"nom": "DODGEMANIA · 5 boules", "min": 1, "max": 90, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90]},
+  "dragon_or": {"nom": "DRAGON D'OR", "min": 1, "max": 90, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90]},
+  "fafapiti": {"nom": "FAFAPITI", "min": 1, "max": 75, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75]},
+  "flipgo": {"nom": "FLIP&GO · 8 boules", "min": 1, "max": 90, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90]},
+  "fusions": {"nom": "FUSIONS · café · rose des vents · Japon", "min": 1, "max": 90, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90]},
+  "gameover": {"nom": "GAME OVER · 8 boules", "min": 1, "max": 90, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90]},
+  "gun": {"nom": "GUN · 5 boules", "min": 1, "max": 75, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75]},
+  "hinano": {"nom": "HINANO · 6 boules", "min": 1, "max": 75, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75]},
+  "hoimai": {"nom": "HOIMAI · 11 œufs", "min": 1, "max": 90, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90]},
+  "jeu4": {"nom": "4", "min": 1, "max": 75, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75]},
+  "jeu5": {"nom": "5", "min": 1, "max": 75, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75]},
+  "jeu6": {"nom": "6", "min": 1, "max": 90, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90]},
+  "kapunka": {"nom": "KAPUNKA", "min": 1, "max": 75, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75]},
+  "kaukura": {"nom": "KAUKURA · 8 boules", "min": 1, "max": 75, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75]},
+  "king": {"nom": "KING 40", "min": 1, "max": 40, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40]},
+  "love": {"nom": "LOVE", "min": 1, "max": 60, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60]},
+  "lover": {"nom": "LOVER", "min": 1, "max": 75, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75]},
+  "lundi_pair74": {"nom": "LUNDI PAIR 74", "min": 2, "max": 74, "lettres": "", "boules": [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46, 48, 50, 52, 54, 56, 58, 60, 62, 64, 66, 68, 70, 72, 74]},
+  "makemo": {"nom": "MAKEMO", "min": 16, "max": 90, "lettres": "", "boules": [16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90]},
+  "manureva": {"nom": "MANUREVA EXPRESS 75", "min": 1, "max": 75, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75]},
+  "mardi_pair90": {"nom": "MARDI PAIR 90", "min": 2, "max": 90, "lettres": "", "boules": [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46, 48, 50, 52, 54, 56, 58, 60, 62, 64, 66, 68, 70, 72, 74, 76, 78, 80, 82, 84, 86, 88, 90]},
+  "melodie": {"nom": "MÉLODIE 🎵 (1-75)", "min": 1, "max": 75, "lettres": "BINGO"},
+  "meme": {"nom": "MÉMÉ · 5 boules", "min": 1, "max": 75, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75]},
+  "miel": {"nom": "MIEL · 6 boules", "min": 1, "max": 75, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75]},
+  "monde_noel": {"nom": "LE MONDE DE NOËL · 6 boules", "min": 1, "max": 90, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90]},
+  "montre": {"nom": "MONTRE · 5 boules", "min": 1, "max": 90, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90]},
+  "moua_puta": {"nom": "MOU'A PUTA · 5 boules", "min": 1, "max": 90, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90]},
+  "ohana20b_smo": {"nom": "OHANA 75 · 20 boules SMORFIA", "min": 1, "max": 75, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75]},
+  "ohana75_10b18": {"nom": "10 BOULES BANDE", "min": 1, "max": 75, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75]},
+  "ohana75_8b18": {"nom": "OHANA 75 · 8 boules / 12 grilles", "min": 1, "max": 75, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75]},
+  "ohana90_12b": {"nom": "OHANA 90 · 12 boules", "min": 1, "max": 90, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90]},
+  "ohana90_24b": {"nom": "OHANA 90 · 24 boules", "min": 1, "max": 90, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90]},
+  "ohana90_4series": {"nom": "OHANA 90 · 4 séries", "min": 1, "max": 90, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90]},
+  "olive": {"nom": "OLIVE 5 boules", "min": 1, "max": 75, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75]},
+  "p12_bonus": {"nom": "P12 BONUS", "min": 1, "max": 75, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75]},
+  "p15_bonus": {"nom": "P15 BONUS", "min": 1, "max": 75, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75]},
+  "p15_marathon": {"nom": "P15 Marathon", "min": 1, "max": 75, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75]},
+  "p6_bonus": {"nom": "P6 BONUS", "min": 1, "max": 75, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75]},
+  "phare": {"nom": "PHARE · 9 boules", "min": 1, "max": 90, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90]},
+  "player1": {"nom": "PLAYER 1 · 8 boules", "min": 1, "max": 90, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90]},
+  "robot": {"nom": "ROBOT · 8 boules", "min": 1, "max": 90, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90]},
+  "roma6": {"nom": "ROMA · 6 boules", "min": 2, "max": 90, "lettres": "", "boules": [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46, 48, 50, 52, 54, 56, 58, 60, 62, 64, 66, 68, 70, 72, 74, 76, 78, 80, 82, 84, 86, 88, 90]},
+  "royal": {"nom": "ROYAL", "min": 1, "max": 90, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90]},
+  "rurutu": {"nom": "RURUTU · 6 boules", "min": 1, "max": 75, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75]},
+  "scorpion": {"nom": "SCORPION · 7 boules", "min": 1, "max": 90, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90]},
+  "star": {"nom": "STAR", "min": 30, "max": 90, "lettres": "", "boules": [30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90]},
+  "strike": {"nom": "STRIKE · 5 boules", "min": 1, "max": 90, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90]},
+  "sunset": {"nom": "SUNSET", "min": 1, "max": 90, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90]},
+  "tahaa75_chenille": {"nom": "TAHAA 75 CHENILLE", "min": 1, "max": 75, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75]},
+  "teahupoo": {"nom": "TEAHUPOO", "min": 61, "max": 90, "lettres": "", "boules": [61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90]},
+  "technologia": {"nom": "TECHNOLOGIA · 8 boules", "min": 1, "max": 90, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90]},
+  "tictac": {"nom": "TIC TAC", "min": 1, "max": 90, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90]},
+  "tubuai": {"nom": "TUBUAI · 6 boules", "min": 1, "max": 90, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90]},
+  "tureia_ranihei": {"nom": "TUREIA · RANIHEI", "min": 1, "max": 90, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90]},
+  "ukulele": {"nom": "UKULÉLÉ · 10 boules", "min": 1, "max": 75, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75]},
+  "voeux": {"nom": "VŒUX · 6 boules", "min": 1, "max": 60, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60]},
+  "wowowo": {"nom": "WOWOWO! · 9 étoiles", "min": 1, "max": 75, "lettres": "", "boules": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75]}
+});
+function changerTheme(t) {
+  document.body.className = t === "nuit" ? "theme-nuit" : (t === "mauve" ? "theme-tukea theme-mauve" : "theme-tukea");
+  try { localStorage.setItem("mp_theme", t); } catch (e) {}
+  majChoixTheme();
+}
+function majChoixTheme() {
+  var t = document.body.classList.contains("theme-nuit") ? "nuit" : (document.body.classList.contains("theme-mauve") ? "mauve" : "tukea");
+  document.querySelectorAll(".choix-theme [data-th]").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-th") === t); });
+}
+var LANGUE = "fr";
+try { LANGUE = localStorage.getItem("mp_langue") || "fr"; } catch (e) {}
+var LANG_CODE = { fr: "fr-FR", es: "es-ES", en: "en-US" };
+var TXT = {
+  gagnant: { fr: "Gagnant !", es: "¡Ganador!", en: "We have a winner!" },
+  partie: { fr: "Partie {n} : ", es: "Partida {n}: ", en: "Game {n}: " },
+  fin: { fr: "C'était la dernière partie de la soirée. Merci à tous !", es: "Era la última partida de la noche. ¡Gracias a todos!", en: "That was the last game of the night. Thank you all!" }
+};
+function T(c, n) { var t = (TXT[c] || {})[LANGUE] || (TXT[c] || {}).fr || ""; return t.replace("{n}", n); }
+function changerLangue(l) {
+  LANGUE = LANG_CODE[l] ? l : "fr";
+  try { localStorage.setItem("mp_langue", LANGUE); } catch (e) {}
+  if (typeof remplirChoixVoix === "function") remplirChoixVoix();
+}
+function paillettes(el) {
+  if (!document.body.classList.contains("theme-tukea") || !el || !el.parentNode) return;
+  try { el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); } catch (e) {}
+  var p = el.parentNode, r = el.getBoundingClientRect(), pr = p.getBoundingClientRect();
+  for (var i = 0; i < 16; i++) {
+    var s = document.createElement("span"); s.className = "paillette";
+    var a = Math.random() * 6.283, d = 70 + Math.random() * 60;
+    s.style.left = (r.left - pr.left + r.width / 2) + "px"; s.style.top = (r.top - pr.top + r.height / 2) + "px";
+    s.style.setProperty("--dx", Math.cos(a) * d + "px"); s.style.setProperty("--dy", Math.sin(a) * d + "px");
+    p.appendChild(s); setTimeout(function (x) { return function () { x.remove(); }; }(s), 950);
+  }
+}
+function confettis() {
+  if (!document.body.classList.contains("theme-tukea")) return;
+  var cols = document.body.classList.contains("theme-mauve") ? ["#d63cff", "#ff2fd0", "#fbe7ff", "#7b00d4", "#ff6bf0", "#39ff14"]
+           : ["#e9c46a", "#e0533d", "#f3efe6", "#2fd16a", "#fff3c4", "#0f6b66"];
+  for (var i = 0; i < 80; i++) {
+    var c = document.createElement("i"); c.className = "confetti";
+    c.style.left = Math.random() * 100 + "vw"; c.style.background = cols[i % cols.length];
+    c.style.animationDuration = (2 + Math.random() * 2) + "s"; c.style.animationDelay = (Math.random() * .6) + "s";
+    document.body.appendChild(c); setTimeout(function (x) { return function () { x.remove(); }; }(c), 5000);
+  }
+}
+var PROG = { liste: [], idx: 0, auto: false };
+try { PROG = Object.assign(PROG, JSON.parse(localStorage.getItem("mp_programme_local") || "{}")); } catch (e) {}
+PROG.liste = (PROG.liste || []).filter(function (k) { return JEUX[k]; });
+function progSauver() { try { localStorage.setItem("mp_programme_local", JSON.stringify(PROG)); } catch (e) {} }
+function progAfficher() {
+  var ol = document.getElementById("prog-liste"); ol.innerHTML = "";
+  PROG.liste.forEach(function (k, i) {
+    var li = document.createElement("li");
+    li.style.fontWeight = (i === PROG.idx) ? "800" : "400";
+    li.style.opacity = (i < PROG.idx) ? ".6" : "1";
+    li.textContent = (i === PROG.idx ? "▶ " : (i < PROG.idx ? "✔ " : "")) + JEUX[k].nom + " ";
+    var x = document.createElement("a"); x.href = "#"; x.textContent = "✖"; x.style.textDecoration = "none";
+    x.onclick = function (e) { e.preventDefault(); PROG.liste.splice(i, 1); if (PROG.idx >= PROG.liste.length) PROG.idx = Math.max(0, PROG.liste.length - 1); progSauver(); progAfficher(); };
+    li.appendChild(x); ol.appendChild(li);
+  });
+  var on = PROG.liste.length > 0;
+  document.getElementById("prog-actions").style.display = on ? "block" : "none";
+  var a = document.getElementById("prog-actuel"); a.style.display = on ? "block" : "none";
+  if (on) a.textContent = "Partie " + (PROG.idx + 1) + " / " + PROG.liste.length + " : " + JEUX[PROG.liste[PROG.idx]].nom;
+}
+function progAjouter() {
+  var k = document.getElementById("prog-choix").value; if (!JEUX[k]) return;
+  PROG.liste.push(k); progSauver();
+  if (PROG.liste.length === 1) progAller(0, true); else progAfficher();
+}
+function progVider() { if (!confirm("Effacer tout le programme de la soirée ?")) return; PROG.liste = []; PROG.idx = 0; progSauver(); progAfficher(); }
+function progAuto(v) { PROG.auto = !!v; progSauver(); }
+function progAller(i, silencieux) {
+  if (!PROG.liste.length || i < 0 || i >= PROG.liste.length) return;
+  PROG.idx = i; progSauver();
+  var k = PROG.liste[i], sel = document.getElementById("jeu");
+  if (sel.value !== k || !P || P.jeu !== k) { sel.value = k; nouvellePartie(); }
+  progAfficher();
+  if (!silencieux && voixActive) parlerAvecAppareil(T("partie", i + 1) + JEUX[k].nom.split("·")[0]);
+}
+var progMinuteur = null;
+function progAnnuler() { if (progMinuteur) { clearInterval(progMinuteur); progMinuteur = null; } progAfficher(); }
+function gagnant() {
+  arreterAuto();
+  confettis();
+  if (voixActive) parlerAvecAppareil(T("gagnant"));
+  if (P) { P.journal.push({ b: 0, h: new Date().toISOString(), mystere: "🏆 GAGNANT" }); sauver(); maj(); }
+  if (!PROG.auto || !PROG.liste.length || progMinuteur) return;
+  if (PROG.idx + 1 >= PROG.liste.length) {
+    setTimeout(function () { if (voixActive) parlerAvecAppareil(T("fin")); }, 3500); return;
+  }
+  var reste = 10, a = document.getElementById("prog-actuel");
+  var montrer = function () {
+    a.innerHTML = "Partie suivante dans " + reste + " s : " + JEUX[PROG.liste[PROG.idx + 1]].nom +
+      ' <button type="button" onclick="progAnnuler()" style="margin-left:8px;padding:4px 10px;border-radius:8px;border:0;font-weight:800">Attendre</button>';
+  };
+  montrer();
+  progMinuteur = setInterval(function () {
+    reste--;
+    if (reste <= 0) { clearInterval(progMinuteur); progMinuteur = null; progAller(PROG.idx + 1); } else montrer();
+  }, 1000);
+}
+
 function nouvellePartie() {
   const jeu = document.getElementById("jeu").value;
   P = { jeu: jeu, tirees: [], journal: [], mysteres: null,
@@ -849,6 +1209,7 @@ function parlerBoule(n, texte) {
     } catch (e) {}
     return;
   }
+  if (!texte && n <= 90 && typeof LANGUE !== "undefined" && LANGUE !== "fr") { parlerAvecAppareil(String(n)); return; }
   // 🎙️ LA BANDE D'ABORD (même voix partout, marche sans internet)
   if (!texte && n <= 90 && SOURCE_VOIX === "bande") {
     if (jouerBande(n)) return;
@@ -873,6 +1234,7 @@ function tirer() {
   P.journal.push({ b: n, h: new Date().toISOString() });
   sauver();
   afficherGrosseBoule(document.getElementById("boule-big"), P.jeu, n);
+  paillettes(document.getElementById("boule-big"));
   montrerSmorfia(n);          // 🎴 la carte-image du panthéon
   document.getElementById("boule-lettre").textContent = n > 100 ? "🅰️ LETTRE DE LA SALLE" : lettrePour(n);
   parlerBoule(n, n === 300 ? "Le Joker ! Cochez une carte de votre choix !" : (n >= 201 ? MONTANTS_VOIX[n - 201] + " !" : (n > 100 ? "La lettre... " + nomBoule(n) + " !" : (estCarteJeu(P.jeu, n) ? nomCarteVoix(n) + " !" : null))));
@@ -964,7 +1326,7 @@ function maj() {
   P.journal.slice().reverse().forEach(function (e, i) {
     const d = document.createElement("div");
     const h = (e.h || "").slice(11, 19);
-    d.textContent = "#" + (P.journal.length - i) + "  " + (e.b >= 201 ? "💰 MONTANT " + nomBoule(e.b) : e.b > 100 ? "🅰️ LETTRE " + nomBoule(e.b) : (e.mystere ? "🔮 " + e.mystere + " boule " + e.b : "boule " + e.b)) + "  ·  " + h;
+    d.textContent = "#" + (P.journal.length - i) + "  " + (e.b === 0 ? "🏆 GAGNANT" : e.b >= 201 ? "💰 MONTANT " + nomBoule(e.b) : e.b > 100 ? "🅰️ LETTRE " + nomBoule(e.b) : (e.mystere ? "🔮 " + e.mystere + " boule " + e.b : "boule " + e.b)) + "  ·  " + h;
     j.appendChild(d);
   });
   // le mystère
@@ -991,6 +1353,14 @@ function maj() {
   sel.onchange = nouvellePartie;
   charger();
   if (!P) nouvellePartie(); else maj();
+})();
+(function () {
+  var pc = document.getElementById("prog-choix");
+  Object.keys(JEUX).forEach(function (k) { var o = document.createElement("option"); o.value = k; o.textContent = JEUX[k].nom; pc.appendChild(o); });
+  document.getElementById("prog-auto").checked = !!PROG.auto;
+  progAfficher();
+  majChoixTheme();
+  try { document.getElementById("langue-voix").value = LANGUE; } catch (e) {}
 })();
 
 // ── le mode hors-ligne : la page s'installe dans l'appareil ──
