@@ -11,6 +11,10 @@ RÈGLE (26/11, Maeva : « mettre les plages ») — une plage par étoile, dans 
 Le dessin est enregistré une seule fois par document (fichier léger, impression d'une traite).
 Le tout est réduit pour garder 6 mm de marge d'impression (Konica / Sharp)."""
 import io, os as _os, random
+try:
+    from generators import securite as _sec
+except Exception:
+    _sec = None
 from reportlab.pdfgen import canvas
 from reportlab.lib.pagesizes import landscape, A4
 from reportlab.lib import colors
@@ -79,7 +83,7 @@ def _modele(c):
     c._wowowo_modele = True
 
 
-def _billet(c, ox, oy, serie, nums, col):
+def _billet(c, ox, oy, serie, nums, col, evenement_id=None):
     _modele(c)
     c.saveState()
     c.translate(ox, oy)
@@ -91,6 +95,10 @@ def _billet(c, ox, oy, serie, nums, col):
         _txt(c, str(v), x, y + 0.8, POLICE_NUM, T_PLAGE_NUM, col, centre=True)
         lo, hi = PLAGES[k]
         _txt(c, "%d-%d" % (lo, hi), x, y + 19.6, "Helvetica-Bold", 4.6, col, centre=True)
+    # 🔳 20/12 : le QR MANAPRINT dans le blanc libre en haut à droite, après « WOWOWO! » (les 9 étoiles restent)
+    if _sec is not None and evenement_id is not None and not _sec.sans_qr_actif() and not _sec.signature_active():
+        _q = 21.5
+        _sec.carton_qr_compact(c, 254.5 - _q / 2.0, 132.8 - _q / 2.0, _q, evenement_id, serie)
     c.restoreState()
 
 
@@ -132,7 +140,7 @@ def generer_pdf(nb_cartes=None, nb_tickets=None, serie_start=1, theme="", couleu
             ox = (idx % COLS) * CELL_W
             oy = (RANGS - 1 - idx // COLS) * CELL_H
             col = (col_imposee or colors.HexColor(RAINBOW[serie % len(RAINBOW)])) if couleur else NOIR
-            _billet(c, ox, oy, serie, _numeros(rng), col)
+            _billet(c, ox, oy, serie, _numeros(rng), col, evenement_id)
             serie += 1
             faits += 1
         c.setStrokeColor(colors.Color(0.5, 0.5, 0.5)); c.setLineWidth(0.3); c.setDash(2, 2)
