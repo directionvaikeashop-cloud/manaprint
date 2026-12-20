@@ -301,6 +301,44 @@ def _nettoyer():
         pass
 
 
+_SUFFIXES = ("_couleur", "_nb", "_classic", "_canva", "_myst", "_smo", "_casino", "_marathon",
+             "_bonus", "_2s", "_4series", "_3series", "_2series")
+
+
+def jeu_caller_pour(programme):
+    """Trouve le jeu du CALLER qui correspond au programme d'une soirée
+    (ex. « kea_nb » -> « kea », « ohana75_2s_couleur » -> « ohana75 »)."""
+    import app as a
+    plages = getattr(a, "_PLAGES_CALLER", {}) or {}
+    base = (programme or "").strip().lower()
+    vus = []
+    while base and base not in vus:
+        vus.append(base)
+        if base in plages:
+            return base
+        for suf in _SUFFIXES:
+            if base.endswith(suf):
+                base = base[: -len(suf)]
+                break
+        else:
+            break
+    cands = [k for k in plages if (programme or "").lower().startswith(k)]
+    return max(cands, key=len) if cands else ""
+
+
+@bp.route("/rames/api/jeu-caller/<ev>")
+def api_jeu_caller(ev):
+    """🎱 20/12 : le QR d'un carton ouvre le CALLER déjà réglé sur le bon jeu."""
+    try:
+        import database as db
+        e = db.get_evenement(ev) or {}
+    except Exception:
+        e = {}
+    prog = (e.get("programme") if isinstance(e, dict) else "") or ""
+    return jsonify({"jeu": jeu_caller_pour(prog), "programme": prog,
+                    "nom": (e.get("nom") if isinstance(e, dict) else "") or ""})
+
+
 @bp.route("/V/<ev>/<int:serie>/<code>")
 def qr_compact(ev, serie, code):
     """Les QR compacts (KEA, QUINES 90…) écrivent l'adresse en majuscules :
