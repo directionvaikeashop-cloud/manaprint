@@ -9,6 +9,10 @@ RÈGLE (inchangée, sceau Maeva 15/08) — les pointes vont PAR PAIRES, de l'ext
    Les deux numéros d'une paire sont différents. Crieur : 1 à 90.
 Chiffres gras 22 pt, noirs. Le tout est réduit pour garder 6 mm de marge d'impression."""
 import io, random
+try:
+    from generators import securite as _sec
+except Exception:
+    _sec = None
 from reportlab.pdfgen import canvas
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib import colors
@@ -67,7 +71,7 @@ def _modele(c):
     c._pomare_modele = True
 
 
-def _billet(c, ox, oy, serie, nums, col):
+def _billet(c, ox, oy, serie, nums, col, evenement_id=None):
     _modele(c)
     c.saveState()
     c.translate(ox, oy)
@@ -75,6 +79,10 @@ def _billet(c, ox, oy, serie, nums, col):
     _txt(c, "N° %06d" % serie, 13.20611, 5.692526, "Helvetica-Bold", 7.5, NOIR)
     for (x, y), n in zip(BULLES, nums):
         _txt(c, str(n), x, y - 7.876, POLICE_NUM, T_NUM, col, centre=True)
+    # 🔳 20/12 : le QR MANAPRINT dans le blanc libre en haut à droite de la couronne (les 7 boules restent)
+    if _sec is not None and evenement_id is not None and not _sec.sans_qr_actif() and not _sec.signature_active():
+        _q = 31.0
+        _sec.carton_qr_compact(c, 236.0 - _q / 2.0, 127.5 - _q / 2.0, _q, evenement_id, serie)
     c.restoreState()
 
 
@@ -108,7 +116,7 @@ def generer_pdf(nb_cartes=None, nb_tickets=None, serie_start=1, theme="", couleu
                 break
             ox = (idx % COLS) * CELL_W
             oy = (RANGS - 1 - idx // COLS) * CELL_H
-            _billet(c, ox, oy, serie, _numeros(rng), NOIR)
+            _billet(c, ox, oy, serie, _numeros(rng), NOIR, evenement_id)
             serie += 1
             faits += 1
         c.setStrokeColor(colors.Color(0.5, 0.5, 0.5)); c.setLineWidth(0.3); c.setDash(2, 2)
