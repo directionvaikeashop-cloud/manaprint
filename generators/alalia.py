@@ -178,7 +178,7 @@ def _gen_carte(rng):
     return valeurs
 
 
-def _dessiner_carton(c, x0, y0, nums, serie, style="eco"):
+def _dessiner_carton(c, x0, y0, nums, serie, style="eco", evenement_id=""):
     police_ch, gris_ch = _style_chiffres(style)
     _pw = CARD_W - 0.4 * mm
     _ph = CARD_H - 0.4 * mm
@@ -219,6 +219,15 @@ def _dessiner_carton(c, x0, y0, nums, serie, style="eco"):
         c.setFont(_POLICE_NUM, _t_num)
         c.drawCentredString(_cx, _cy - _ht_g * 0.08 - _t_num * 0.34, str(nums[i]))
 
+    # 🔳 20/12 : le QR MANAPRINT dans le GRAIN VIDE (milieu de la 3e rangée)
+    if _sec is not None and not _sec.sans_qr_actif() and not _sec.signature_active():
+        _q = 7.6 * mm
+        _gx = _px + 0.5119 * _pw - _q / 2
+        _gy = _py + 0.2584 * _ph - _q / 2
+        c.saveState(); c.setFillColor(colors.white)
+        c.rect(_gx - 0.8, _gy - 0.8, _q + 1.6, _q + 1.6, stroke=0, fill=1); c.restoreState()
+        _sec.carton_qr_compact(c, _gx, _gy, _q, evenement_id, serie)
+
     # ═══ LA SÉRIE, SOUS LE MOT « SANTÉ ! » (sceau Maeva 10/09) ═══
     #    Mesuré sur le dessin : le mot occupe x 0,68→0,98 et descend jusqu'à
     #    y 0,151 ; la bande y 0,073→0,073 est libre juste en dessous.
@@ -256,7 +265,7 @@ def generer_pdf(nb_cartes=12, serie_start=1, theme="", couleur=True,
                     break
                 x0 = MARGE_G + col_i * (CARD_W + GUTTER_X)
                 y0 = MARGE_B + (ROWS_PAGE - 1 - row) * (CARD_H + GUTTER_Y)
-                _dessiner_carton(c, x0, y0, _gen_carte(rng), serie, style)
+                _dessiner_carton(c, x0, y0, _gen_carte(rng), serie, style, evenement_id)
                 serie += 1
                 faits += 1
         c.showPage()
