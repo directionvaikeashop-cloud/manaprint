@@ -822,7 +822,7 @@ def _obj_image(enc, masque=False):
     return dico.encode("latin-1") + b"\nstream\n" + brut + b"\nendstream"
 
 
-def version_usb(donnees, dpi=300):   # 11/12 : 300 (= moitié exacte des 600 de la Konica) -> la C458 ne fait plus de pause toutes les 5 feuilles
+def version_usb(donnees, dpi=300, zones_nettes=None):   # 11/12 : 300 (= moitié exacte des 600 de la Konica) -> la C458 ne fait plus de pause toutes les 5 feuilles
     """PDF (bytes) -> PDF (bytes) « image » pour l'impression depuis une clé USB.
     Allégé (09/12, « c'est long le téléchargement ») : ce qui est identique sur toutes les pages
     (cadres, dessins, titres) n'est stocké qu'UNE fois ; chaque page ne garde que ses chiffres."""
@@ -835,7 +835,16 @@ def version_usb(donnees, dpi=300):   # 11/12 : 300 (= moitié exacte des 600 de 
         im = page.render(scale=dpi / 72.0, grayscale=True, no_smoothtext=True,
                          no_smoothpath=True, no_smoothimage=True).to_pil().convert("L")
         page.close()
-        return taille, _encre(im)
+        enc = _encre(im)
+        # 19/12 : les QR restent en noir et blanc francs (pas de trame) pour bien se scanner
+        for (p, x0, y0, x1, y1) in (zones_nettes or ()):
+            if p != i:
+                continue
+            s_ = dpi / 72.0; pad = (x1 - x0) * 0.06
+            X0 = max(0, int((x0 - pad) * s_)); X1 = min(enc.shape[1], int((x1 + pad) * s_) + 1)
+            Y0 = max(0, int((taille[1] - y1 - pad) * s_)); Y1 = min(enc.shape[0], int((taille[1] - y0 + pad) * s_) + 1)
+            enc[Y0:Y1, X0:X1] = np.asarray(im, dtype=np.uint8)[Y0:Y1, X0:X1] < 128
+        return taille, enc
 
     with VERROU_PDFIUM:
         doc = pdfium.PdfDocument(donnees)
