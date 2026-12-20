@@ -16,6 +16,10 @@ RÈGLE (l'ancienne, choix de Maeva 25/11) — par rangée de 5 tickets : 1 batte
    Crieur 1 à 75. Chiffres gras comme la maquette (26 pt dans les cases, 24 pt dans l'ovale).
 Le tout est réduit pour garder 6 mm de marge d'impression (Konica / Sharp)."""
 import io, os as _os, random
+try:
+    from generators import securite as _sec
+except Exception:
+    _sec = None
 from reportlab.pdfgen import canvas
 from reportlab.lib.pagesizes import A4
 from reportlab.lib import colors
@@ -85,7 +89,7 @@ def _txt(c, s, x, y, police, taille, col, centre=False):
     c.drawText(t)
 
 
-def _billet(c, ox, oy, serie, k, bats, col):
+def _billet(c, ox, oy, serie, k, bats, col, evenement_id=None):
     nom = "INIA_%d" % k
     if not getattr(c, "_" + nom, False):          # chaque dessin : une seule fois par document
         c.beginForm(nom, 0, 0, CELL_W, CELL_H)
@@ -103,6 +107,10 @@ def _billet(c, ox, oy, serie, k, bats, col):
         _txt(c, str(a), _XG, yc, POLICE_NUM, T_CASE, col, centre=True)
         _txt(c, str(b), _XD, yc, POLICE_NUM, T_CASE, col, centre=True)
         _txt(c, str(d), _XO, yo, POLICE_NUM, T_OVALE, col, centre=True)
+    # 🔳 20/12 : le QR MANAPRINT dans le blanc entre les deux circuits du bas
+    if _sec is not None and not _sec.sans_qr_actif() and not _sec.signature_active():
+        _q = 36.0
+        _sec.carton_qr_compact(c, CELL_W / 2.0 - _q / 2.0, 40.0 - _q / 2.0, _q, evenement_id, serie)
     c.restoreState()
 
 
@@ -144,7 +152,7 @@ def generer_pdf(nb_cartes=None, nb_tickets=None, serie_start=1, theme="", couleu
             ox = (idx % COLS) * CELL_W
             oy = (RANGS - 1 - idx // COLS) * CELL_H
             col = (col_imposee or colors.HexColor(RAINBOW[serie % len(RAINBOW)])) if couleur else NOIR
-            _billet(c, ox, oy, serie, idx + 1, tirage[idx], col)
+            _billet(c, ox, oy, serie, idx + 1, tirage[idx], col, evenement_id)
             serie += 1
             faits += 1
         c.setStrokeColor(colors.Color(0.5, 0.5, 0.5)); c.setLineWidth(0.3); c.setDash(2, 2)
