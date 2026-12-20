@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>MANAPRINT CALLER — Tirage & Vérification</title>
 <link rel="manifest" href="/caller-app/manifest.json">
-<meta name="theme-color" content="#0b1120">
+<meta name="theme-color" content="#1a0630">
 <link rel="icon" type="image/png" href="/caller-app/icone-192.png">
 <link rel="apple-touch-icon" href="/caller-app/icone-192.png">
 <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
@@ -68,10 +68,131 @@
   .v-warn { background: var(--amber); color: #06121f; }
   .mini { font-size: .72rem; color: var(--muted); text-align: center; margin-top: 16px; line-height: 1.6; }
   .hidden { display: none !important; }
+
+  /* ✨ 20/12 (Maeva) : THÈME TUKEA « bling bling » — lagon, corail, sable et or. Rien ne bouge
+     dans le fonctionnement : seulement l'habillage. Le thème « Nuit » garde l'ancien look. */
+  body.theme-tukea {
+    --bg: #0a4a47; --panel: #0d5c58; --panel2: #0a4a47; --line: #2f8a80;
+    --muted: #b9d8d3; --txt: #fffaf0; --accent: #e0533d; --green: #22c55e;
+    --or1: #fff3c4; --or2: #e9c46a; --or3: #b8860b; --sable: #f3efe6; --corail: #e0533d;
+    background-color: #0a4a47;
+    background-image:
+      radial-gradient(ellipse at 50% -10%, rgba(255,243,196,.22), transparent 55%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.07' stroke-width='1.6'%3E%3Cpath d='M0 16 L8 6 L16 16 L24 6 L32 16 L40 6 L48 16 L56 6 L64 16'/%3E%3Cpath d='M0 48 L8 58 L16 48 L24 58 L32 48 L40 58 L48 48 L56 58 L64 48'/%3E%3Ccircle cx='32' cy='32' r='6'/%3E%3Cpath d='M32 22 L32 26 M32 38 L32 42 M22 32 L26 32 M38 32 L42 32'/%3E%3C/g%3E%3C/svg%3E");
+  }
+  body.theme-tukea .entete-bling { display: block; }
+  body.theme-tukea h1.titre-simple { display: none; }
+  .entete-bling { display: none; text-align: center; margin: 4px 0 10px; }
+  .entete-bling .marque { font-size: .78rem; font-weight: 800; letter-spacing: .42em; color: var(--corail);
+    text-shadow: 0 1px 0 rgba(0,0,0,.25); }
+  .entete-bling .nom { font-size: 2.3rem; font-weight: 900; line-height: 1.05; letter-spacing: .04em;
+    background: linear-gradient(180deg, var(--or1) 0%, var(--or2) 45%, var(--or3) 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 2px 0 rgba(0,0,0,.35)); position: relative; display: inline-block; }
+  .entete-bling .nom::after { content: ""; position: absolute; inset: 0;
+    background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.75) 45%, transparent 60%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    background-size: 250% 100%; animation: reflet 4.5s ease-in-out infinite; }
+  @keyframes reflet { 0%, 60% { background-position: 150% 0; } 100% { background-position: -100% 0; } }
+  .entete-bling .boules-deco { display: flex; justify-content: center; gap: 8px; margin: 6px 0 2px; }
+  .entete-bling .bd { width: 26px; height: 26px; border-radius: 50%; font-size: .7rem; font-weight: 900;
+    display: flex; align-items: center; justify-content: center; color: #3a2400;
+    background: radial-gradient(circle at 35% 30%, #fff 0 18%, var(--or1) 19%, var(--or2) 55%, var(--or3) 100%);
+    box-shadow: 0 2px 6px rgba(0,0,0,.35); }
+  .entete-bling .bd.c { background: radial-gradient(circle at 35% 30%, #fff 0 18%, #ffb3a6 19%, var(--corail) 60%, #9e2b1a 100%); color: #fff; }
+  body.theme-tukea .sub { color: var(--sable); opacity: .85; }
+  body.theme-tukea .card { background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.02)), var(--panel);
+    border: 1px solid rgba(233,196,106,.55); box-shadow: 0 6px 18px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,243,196,.18);
+    position: relative; overflow: hidden; }
+  body.theme-tukea .card::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px;
+    background: repeating-linear-gradient(90deg, var(--or2) 0 10px, var(--corail) 10px 20px, var(--sable) 20px 30px); opacity: .9; }
+  body.theme-tukea label { color: var(--or1); font-weight: 700; }
+  body.theme-tukea select, body.theme-tukea input { background: #083f3c; border-color: #2f8a80; color: var(--txt); }
+  body.theme-tukea .btn-sec { background: linear-gradient(180deg, #0f6b66, #0a4a47); border: 1px solid rgba(233,196,106,.5); color: var(--txt); }
+  body.theme-tukea .btn-tirer { color: #fff; font-weight: 900; letter-spacing: .06em; text-shadow: 0 1px 0 rgba(0,0,0,.3);
+    background: linear-gradient(180deg, #ff7a5c 0%, var(--corail) 55%, #b23a26 100%);
+    border: 2px solid var(--or2); box-shadow: 0 6px 0 #7d2417, 0 10px 22px rgba(224,83,61,.45);
+    animation: appel 2.2s ease-in-out infinite; }
+  body.theme-tukea .btn-tirer:active { transform: translateY(4px); box-shadow: 0 2px 0 #7d2417; }
+  @keyframes appel { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.12); } }
+  body.theme-tukea .boule-big { width: 156px; height: 156px; color: #1b1b1b; font-size: 3.6rem; font-weight: 900;
+    background:
+      radial-gradient(circle at 50% 50%, #fffdf6 0 38%, transparent 39%),
+      radial-gradient(circle at 32% 26%, #ffd9cf 0 10%, #ff8a70 22%, var(--corail) 52%, #8f2516 100%);
+    box-shadow: 0 0 0 5px var(--or2), 0 0 0 8px rgba(255,243,196,.35), 0 14px 36px rgba(0,0,0,.45), 0 0 40px rgba(233,196,106,.45);
+    position: relative; }
+  body.theme-tukea .boule-big::after { content: ""; position: absolute; top: 14%; left: 22%; width: 26%; height: 16%;
+    border-radius: 50%; background: rgba(255,255,255,.55); transform: rotate(-30deg); filter: blur(1px); }
+  .boule-big.pop { animation: pop .55s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes pop { 0% { transform: scale(.4) rotate(-40deg); opacity: .2; } 100% { transform: scale(1) rotate(0); opacity: 1; } }
+  .paillette { position: absolute; width: 8px; height: 8px; pointer-events: none; border-radius: 50%;
+    background: radial-gradient(circle, #fff 0 30%, var(--or2, #e9c46a) 60%, transparent 70%);
+    animation: paillette .9s ease-out forwards; }
+  @keyframes paillette { to { transform: translate(var(--dx), var(--dy)) scale(.2); opacity: 0; } }
+  body.theme-tukea .boule-actuelle { position: relative; }
+  body.theme-tukea .boule-lettre, body.theme-tukea .compteur { color: var(--or1); }
+  body.theme-tukea .pastille { background: radial-gradient(circle at 35% 30%, #fff, #e9f3f1 60%, #b9d8d3);
+    color: #0a4a47; border: 1px solid var(--or2); }
+  body.theme-tukea .pastille.derniere { background: radial-gradient(circle at 35% 30%, #ffd9cf, var(--corail) 60%, #8f2516);
+    color: #fff; border-color: var(--or1); box-shadow: 0 0 10px rgba(233,196,106,.7); }
+  body.theme-tukea .num-case { background: rgba(255,255,255,.06); border-color: rgba(185,216,211,.25); color: var(--muted); }
+  body.theme-tukea .num-case.sorti { color: #fff; font-weight: 900; border-color: var(--or2);
+    background: radial-gradient(circle at 35% 30%, #ff9a82, var(--corail) 60%, #a5321f); box-shadow: 0 0 6px rgba(233,196,106,.55); }
+  body.theme-tukea .v-ok { background: linear-gradient(180deg, #2fd16a, #16a34a); color: #fff; border: 3px solid var(--or2);
+    box-shadow: 0 0 30px rgba(233,196,106,.6); }
+  body.theme-tukea .mini, body.theme-tukea .mini b { color: var(--muted); }
+  .confetti { position: fixed; top: -12px; width: 9px; height: 14px; z-index: 9999; pointer-events: none;
+    animation: tombe linear forwards; }
+  @keyframes tombe { to { transform: translateY(110vh) rotate(720deg); } }
+
+  /* 💜 20/12 : thème MAUVE FLUO (même habillage bling, en néon violet) */
+  body.theme-tukea.theme-mauve {
+    --bg: #1a0630; --panel: #2a0b4a; --panel2: #1f0838; --line: #7b2cbf;
+    --muted: #e0c3ff; --txt: #fff6ff; --accent: #d63cff; --corail: #ff2fd0;
+    --or1: #fbe7ff; --or2: #d63cff; --or3: #7b00d4; --sable: #f6e9ff;
+    background-color: #1a0630;
+    background-image:
+      radial-gradient(ellipse at 50% -10%, rgba(214,60,255,.35), transparent 55%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23e8a6ff' stroke-opacity='.10' stroke-width='1.6'%3E%3Cpath d='M0 16 L8 6 L16 16 L24 6 L32 16 L40 6 L48 16 L56 6 L64 16'/%3E%3Cpath d='M0 48 L8 58 L16 48 L24 58 L32 48 L40 58 L48 48 L56 58 L64 48'/%3E%3Ccircle cx='32' cy='32' r='6'/%3E%3Cpath d='M32 22 L32 26 M32 38 L32 42 M22 32 L26 32 M38 32 L42 32'/%3E%3C/g%3E%3C/svg%3E");
+  }
+  body.theme-mauve .entete-bling .nom { filter: drop-shadow(0 0 10px rgba(214,60,255,.9)) drop-shadow(0 2px 0 rgba(0,0,0,.4)); }
+  body.theme-mauve .card { border-color: rgba(214,60,255,.7); box-shadow: 0 0 18px rgba(214,60,255,.35), inset 0 1px 0 rgba(251,231,255,.15); }
+  body.theme-mauve .card::before { background: repeating-linear-gradient(90deg, #d63cff 0 10px, #ff2fd0 10px 20px, #fbe7ff 20px 30px); }
+  body.theme-mauve select, body.theme-mauve input { background: #160428; border-color: #7b2cbf; }
+  body.theme-mauve .btn-sec { background: linear-gradient(180deg, #3a1065, #22093f); border-color: rgba(214,60,255,.6); }
+  body.theme-mauve .btn-tirer { background: linear-gradient(180deg, #ff6bf0 0%, #d63cff 55%, #7b00d4 100%);
+    border-color: #fbe7ff; box-shadow: 0 6px 0 #4a0080, 0 0 26px rgba(214,60,255,.8); }
+  body.theme-mauve .boule-big { background:
+      radial-gradient(circle at 50% 50%, #fffdf6 0 38%, transparent 39%),
+      radial-gradient(circle at 32% 26%, #ffd6fb 0 10%, #ff6bf0 24%, #d63cff 55%, #5a0099 100%);
+    box-shadow: 0 0 0 5px #fbe7ff, 0 0 0 8px rgba(214,60,255,.5), 0 14px 36px rgba(0,0,0,.5), 0 0 50px rgba(214,60,255,.9); }
+  body.theme-mauve .pastille { background: radial-gradient(circle at 35% 30%, #fff, #f3e3ff 60%, #d9b3ff); color: #3a0066; border-color: #d63cff; }
+  body.theme-mauve .pastille.derniere, body.theme-mauve .num-case.sorti {
+    background: radial-gradient(circle at 35% 30%, #ff9cf5, #d63cff 60%, #6a00b3); color: #fff;
+    border-color: #fbe7ff; box-shadow: 0 0 10px rgba(214,60,255,.9); }
+  body.theme-mauve .num-case { background: rgba(214,60,255,.08); border-color: rgba(224,195,255,.25); }
+  body.theme-mauve .v-ok { border-color: #fbe7ff; box-shadow: 0 0 30px rgba(214,60,255,.8); }
+  body.theme-mauve .entete-bling .bd { background: radial-gradient(circle at 35% 30%, #fff 0 18%, #fbe7ff 19%, #e8a6ff 55%, #a64dff 100%); color: #3a0066; }
+  body.theme-mauve .entete-bling .bd.c { background: radial-gradient(circle at 35% 30%, #fff 0 18%, #ffb3f5 19%, #ff2fd0 60%, #8a0070 100%); color: #fff; }
+  .choix-theme { display: flex; gap: 6px; justify-content: center; margin: 0 0 12px; }
+  .choix-theme button { padding: 6px 12px; font-size: .78rem; border-radius: 999px; background: rgba(255,255,255,.08);
+    color: inherit; border: 1px solid rgba(255,255,255,.25); font-weight: 700; }
+  .choix-theme button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
 </style>
 </head>
-<body>
-  <h1>🎱 MANAPRINT CALLER</h1>
+<body class="theme-tukea theme-mauve">
+<script>try { var _t = localStorage.getItem("mp_theme") || "mauve"; document.body.className = _t === "nuit" ? "theme-nuit" : (_t === "mauve" ? "theme-tukea theme-mauve" : "theme-tukea"); } catch (e) {}</script>
+  <div class="entete-bling">
+    <div class="marque">MANAPRINT</div>
+    <div class="nom">CALLER</div>
+    <div class="boules-deco"><span class="bd">B</span><span class="bd c">I</span><span class="bd">N</span><span class="bd c">G</span><span class="bd">O</span></div>
+  </div>
+  <h1 class="titre-simple">🎱 MANAPRINT CALLER</h1>
+  <div class="choix-theme">
+    <button type="button" data-th="mauve" onclick="changerTheme('mauve')">💜 Mauve fluo</button>
+    <button type="button" data-th="tukea" onclick="changerTheme('tukea')">✨ TUKEA</button>
+    <button type="button" data-th="nuit" onclick="changerTheme('nuit')">🌙 Nuit</button>
+  </div>
   <button type="button" id="btn-installer" onclick="installerApp()" style="display:none;width:100%;margin:0 0 12px;padding:14px;border:0;border-radius:12px;background:#22c55e;color:#0b1120;font-weight:800;font-size:1rem">📲 Installer l'application CALLER sur ce téléphone</button>
   <div class="sub">Tirage & Vérification — 2KEA & Associé</div>
 <div style="text-align:center;margin:-8px 0 12px">
@@ -982,7 +1103,42 @@ function svgJoker() {
     '<text x="0" y="22" text-anchor="middle" font-family="Helvetica,Arial" font-weight="bold" font-size="19" fill="#444">JO</text>' +
     '<text x="0" y="42" text-anchor="middle" font-family="Helvetica,Arial" font-weight="bold" font-size="19" fill="#444">KER</text></svg>';
 }
+// ✨ 20/12 : thème TUKEA (défaut) ou Nuit, gardé sur le téléphone
+function changerTheme(t) {
+  document.body.className = t === "nuit" ? "theme-nuit" : (t === "mauve" ? "theme-tukea theme-mauve" : "theme-tukea");
+  try { localStorage.setItem("mp_theme", t); } catch (e) {}
+  majChoixTheme();
+}
+function majChoixTheme() {
+  var t = document.body.classList.contains("theme-nuit") ? "nuit" : (document.body.classList.contains("theme-mauve") ? "mauve" : "tukea");
+  document.querySelectorAll(".choix-theme [data-th]").forEach(function (b) {
+    b.classList.toggle("on", b.getAttribute("data-th") === t);
+  });
+}
+function paillettes(el) {
+  if (!document.body.classList.contains("theme-tukea") || !el || !el.parentNode) return;
+  var p = el.parentNode, r = el.getBoundingClientRect(), pr = p.getBoundingClientRect();
+  for (var i = 0; i < 16; i++) {
+    var s = document.createElement("span"); s.className = "paillette";
+    var a = Math.random() * 6.283, d = 70 + Math.random() * 60;
+    s.style.left = (r.left - pr.left + r.width / 2) + "px"; s.style.top = (r.top - pr.top + r.height / 2) + "px";
+    s.style.setProperty("--dx", Math.cos(a) * d + "px"); s.style.setProperty("--dy", Math.sin(a) * d + "px");
+    p.appendChild(s); setTimeout(function (x) { return function () { x.remove(); }; }(s), 950);
+  }
+}
+function confettis() {
+  if (!document.body.classList.contains("theme-tukea")) return;
+  var cols = document.body.classList.contains("theme-mauve") ? ["#d63cff", "#ff2fd0", "#fbe7ff", "#7b00d4", "#ff6bf0", "#39ff14"]
+           : ["#e9c46a", "#e0533d", "#f3efe6", "#2fd16a", "#fff3c4", "#0f6b66"];
+  for (var i = 0; i < 80; i++) {
+    var c = document.createElement("i"); c.className = "confetti";
+    c.style.left = Math.random() * 100 + "vw"; c.style.background = cols[i % cols.length];
+    c.style.animationDuration = (2 + Math.random() * 2) + "s"; c.style.animationDelay = (Math.random() * .6) + "s";
+    document.body.appendChild(c); setTimeout(function (x) { return function () { x.remove(); }; }(c), 5000);
+  }
+}
 function afficherGrosseBoule(el, jeu, n) {
+  try { el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); paillettes(el); } catch (e) {}
   if (PIONS_VALEUR[n]) { el.innerHTML = svgPion(PIONS_VALEUR[n]); return; }
   if (n === 300) el.innerHTML = svgJoker();
   else if (estCarteJeu(jeu, n)) el.innerHTML = svgCarte(n);
@@ -1475,7 +1631,7 @@ function afficherResultat(res) {
   if (res.statut === "VALIDE" && dernierCarton) tit = "CARTON N\u00b0 " + dernierCarton + " GAGNANT";
   montrerVerdict(cls, emo, tit, detail);
   annoncerGain(res);
-  if (res.statut === "VALIDE") progApresGain();
+  if (res.statut === "VALIDE") { progApresGain(); confettis(); }
   // 🎨 pastille de la couleur officielle du carton
   if (res.couleur_nom && res.couleur_hex) {
     const pc = document.getElementById("v-couleur");
@@ -1650,6 +1806,7 @@ if ("serviceWorker" in navigator) {
 
 initJeux();
 majChoixAnnonce();
+majChoixTheme();
 progInit();
 try { document.getElementById("langue-voix").value = LANGUE; } catch (e) {}
 // 🎱 20/12 (Maeva) : ouvert depuis le QR d'un carton (/caller/<soirée>) ->
