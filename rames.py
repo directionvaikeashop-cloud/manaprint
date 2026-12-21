@@ -181,6 +181,16 @@ ENTITE_FACTURE_PARTENAIRES = "TI"          # EI TUKEA IMPORT
 HEURE_FACTURATION = 20
 
 
+def _prix_rame(part, base):
+    """20/12 (Maeva) : « pour RANIHEI, ses jeux dans son espace sont gratuits » —
+    un partenaire ne paie pas les rames de SES propres créations (JEUX_PROPRIETAIRE) ; le reste : 1 F la feuille."""
+    if not part:
+        return None
+    if (getattr(_app(), "JEUX_PROPRIETAIRE", {}) or {}).get(base) == part:
+        return 0
+    return PRIX_FEUILLE_PARTENAIRE
+
+
 def _partenaire():
     """Le slug du partenaire connecté (jamais la maison mère), sinon None."""
     if _equipe():
@@ -203,7 +213,7 @@ def _init_table():
             id INTEGER PRIMARY KEY AUTOINCREMENT, cree_le TEXT, qui TEXT, programme TEXT, nom TEXT,
             version TEXT, feuilles INTEGER, serie_min INTEGER, serie_max INTEGER, evenement_id TEXT,
             fichier TEXT, statut TEXT DEFAULT 'en_cours', message TEXT DEFAULT '')""")
-        for col in ("partenaire TEXT", "telecharge_le TEXT", "mois TEXT", "facture_id INTEGER"):
+        for col in ("partenaire TEXT", "telecharge_le TEXT", "mois TEXT", "facture_id INTEGER", "prix_feuille REAL"):
             try:
                 c.execute("ALTER TABLE rames_qr ADD COLUMN " + col)
             except Exception:
@@ -764,11 +774,11 @@ def api_fabriquer():
                  "nom_evenement": (d.get("titre") or "").strip()[:40] or fiche.get("enseigne_pdf") or fiche.get("nom") or "",
                  "telephone": (d.get("tel") or "").strip()[:24] or fiche.get("tel_pdf") or fiche.get("tel") or ""}
     with _db().get_db() as c:
-        cur = c.execute("INSERT INTO rames_qr (cree_le, qui, programme, nom, version, feuilles, serie_min, serie_max, partenaire) "
-                        "VALUES (?,?,?,?,?,?,?,?,?)",
+        cur = c.execute("INSERT INTO rames_qr (cree_le, qui, programme, nom, version, feuilles, serie_min, serie_max, partenaire, prix_feuille) "
+                        "VALUES (?,?,?,?,?,?,?,?,?,?)",
                         (datetime.now().isoformat(timespec="seconds"), qui, base, nom,
                          version + ((" " + teinte) if version == "unie" else ""), feuilles, s0,
-                         s0 + feuilles * jeux[base][1] - 1, part))
+                         s0 + feuilles * jeux[base][1] - 1, part, _prix_rame(part, base)))
         tid = cur.lastrowid
     with _VERROU:
         _TACHES[tid] = {"statut": "en_cours", "etape": "Démarrage…", "debut": time.time()}
@@ -808,7 +818,7 @@ def api_jeux():
     interdits = _interdits(part) if part else set()
     return jsonify({"ok": True, "couleurs": COULEURS, "partenaire": _fiche_partenaire(part), "jeux": [
         {"id": b, "nom": n, "cpf": c, "couleur": (b + "_couleur") in a.REGISTRE_JEUX, "suivante": _serie_suivante(b),
-         "qr": b in JEUX_AVEC_QR}
+         "qr": b in JEUX_AVEC_QR, "gratuit": _prix_rame(part, b) == 0}
         for b, n, c in _jeux() if b not in interdits]})
 
 
@@ -899,9 +909,9 @@ let P=null;
 const fF=n=>Number(n||0).toLocaleString('fr-FR').replace(/\u202f|\u00a0/g,' ');
 function compteur(){fetch('/rames/api/compteur').then(r=>r.json()).then(d=>{if(!d.ok)return;
  if(P){const l=d.lignes[0]||{feuilles:0,rames:0,montant:0};
-  $('#pcpt').innerHTML='Ce mois-ci : <b>'+fF(l.feuilles)+' feuilles</b> téléchargées ('+l.rames+' rame'+(l.rames>1?'s':'')+') → <b>'+fF(l.montant)+' F</b>';}
+  $('#pcpt').innerHTML='Ce mois-ci : <b>'+fF(l.feuilles)+' feuilles</b> payantes → <b>'+fF(l.montant)+' F</b>'+(l.gratuites?'<br>🎁 + '+fF(l.gratuites)+' feuilles de vos jeux, gratuites':'');}
  else{$('#cgest').style.display='block';$('#gmois').textContent='('+d.mois+')';
-  $('#glignes').innerHTML=d.lignes.map(l=>'<div class="r"><div><b>'+l.nom+'</b><small>'+l.rames+' rame(s)</small></div><b>'+fF(l.feuilles)+' f. = '+fF(l.montant)+' F</b></div>').join('')||'<div class="info">Aucune feuille partenaire téléchargée ce mois-ci.</div>';
+  $('#glignes').innerHTML=d.lignes.map(l=>'<div class="r"><div><b>'+l.nom+'</b><small>'+l.rames+' rame(s)'+(l.gratuites?' · 🎁 '+fF(l.gratuites)+' f. gratuites (ses jeux)':'')+'</small></div><b>'+fF(l.feuilles)+' f. = '+fF(l.montant)+' F</b></div>').join('')||'<div class="info">Aucune feuille partenaire téléchargée ce mois-ci.</div>';
   $('#gfact').innerHTML=d.factures.length?'<div class="info">Dernières factures : '+d.factures.slice(0,8).map(x=>x.partenaire+' '+x.mois+' ('+fF(x.feuilles)+' f.)').join(' · ')+'</div>':'';}});}
 fetch('/rames/api/jeux').then(r=>r.json()).then(d=>{if(!d.ok){location.href='/rames';return}
  P=d.partenaire||null;
@@ -910,7 +920,7 @@ fetch('/rames/api/jeux').then(r=>r.json()).then(d=>{if(!d.ok){location.href='/ra
  CO=d.couleurs;$('#jeu').innerHTML=d.jeux.map(j=>{J[j.id]=j;return '<option value="'+j.id+'">'+(j.qr?'✅ ':'')+j.nom+'</option>'}).join('');
  $('#pal').innerHTML=CO.map(c=>'<span title="'+c[0]+'" data-c="'+c[1]+'" style="background:'+c[1]+'"></span>').join('');
  document.querySelectorAll('#pal span').forEach(s=>s.onclick=()=>{C=s.dataset.c;document.querySelectorAll('#pal span').forEach(x=>x.classList.toggle('on',x===s))});
- $('#jeu').onchange=()=>{$('#se').value=J[$('#jeu').value].suivante;inf()};$('#jeu').onchange();
+ $('#jeu').onchange=()=>{$('#se').value=J[$('#jeu').value].suivante;inf();if(P&&J[$('#jeu').value].gratuit)$('#inf').innerHTML+='<br><b style="color:#16a34a">🎁 Votre jeu : rame GRATUITE</b>'};$('#jeu').onchange();
  /* 20/12 (Maeva) : bouton Rechercher — ne garde dans la liste que les jeux qui correspondent */
  const TOUS=d.jeux.slice(), sa=t=>(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  function chercher(){const q=sa($('#cherche').value.trim()),av=$('#jeu').value;
@@ -936,7 +946,7 @@ $('#go').onclick=()=>{if(V=='unie'&&!C){alert('Choisis une couleur');return}$('#
 function liste(){fetch('/rames/api/liste').then(r=>r.json()).then(d=>{if(!d.ok)return;
  $('#li').innerHTML=d.rames.map(r=>{const v=r.version.startsWith('nb')?'N&B':r.version.startsWith('multi')?'Multicouleur':'Couleur';
   const s=(r.serie_max?String(r.serie_min).padStart(6,'0')+' → '+String(r.serie_max).padStart(6,'0'):'');
-  const a=r.statut=='prete'&&r.dispo?'<a class="dl" href="/rames/telecharger/'+r.id+'" onclick="setTimeout(compteur,2500)">⬇ PDF'+(P&&!r.telecharge_le?' ('+fF(r.feuilles)+' F)':'')+'</a>':r.statut=='en_cours'?'<span class="enc">⏳ '+(r.etape||'')+'</span>':r.statut=='echec'?'<span class="ko">Échec</span>':'<span class="info">expirée</span>';
+  const a=r.statut=='prete'&&r.dispo?'<a class="dl" href="/rames/telecharger/'+r.id+'" onclick="setTimeout(compteur,2500)">⬇ PDF'+(P&&!r.telecharge_le?(r.prix_feuille===0?' (gratuit)':' ('+fF(r.feuilles)+' F)'):'')+'</a>':r.statut=='en_cours'?'<span class="enc">⏳ '+(r.etape||'')+'</span>':r.statut=='echec'?'<span class="ko">Échec</span>':'<span class="info">expirée</span>';
   return '<div class="r"><div><b>'+r.nom+'</b> · '+r.feuilles+' f. · '+v+'<small>'+s+(r.evenement_id?' · QR '+r.evenement_id:'')+(r.message?' · '+r.message:'')+'</small></div>'+a+'</div>'}).join('')||'<div class="info">Aucune rame pour l’instant.</div>';});}
 liste();setInterval(liste,5000);
 </script></body></html>"""
@@ -973,14 +983,17 @@ def _compteur(part=None, mois=None):
     """{slug: feuilles} des rames téléchargées (non encore facturées) pour ce mois."""
     _init_table()
     mois = mois or _tahiti_now().strftime("%Y-%m")
-    q = ("SELECT partenaire, SUM(feuilles) AS f, COUNT(*) AS n FROM rames_qr WHERE partenaire IS NOT NULL "
+    q = ("SELECT partenaire, SUM(CASE WHEN COALESCE(prix_feuille,1)>0 THEN feuilles ELSE 0 END) AS f, "
+         "SUM(CASE WHEN COALESCE(prix_feuille,1)>0 THEN 0 ELSE feuilles END) AS g, "
+         "SUM(feuilles*COALESCE(prix_feuille,1)) AS m, COUNT(*) AS n FROM rames_qr WHERE partenaire IS NOT NULL "
          "AND telecharge_le IS NOT NULL AND mois=?")
     args = [mois]
     if part:
         q += " AND partenaire=?"; args.append(part)
     q += " GROUP BY partenaire"
     with _db().get_db() as c:
-        return {r["partenaire"]: {"feuilles": int(r["f"] or 0), "rames": int(r["n"] or 0)} for r in c.execute(q, args)}
+        return {r["partenaire"]: {"feuilles": int(r["f"] or 0), "gratuites": int(r["g"] or 0), "montant": int(round(r["m"] or 0)),
+                                  "rames": int(r["n"] or 0)} for r in c.execute(q, args)}
 
 
 @bp.route("/rames/api/compteur")
@@ -992,7 +1005,7 @@ def api_compteur():
     cpt = _compteur(part, mois)
     a = _app()
     lignes = [{"slug": s, "nom": a.PARTENAIRES.get(s, {}).get("nom", s), "feuilles": v["feuilles"], "rames": v["rames"],
-               "montant": v["feuilles"] * PRIX_FEUILLE_PARTENAIRE} for s, v in sorted(cpt.items())]
+               "gratuites": v["gratuites"], "montant": v["montant"]} for s, v in sorted(cpt.items())]
     with _db().get_db() as c:
         fact = [dict(r) for r in c.execute("SELECT * FROM rames_factures ORDER BY mois DESC LIMIT 24").fetchall()]
     if part:
@@ -1041,6 +1054,9 @@ def facturer_mois(mois, envoyer=True):
         parts = [r["partenaire"] for r in c.execute(
             "SELECT DISTINCT partenaire FROM rames_qr WHERE partenaire IS NOT NULL AND telecharge_le IS NOT NULL "
             "AND mois=? AND facture_id IS NULL", (mois,))]
+        # 🎁 les rames gratuites (créations du partenaire) ne vont jamais sur la facture
+        c.execute("UPDATE rames_qr SET facture_id=0 WHERE partenaire IS NOT NULL AND telecharge_le IS NOT NULL "
+                  "AND mois=? AND facture_id IS NULL AND prix_feuille=0", (mois,))
     for part in parts:
         try:
             with _db().get_db() as c:
@@ -1051,8 +1067,11 @@ def facturer_mois(mois, envoyer=True):
                     continue                      # déjà facturé (ou en cours ailleurs)
                 rows = c.execute("SELECT nom, version, SUM(feuilles) AS f, COUNT(*) AS n FROM rames_qr "
                                  "WHERE partenaire=? AND mois=? AND telecharge_le IS NOT NULL AND facture_id IS NULL "
+                                 "AND COALESCE(prix_feuille,1)>0 "
                                  "GROUP BY nom, version ORDER BY nom", (part, mois)).fetchall()
             if not rows:
+                with _db().get_db() as c:
+                    c.execute("DELETE FROM rames_factures WHERE partenaire=? AND mois=? AND facture_id IS NULL", (part, mois))
                 continue
             fiche = a.PARTENAIRES.get(part, {})
             an, mo = mois.split("-")
