@@ -166,12 +166,51 @@ def _equipe():
     return bool(session.get("admin") or session.get("livraison_equipe"))
 
 
+# ═══ 🤝 20/12 (Maeva) : LES PARTENAIRES FABRIQUENT LEURS RAMES ICI ═══════════════════════════
+#   « ce que nous avons dans l'espace partenaire pour générer les PDF, à retirer ; à la place,
+#   sur Rames MANAPRINT, une cellule pour nos partenaires ; ils ne paient plus à chaque commande :
+#   ils paieront au mois, comme le système des imprimantes, au nombre de PDF téléchargés, et on
+#   sort la facture le 31 de chaque mois. »
+#   · connexion avec le code partenaire (le même que l'espace partenaire) ;
+#   · chaque partenaire ne voit que SES rames, à SON enseigne et SON téléphone ;
+#   · 1 F la feuille, comptée au 1er téléchargement de la rame (re-télécharger est gratuit) ;
+#   · le dernier jour du mois (20 h, heure de Tahiti) : une facture EI TUKEA IMPORT par partenaire,
+#     émise dans MANA DEVIS et envoyée par email au partenaire, avec une copie à l'équipe.
+PRIX_FEUILLE_PARTENAIRE = 1
+ENTITE_FACTURE_PARTENAIRES = "TI"          # EI TUKEA IMPORT
+HEURE_FACTURATION = 20
+
+
+def _partenaire():
+    """Le slug du partenaire connecté (jamais la maison mère), sinon None."""
+    if _equipe():
+        return None
+    slug = session.get("partenaire_slug")
+    a = _app()
+    parts = getattr(a, "PARTENAIRES", {}) or {}
+    if slug and slug in parts and slug != getattr(a, "ENSEIGNE_MAISON", "2kea_papeete"):
+        return slug
+    return None
+
+
+def _acces():
+    return _equipe() or bool(_partenaire())
+
+
 def _init_table():
     with _db().get_db() as c:
         c.execute("""CREATE TABLE IF NOT EXISTS rames_qr (
             id INTEGER PRIMARY KEY AUTOINCREMENT, cree_le TEXT, qui TEXT, programme TEXT, nom TEXT,
             version TEXT, feuilles INTEGER, serie_min INTEGER, serie_max INTEGER, evenement_id TEXT,
             fichier TEXT, statut TEXT DEFAULT 'en_cours', message TEXT DEFAULT '')""")
+        for col in ("partenaire TEXT", "telecharge_le TEXT", "mois TEXT", "facture_id INTEGER"):
+            try:
+                c.execute("ALTER TABLE rames_qr ADD COLUMN " + col)
+            except Exception:
+                pass
+        c.execute("""CREATE TABLE IF NOT EXISTS rames_factures (
+            partenaire TEXT, mois TEXT, facture_id INTEGER, feuilles INTEGER, cree_le TEXT,
+            PRIMARY KEY (partenaire, mois))""")
 
 
 def _jeux():
@@ -388,7 +427,7 @@ def _usb_couleur(b, teinte=None, dpi=300, nb_couleurs=16, boites=None):
     return o.getvalue()
 
 
-def _fabriquer(tid, base, nom, feuilles, version, teinte, s0, qui):
+def _fabriquer(tid, base, nom, feuilles, version, teinte, s0, qui, perso=None):
     t0 = time.time()
     a = _app()
     import impression_fluide as F
@@ -403,7 +442,7 @@ def _fabriquer(tid, base, nom, feuilles, version, teinte, s0, qui):
         nb = feuilles * cpf
         ev = a._nouvel_evenement_id(base)
         _db().creer_evenement(evenement_id=ev, nom="RAME %s — %s" % (nom, datetime.now().strftime("%d/%m/%Y")),
-                              identifiant="rame-maison", programme=base + ("_couleur" if version == "multi" else "_nb"),
+                              identifiant=("rame-" + perso["_slug"]) if (perso or {}).get("_slug") else "rame-maison", programme=base + ("_couleur" if version == "multi" else "_nb"),
                               serie_min=s0, serie_max=s0 + nb - 1)
         with _db().get_db() as c:
             c.execute("UPDATE rames_qr SET evenement_id=?, serie_min=?, serie_max=? WHERE id=?", (ev, s0, s0 + nb - 1, tid))
@@ -420,9 +459,9 @@ def _fabriquer(tid, base, nom, feuilles, version, teinte, s0, qui):
                 _rl = None
             if _rl is not None:
                 with _rl:
-                    pdf = a.generer_jeu(prog, nb, version == "multi", {"page_start": 1}, evenement_id=ev, serie_start=s0)
+                    pdf = a.generer_jeu(prog, nb, version == "multi", dict({"page_start": 1}, **(perso or {})), evenement_id=ev, serie_start=s0)
             else:
-                pdf = a.generer_jeu(prog, nb, version == "multi", {"page_start": 1}, evenement_id=ev, serie_start=s0)
+                pdf = a.generer_jeu(prog, nb, version == "multi", dict({"page_start": 1}, **(perso or {})), evenement_id=ev, serie_start=s0)
             b = pdf.getvalue() if hasattr(pdf, "getvalue") else pdf.read()
         finally:
             S.activer_mode_rapide(False)
@@ -682,12 +721,13 @@ def qr_compact(ev, serie, code):
 
 @bp.route("/rames/api/fabriquer", methods=["POST"])
 def api_fabriquer():
-    if not _equipe():
-        return jsonify({"ok": False, "message": "Connexion gestion requise"}), 403
+    if not _acces():
+        return jsonify({"ok": False, "message": "Connexion requise"}), 403
+    part = _partenaire()
     d = request.get_json(force=True, silent=True) or {}
     jeux = {b: (n, c) for b, n, c in _jeux()}
     base = d.get("jeu")
-    if base not in jeux:
+    if base not in jeux or (part and base in _interdits(part)):
         return jsonify({"ok": False, "message": "Jeu inconnu"}), 400
     try:
         feuilles = max(1, min(1500, int(d.get("feuilles") or 500)))
@@ -716,26 +756,38 @@ def api_fabriquer():
     nom = jeux[base][0]
     _init_table(); _nettoyer()
     qui = session.get("prenom") or session.get("livraison_prenom") or "gestion"
+    perso = None
+    if part:
+        fiche = _app().PARTENAIRES[part]
+        qui = fiche.get("nom") or part
+        perso = {"_slug": part,
+                 "nom_evenement": (d.get("titre") or "").strip()[:40] or fiche.get("enseigne_pdf") or fiche.get("nom") or "",
+                 "telephone": (d.get("tel") or "").strip()[:24] or fiche.get("tel_pdf") or fiche.get("tel") or ""}
     with _db().get_db() as c:
-        cur = c.execute("INSERT INTO rames_qr (cree_le, qui, programme, nom, version, feuilles, serie_min, serie_max) "
-                        "VALUES (?,?,?,?,?,?,?,?)",
+        cur = c.execute("INSERT INTO rames_qr (cree_le, qui, programme, nom, version, feuilles, serie_min, serie_max, partenaire) "
+                        "VALUES (?,?,?,?,?,?,?,?,?)",
                         (datetime.now().isoformat(timespec="seconds"), qui, base, nom,
                          version + ((" " + teinte) if version == "unie" else ""), feuilles, s0,
-                         s0 + feuilles * jeux[base][1] - 1))
+                         s0 + feuilles * jeux[base][1] - 1, part))
         tid = cur.lastrowid
     with _VERROU:
         _TACHES[tid] = {"statut": "en_cours", "etape": "Démarrage…", "debut": time.time()}
-    threading.Thread(target=_fabriquer, args=(tid, base, nom, feuilles, version, teinte, s0, qui), daemon=True).start()
+    threading.Thread(target=_fabriquer, args=(tid, base, nom, feuilles, version, teinte, s0, qui, perso), daemon=True).start()
     return jsonify({"ok": True, "id": tid})
 
 
 @bp.route("/rames/api/liste")
 def api_liste():
-    if not _equipe():
+    if not _acces():
         return jsonify({"ok": False}), 403
     _init_table()
+    part = _partenaire()
     with _db().get_db() as c:
-        rows = [dict(r) for r in c.execute("SELECT * FROM rames_qr ORDER BY id DESC LIMIT 60").fetchall()]
+        if part:
+            rows = [dict(r) for r in c.execute("SELECT * FROM rames_qr WHERE partenaire=? ORDER BY id DESC LIMIT 60",
+                                                (part,)).fetchall()]
+        else:
+            rows = [dict(r) for r in c.execute("SELECT * FROM rames_qr ORDER BY id DESC LIMIT 60").fetchall()]
     for r in rows:
         t = _TACHES.get(r["id"]) or {}
         if r["statut"] == "en_cours" and not t:
@@ -748,24 +800,35 @@ def api_liste():
 
 @bp.route("/rames/api/jeux")
 def api_jeux():
-    if not _equipe():
+    if not _acces():
         return jsonify({"ok": False}), 403
     _init_table()
     a = _app()
-    return jsonify({"ok": True, "couleurs": COULEURS, "jeux": [
+    part = _partenaire()
+    interdits = _interdits(part) if part else set()
+    return jsonify({"ok": True, "couleurs": COULEURS, "partenaire": _fiche_partenaire(part), "jeux": [
         {"id": b, "nom": n, "cpf": c, "couleur": (b + "_couleur") in a.REGISTRE_JEUX, "suivante": _serie_suivante(b),
          "qr": b in JEUX_AVEC_QR}
-        for b, n, c in _jeux()]})
+        for b, n, c in _jeux() if b not in interdits]})
 
 
 @bp.route("/rames/telecharger/<int:tid>")
 def telecharger(tid):
-    if not _equipe():
-        return redirect("/gestion")
+    if not _acces():
+        return redirect("/rames")
+    part = _partenaire()
+    _init_table()
     with _db().get_db() as c:
         r = c.execute("SELECT * FROM rames_qr WHERE id=?", (tid,)).fetchone()
+    if r and part and r["partenaire"] != part:
+        r = None                                  # un partenaire ne télécharge que SES rames
     if not r or not r["fichier"] or not os.path.exists(r["fichier"]):
         return "Fichier introuvable (les rames sont gardées 7 jours).", 404
+    if part and not r["telecharge_le"]:
+        # 🧾 compté au 1er téléchargement (1 F la feuille) ; re-télécharger est gratuit
+        with _db().get_db() as c:
+            c.execute("UPDATE rames_qr SET telecharge_le=?, mois=? WHERE id=? AND telecharge_le IS NULL",
+                      (_tahiti_now().isoformat(timespec="seconds"), _tahiti_now().strftime("%Y-%m"), tid))
     nom = "%s_%s_%d_feuilles_%06d-%06d.pdf" % (re.sub(r"[^A-Z0-9]+", "_", r["nom"].upper()).strip("_")[:40],
                                               r["version"].split()[0].upper().replace("NB", "NB").replace("UNIE", "COULEUR"),
                                               r["feuilles"], r["serie_min"], r["serie_max"] or 0)
@@ -796,6 +859,17 @@ select,input{width:100%;font-size:17px;padding:12px;border:1.5px solid #c9d3d2;b
 </style></head><body><div class="w">
 <h1>🖨️ Rames avec QR</h1>
 <p class="sous">Un QR signé sur chaque grille → il ouvre le caller et vérifie le carton. Un seul fichier, mode rapide, prêt pour la clé USB.</p>
+<div class="c" id="cpart" style="display:none;border:2px solid #9b2fe0">
+<div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><b id="pnom" style="font-size:17px;color:#6d28d9"></b><a href="/rames/deconnexion" class="info">Se déconnecter</a></div>
+<div class="info" style="margin-top:6px">🧾 <b>1 F la feuille téléchargée</b> — une seule facture le dernier jour du mois, envoyée par email. Re-télécharger une rame est gratuit.</div>
+<div id="pcpt" style="margin-top:8px;font-size:16px"></div>
+<label for="ptitre">Nom sur les cartons</label><input id="ptitre" maxlength="40">
+<label for="ptel">Téléphone sur les cartons</label><input id="ptel" maxlength="24" inputmode="tel">
+</div>
+<div class="c" id="cgest" style="display:none"><b>🤝 Partenaires — compteur du mois</b> <span class="info" id="gmois"></span>
+<div id="glignes" style="margin-top:8px"></div>
+<div class="info" style="margin-top:8px">Les factures (EI TUKEA IMPORT, 1 F la feuille) partent toutes seules le dernier jour du mois à 20 h, au partenaire avec une copie pour vous.</div>
+<div id="gfact" style="margin-top:6px"></div></div>
 <div class="c">
 <label for="jeu">Jeu <span class="info">(✅ = QR sur chaque grille)</span></label>
 <div style="display:flex;gap:6px;margin-bottom:8px"><input id="cherche" type="search" placeholder="🔎 Rechercher un jeu (ex. KEA, OHANA, 90…)" autocomplete="off" style="flex:1;margin:0">
@@ -808,7 +882,7 @@ select,input{width:100%;font-size:17px;padding:12px;border:1.5px solid #c9d3d2;b
 <label>Version</label>
 <div class="ver"><button data-v="nb" class="on">⚫ Noir & blanc</button><button data-v="unie">🎨 Une couleur</button><button data-v="multi">🌈 Multicouleur</button></div>
 <div id="palb" style="display:none"><div class="pal" id="pal"></div></div>
-<label for="se">Série de départ</label><input id="se" type="number" min="1" inputmode="numeric">
+<div id="bse"><label for="se">Série de départ</label><input id="se" type="number" min="1" inputmode="numeric"></div>
 <div class="info" id="inf"></div>
 <button class="go" id="go">Fabriquer la rame</button>
 </div>
@@ -821,7 +895,18 @@ function inf(){const j=J[$('#jeu').value];if(!j)return;const f=+$('#fe').value||
  $('#inf').textContent=j.cpf+' grilles par feuille → séries '+String(s).padStart(6,'0')+' à '+String(s+f*j.cpf-1).padStart(6,'0');
  $('#inf').innerHTML+=j.qr?'<br>✅ QR de vérification sur chaque grille':'<br><b style="color:#b45309">⚠️ Ce jeu n’a pas encore son QR : la rame sortira sans QR.</b>';
  document.querySelector('[data-v=multi]').disabled=!j.couleur;}
-fetch('/rames/api/jeux').then(r=>r.json()).then(d=>{if(!d.ok){location.href='/gestion';return}
+let P=null;
+const fF=n=>Number(n||0).toLocaleString('fr-FR').replace(/\u202f|\u00a0/g,' ');
+function compteur(){fetch('/rames/api/compteur').then(r=>r.json()).then(d=>{if(!d.ok)return;
+ if(P){const l=d.lignes[0]||{feuilles:0,rames:0,montant:0};
+  $('#pcpt').innerHTML='Ce mois-ci : <b>'+fF(l.feuilles)+' feuilles</b> téléchargées ('+l.rames+' rame'+(l.rames>1?'s':'')+') → <b>'+fF(l.montant)+' F</b>';}
+ else{$('#cgest').style.display='block';$('#gmois').textContent='('+d.mois+')';
+  $('#glignes').innerHTML=d.lignes.map(l=>'<div class="r"><div><b>'+l.nom+'</b><small>'+l.rames+' rame(s)</small></div><b>'+fF(l.feuilles)+' f. = '+fF(l.montant)+' F</b></div>').join('')||'<div class="info">Aucune feuille partenaire téléchargée ce mois-ci.</div>';
+  $('#gfact').innerHTML=d.factures.length?'<div class="info">Dernières factures : '+d.factures.slice(0,8).map(x=>x.partenaire+' '+x.mois+' ('+fF(x.feuilles)+' f.)').join(' · ')+'</div>':'';}});}
+fetch('/rames/api/jeux').then(r=>r.json()).then(d=>{if(!d.ok){location.href='/rames';return}
+ P=d.partenaire||null;
+ if(P){$('#cpart').style.display='block';$('#pnom').textContent='🤝 '+P.nom;$('#ptitre').value=P.enseigne||'';$('#ptel').value=P.tel||'';$('#bse').style.display='none';}
+ compteur();setInterval(compteur,15000);
  CO=d.couleurs;$('#jeu').innerHTML=d.jeux.map(j=>{J[j.id]=j;return '<option value="'+j.id+'">'+(j.qr?'✅ ':'')+j.nom+'</option>'}).join('');
  $('#pal').innerHTML=CO.map(c=>'<span title="'+c[0]+'" data-c="'+c[1]+'" style="background:'+c[1]+'"></span>').join('');
  document.querySelectorAll('#pal span').forEach(s=>s.onclick=()=>{C=s.dataset.c;document.querySelectorAll('#pal span').forEach(x=>x.classList.toggle('on',x===s))});
@@ -845,13 +930,13 @@ function marqueNb(){const v=+$('#fe').value;document.querySelectorAll('#nbf butt
 $('#fe').addEventListener('input',marqueNb);marqueNb();
 document.querySelectorAll('.ver button').forEach(b=>b.onclick=()=>{V=b.dataset.v;document.querySelectorAll('.ver button').forEach(x=>x.classList.toggle('on',x===b));$('#palb').style.display=V=='unie'?'block':'none'});
 $('#go').onclick=()=>{if(V=='unie'&&!C){alert('Choisis une couleur');return}$('#go').disabled=true;
- fetch('/rames/api/fabriquer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jeu:$('#jeu').value,feuilles:$('#fe').value,version:V,couleur:C,serie:$('#se').value})})
+ fetch('/rames/api/fabriquer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jeu:$('#jeu').value,feuilles:$('#fe').value,version:V,couleur:C,serie:P?'':$('#se').value,titre:P?$('#ptitre').value:'',tel:P?$('#ptel').value:''})})
  .then(r=>r.json()).then(d=>{$('#go').disabled=false;if(!d.ok){alert(d.message);return}liste();
   const j=J[$('#jeu').value];j.suivante=(+$('#se').value)+(+$('#fe').value)*j.cpf;$('#se').value=j.suivante;inf();});};
 function liste(){fetch('/rames/api/liste').then(r=>r.json()).then(d=>{if(!d.ok)return;
  $('#li').innerHTML=d.rames.map(r=>{const v=r.version.startsWith('nb')?'N&B':r.version.startsWith('multi')?'Multicouleur':'Couleur';
   const s=(r.serie_max?String(r.serie_min).padStart(6,'0')+' → '+String(r.serie_max).padStart(6,'0'):'');
-  const a=r.statut=='prete'&&r.dispo?'<a class="dl" href="/rames/telecharger/'+r.id+'">⬇ PDF</a>':r.statut=='en_cours'?'<span class="enc">⏳ '+(r.etape||'')+'</span>':r.statut=='echec'?'<span class="ko">Échec</span>':'<span class="info">expirée</span>';
+  const a=r.statut=='prete'&&r.dispo?'<a class="dl" href="/rames/telecharger/'+r.id+'" onclick="setTimeout(compteur,2500)">⬇ PDF'+(P&&!r.telecharge_le?' ('+fF(r.feuilles)+' F)':'')+'</a>':r.statut=='en_cours'?'<span class="enc">⏳ '+(r.etape||'')+'</span>':r.statut=='echec'?'<span class="ko">Échec</span>':'<span class="info">expirée</span>';
   return '<div class="r"><div><b>'+r.nom+'</b> · '+r.feuilles+' f. · '+v+'<small>'+s+(r.evenement_id?' · QR '+r.evenement_id:'')+(r.message?' · '+r.message:'')+'</small></div>'+a+'</div>'}).join('')||'<div class="info">Aucune rame pour l’instant.</div>';});}
 liste();setInterval(liste,5000);
 </script></body></html>"""
@@ -859,6 +944,247 @@ liste();setInterval(liste,5000);
 
 @bp.route("/rames")
 def page():
-    if not _equipe():
-        return redirect("/gestion")
+    if not _acces():
+        return _PAGE_CONNEXION
     return _PAGE
+
+
+# ═══ 🤝 20/12 — partenaires : fiche, compteur du mois, facture du dernier jour du mois ═══════════
+def _tahiti_now():
+    from datetime import timedelta, timezone
+    return datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(hours=10)
+
+
+def _interdits(part):
+    a = _app()
+    out = set(getattr(a, "JEUX_INTERDITS", {}).get(part, ()) or ())
+    return out
+
+
+def _fiche_partenaire(part):
+    if not part:
+        return None
+    f = _app().PARTENAIRES.get(part, {})
+    return {"slug": part, "nom": f.get("nom", part), "enseigne": f.get("enseigne_pdf") or f.get("nom", part),
+            "tel": f.get("tel_pdf") or f.get("tel", ""), "prix": PRIX_FEUILLE_PARTENAIRE}
+
+
+def _compteur(part=None, mois=None):
+    """{slug: feuilles} des rames téléchargées (non encore facturées) pour ce mois."""
+    _init_table()
+    mois = mois or _tahiti_now().strftime("%Y-%m")
+    q = ("SELECT partenaire, SUM(feuilles) AS f, COUNT(*) AS n FROM rames_qr WHERE partenaire IS NOT NULL "
+         "AND telecharge_le IS NOT NULL AND mois=?")
+    args = [mois]
+    if part:
+        q += " AND partenaire=?"; args.append(part)
+    q += " GROUP BY partenaire"
+    with _db().get_db() as c:
+        return {r["partenaire"]: {"feuilles": int(r["f"] or 0), "rames": int(r["n"] or 0)} for r in c.execute(q, args)}
+
+
+@bp.route("/rames/api/compteur")
+def api_compteur():
+    if not _acces():
+        return jsonify({"ok": False}), 403
+    part = _partenaire()
+    mois = _tahiti_now().strftime("%Y-%m")
+    cpt = _compteur(part, mois)
+    a = _app()
+    lignes = [{"slug": s, "nom": a.PARTENAIRES.get(s, {}).get("nom", s), "feuilles": v["feuilles"], "rames": v["rames"],
+               "montant": v["feuilles"] * PRIX_FEUILLE_PARTENAIRE} for s, v in sorted(cpt.items())]
+    with _db().get_db() as c:
+        fact = [dict(r) for r in c.execute("SELECT * FROM rames_factures ORDER BY mois DESC LIMIT 24").fetchall()]
+    if part:
+        fact = [x for x in fact if x["partenaire"] == part]
+    return jsonify({"ok": True, "mois": mois, "prix": PRIX_FEUILLE_PARTENAIRE, "lignes": lignes, "factures": fact})
+
+
+def _alerte_equipe(sujet, texte):
+    """🔔 Copie à l'équipe (mêmes adresses que les alertes MANA DEVIS)."""
+    try:
+        import facturation as fac
+        import livraison as liv
+        dest = fac._destinataires_alertes()
+        if not dest or not liv.SMTP_USER or not liv.SMTP_PASS:
+            return
+        import smtplib
+        from email.message import EmailMessage
+        m = EmailMessage()
+        m["Subject"] = sujet
+        m["From"] = "MANAPRINT <%s>" % liv.SMTP_USER
+        m["To"] = ", ".join(dest)
+        m.set_content(texte)
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=30) as s_:
+            s_.login(liv.SMTP_USER, liv.SMTP_PASS)
+            s_.send_message(m)
+    except Exception as e:
+        print("[RAMES] copie équipe :", repr(e))
+
+
+_MOIS_FR = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre",
+            "octobre", "novembre", "décembre"]
+
+
+def facturer_mois(mois, envoyer=True):
+    """Une facture EI TUKEA IMPORT par partenaire pour les rames téléchargées ce mois-là.
+    Chaque (partenaire, mois) n'est facturé qu'UNE fois (verrou en base, sûr même à plusieurs serveurs)."""
+    import secrets
+    from datetime import timedelta
+    import facturation as fac
+    import livraison as liv
+    _init_table()
+    fac.init_tables()
+    a = _app()
+    faites = []
+    with _db().get_db() as c:
+        parts = [r["partenaire"] for r in c.execute(
+            "SELECT DISTINCT partenaire FROM rames_qr WHERE partenaire IS NOT NULL AND telecharge_le IS NOT NULL "
+            "AND mois=? AND facture_id IS NULL", (mois,))]
+    for part in parts:
+        try:
+            with _db().get_db() as c:
+                try:
+                    c.execute("INSERT INTO rames_factures (partenaire, mois, cree_le) VALUES (?,?,?)",
+                              (part, mois, datetime.now().isoformat(timespec="seconds")))
+                except Exception:
+                    continue                      # déjà facturé (ou en cours ailleurs)
+                rows = c.execute("SELECT nom, version, SUM(feuilles) AS f, COUNT(*) AS n FROM rames_qr "
+                                 "WHERE partenaire=? AND mois=? AND telecharge_le IS NOT NULL AND facture_id IS NULL "
+                                 "GROUP BY nom, version ORDER BY nom", (part, mois)).fetchall()
+            if not rows:
+                continue
+            fiche = a.PARTENAIRES.get(part, {})
+            an, mo = mois.split("-")
+            lib_mois = "%s %s" % (_MOIS_FR[int(mo) - 1], an)
+            lignes = []
+            for r in rows:
+                v = (r["version"] or "nb").split()[0]
+                v = {"nb": "N&B", "unie": "une couleur", "multi": "multicouleur"}.get(v, v)
+                lignes.append({"designation": "%s — PDF %s (%d rame%s)" % (r["nom"], v, r["n"], "s" if r["n"] > 1 else ""),
+                               "qte": int(r["f"] or 0), "prix": PRIX_FEUILLE_PARTENAIRE, "taux": 16})
+            total_f = sum(l["qte"] for l in lignes)
+            with fac._db() as c:
+                code = secrets.token_urlsafe(9).replace("-", "x").replace("_", "y")
+                today = fac._aujourdhui()
+                cur = c.execute(
+                    "INSERT INTO fac_documents (code, type, entite, statut, date, echeance, objet, client, telephone, email,"
+                    " saisie, notes, a_livrer, cree_le, cree_par, maj_le) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (code, "facture", ENTITE_FACTURE_PARTENAIRES, "brouillon", today,
+                     (fac._tahiti() + timedelta(days=15)).strftime("%Y-%m-%d"),
+                     "PDF MANAPRINT téléchargés — %s" % lib_mois, fiche.get("nom", part), fiche.get("tel", ""),
+                     fiche.get("email", ""), "ttc",
+                     "Rames MANAPRINT — %d feuilles à %d F la feuille" % (total_f, PRIX_FEUILLE_PARTENAIRE),
+                     0, liv._maintenant(), "MANAPRINT", liv._maintenant()))
+                did = cur.lastrowid
+                fac._enregistrer_lignes(c, did, lignes)
+                fac._maj_totaux(c, did)
+                num = fac._numero_suivant(c, ENTITE_FACTURE_PARTENAIRES, "facture", today[:4])
+                c.execute("UPDATE fac_documents SET numero=?, statut='emise', emis_le=?, emis_par=? WHERE id=?",
+                          (num, liv._maintenant(), "MANAPRINT", did))
+                fac._journal(c, did, "📄 Facture du mois (%s) émise sous le n° %s — Rames MANAPRINT" % (lib_mois, num))
+                ttc = c.execute("SELECT total_ttc FROM fac_documents WHERE id=?", (did,)).fetchone()[0]
+            with _db().get_db() as c:
+                c.execute("UPDATE rames_qr SET facture_id=? WHERE partenaire=? AND mois=? AND telecharge_le IS NOT NULL "
+                          "AND facture_id IS NULL", (did, part, mois))
+                c.execute("UPDATE rames_factures SET facture_id=?, feuilles=? WHERE partenaire=? AND mois=?",
+                          (did, total_f, part, mois))
+            if envoyer:
+                if liv._email_valide(fiche.get("email", "")):
+                    fac._envoyer_email(did, "MANAPRINT", "manaprint.app")
+                _alerte_equipe("🧾 Facture du mois — %s — %s (%s F)" % (fiche.get("nom", part), lib_mois, ttc),
+                               "Ia ora na l'équipe 🌺\n\nLa facture %s de %s pour les PDF téléchargés en %s vient "
+                               "d'être émise : %d feuilles à %d F = %s F TTC.\n%s\n\nOuvrir MANA DEVIS : "
+                               "https://manaprint.app/facturation\n\n— MANAPRINT" % (
+                                   num, fiche.get("nom", part), lib_mois, total_f, PRIX_FEUILLE_PARTENAIRE, ttc,
+                                   ("Envoyée par email à " + fiche.get("email")) if liv._email_valide(fiche.get("email", ""))
+                                   else "⚠️ Pas d'email valide pour ce partenaire : envoyez-la vous-même."))
+            faites.append({"partenaire": part, "facture_id": did, "numero": num, "feuilles": total_f, "ttc": ttc})
+        except Exception as e:
+            print("[RAMES] facture %s %s :" % (part, mois), repr(e))
+            try:
+                with _db().get_db() as c:
+                    c.execute("DELETE FROM rames_factures WHERE partenaire=? AND mois=? AND facture_id IS NULL", (part, mois))
+            except Exception:
+                pass
+    return faites
+
+
+def _dernier_jour(d):
+    from datetime import timedelta
+    return (d + timedelta(days=1)).month != d.month
+
+
+def _veilleur_factures():
+    """Toutes les 30 min : le dernier jour du mois à partir de 20 h (Tahiti), on facture le mois ;
+    un mois passé resté sans facture (site arrêté ce jour-là) est rattrapé tout de suite."""
+    while True:
+        try:
+            now = _tahiti_now()
+            mois = now.strftime("%Y-%m")
+            _init_table()
+            with _db().get_db() as c:
+                a_faire = [r["mois"] for r in c.execute(
+                    "SELECT DISTINCT mois FROM rames_qr WHERE partenaire IS NOT NULL AND telecharge_le IS NOT NULL "
+                    "AND facture_id IS NULL AND mois IS NOT NULL")]
+            for m in a_faire:
+                if m < mois or (m == mois and _dernier_jour(now) and now.hour >= HEURE_FACTURATION):
+                    facturer_mois(m)
+        except Exception as e:
+            print("[RAMES] veilleur factures :", repr(e))
+        time.sleep(1800)
+
+
+_VEILLEUR = {"ok": False}
+
+
+@bp.before_app_request
+def _partenaires_au_premier_passage():
+    # 🚫 l'ancienne fabrique de l'espace partenaire est fermée : tout passe par /rames
+    p = request.path or ""
+    if p.startswith("/api/partenaire/generer") or p.startswith("/api/partenaire/panache/"):
+        return jsonify({"ok": False, "message": "🖨️ La fabrication des PDF se fait maintenant sur manaprint.app/rames "
+                                                "(1 F la feuille téléchargée, facture le dernier jour du mois)."}), 410
+    if not _VEILLEUR["ok"]:
+        _VEILLEUR["ok"] = True
+        threading.Thread(target=_veilleur_factures, daemon=True).start()
+
+
+@bp.route("/rames/api/facturer", methods=["POST"])
+def api_facturer():
+    """Gestion : émettre tout de suite les factures d'un mois (par défaut le mois en cours)."""
+    if not session.get("admin"):
+        return jsonify({"ok": False, "message": "Réservé à la gestion"}), 403
+    d = request.get_json(force=True, silent=True) or {}
+    mois = d.get("mois") or _tahiti_now().strftime("%Y-%m")
+    if not re.match(r"^\d{4}-\d{2}$", mois):
+        return jsonify({"ok": False, "message": "Mois invalide"}), 400
+    return jsonify({"ok": True, "factures": facturer_mois(mois)})
+
+
+@bp.route("/rames/deconnexion")
+def deconnexion_partenaire():
+    session.pop("partenaire_slug", None)
+    return redirect("/rames")
+
+
+_PAGE_CONNEXION = r"""<!doctype html><html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Rames MANAPRINT — connexion</title>
+<style>body{font-family:system-ui,-apple-system,sans-serif;background:#f6f1e7;margin:0;color:#17201f}
+.w{max-width:460px;margin:auto;padding:24px}.c{background:#fff;border-radius:16px;padding:22px;box-shadow:0 2px 10px #0001;margin-top:18px}
+h1{font-size:24px;color:#0e5c63;margin:6px 0}label{display:block;font-weight:700;margin:14px 0 6px}
+input{width:100%;font-size:18px;padding:12px;border:1.5px solid #c9d3d2;border-radius:10px;box-sizing:border-box;text-transform:uppercase}
+button{width:100%;margin-top:16px;padding:15px;font-size:18px;font-weight:800;background:#0e5c63;color:#fff;border:0;border-radius:12px;cursor:pointer}
+.info{font-size:14px;color:#566;line-height:1.5}.err{color:#dc2626;font-weight:700;margin-top:10px}</style></head><body><div class="w">
+<h1>🖨️ Rames MANAPRINT</h1>
+<div class="c"><b>🤝 Espace partenaire</b>
+<p class="info">Fabriquez vos rames à votre enseigne, avec un QR code sur chaque grille.<br>
+<b>1 F la feuille téléchargée</b> — une seule facture le <b>dernier jour du mois</b>, envoyée par email.</p>
+<form id="f"><label for="code">Votre code partenaire</label><input id="code" autocomplete="off" placeholder="ex. ABC-1234" required>
+<button type="submit">Entrer</button><div class="err" id="err"></div></form></div>
+<div class="c"><b>Équipe 2KEA / TUKEA</b><p class="info">Connectez-vous d'abord à la <a href="/gestion">gestion</a> ou à la <a href="/livraison">Livraison numérique</a>, puis revenez ici.</p></div>
+</div><script>
+document.getElementById('f').onsubmit=async e=>{e.preventDefault();const err=document.getElementById('err');err.textContent='';
+ try{const r=await fetch('/api/partenaire/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:document.getElementById('code').value})});
+  const d=await r.json();if(d.ok)location.reload();else err.textContent=d.message||'Code inconnu';}catch(x){err.textContent='Erreur réseau, réessayez.'}};
+</script></body></html>"""
