@@ -24,6 +24,81 @@ from flask import Blueprint, jsonify, request, session, send_file, redirect
 
 bp = Blueprint("rames", __name__)
 
+
+# ═══ 🌺 20/12 (Maeva) : manaprint.app = VENTE DE PDF À 1 F LA FEUILLE ════════════════════════
+#   « sur manaprint.app c'est seulement la vente de PDF, ils impriment là où ils veulent »
+#   (les paquets imprimés, c'est le travail de cheztukea.app). Ce branchement, posé au 1er
+#   passage sur le site, s'occupe de tout côté serveur :
+#     · une commande carte de la vitrine publique (chez 2KEA, hors international) est facturée
+#       1 F la feuille, N&B comme couleur, et part en « PDF » (le client télécharge son fichier) ;
+#     · le QR MANAPRINT reste sur tous les PDF (19/12) : plus de « signature » à sa place ;
+#     · Stripe refuse les tout petits paiements : 1 000 F minimum par paiement.
+#   Les prix fixés par les partenaires, l'international, la fabrique et le ravitaillement
+#   ne sont pas touchés.
+PRIX_PDF_FEUILLE = 1.0
+MIN_PANIER_XPF = 1000          # 20/12 (Maeva) : minimum 1 000 F par paiement
+_VENTE_PDF = {"ok": False}
+
+
+def _installer_vente_pdf():
+    if _VENTE_PDF["ok"]:
+        return
+    _VENTE_PDF["ok"] = True
+    import json as _j
+    a = _app()
+    d = _db()
+    maison = getattr(a, "ENSEIGNE_MAISON", "2kea_papeete")
+    if not getattr(d.creer_commande, "_pdf1f", False):
+        orig = d.creer_commande
+
+        def creer_commande(*args, **kw):
+            try:
+                if kw.get("mode_paiement") == "stripe" and kw.get("origine") != "international":
+                    pp = _j.loads(kw.get("params_perso") or "{}")
+                    # (une vraie « demande d'impression » passe en mode « demande », jamais « stripe »)
+                    if pp.get("partenaire") == maison and not pp.get("origine_boutique"):
+                        pp["offre"] = "pdf"
+                        kw["params_perso"] = _j.dumps(pp, ensure_ascii=False)
+                        kw["prix_feuille"] = PRIX_PDF_FEUILLE
+            except Exception as e:
+                print("[PDF 1 F] prix laissé :", repr(e))
+            return orig(*args, **kw)
+        creer_commande._pdf1f = True
+        d.creer_commande = creer_commande
+    try:
+        from generators import securite as S
+        if not getattr(S.activer_signature, "_pdf1f", False):
+            orig_s = S.activer_signature
+
+            def activer_signature(actif=True, *a_, **k_):
+                return orig_s(False)            # 19/12 : le QR MANAPRINT sur tous les PDF
+            activer_signature._pdf1f = True
+            S.activer_signature = activer_signature
+    except Exception as e:
+        print("[PDF 1 F] signature :", repr(e))
+    if hasattr(a, "_session_stripe_panier") and not getattr(a._session_stripe_panier, "_pdf1f", False):
+        orig_p = a._session_stripe_panier
+
+        def _session_stripe_panier(panier_id, *args, **kw):
+            try:
+                total = sum(int(c["montant"]) for c in d.commandes_du_panier(panier_id))
+            except Exception:
+                total = MIN_PANIER_XPF
+            if total < MIN_PANIER_XPF:
+                raise ValueError("panier sous le minimum Stripe (%d F)" % total)
+            return orig_p(panier_id, *args, **kw)
+        _session_stripe_panier._pdf1f = True
+        a._session_stripe_panier = _session_stripe_panier
+
+
+@bp.before_app_request
+def _vente_pdf_au_premier_passage():
+    if not _VENTE_PDF["ok"]:
+        try:
+            _installer_vente_pdf()
+        except Exception as e:
+            print("[PDF 1 F] non branché :", repr(e))
+
 _DOSSIER = os.path.join("/data" if os.path.isdir("/data") else "/tmp", "rames_qr")
 _TACHES = {}                      # id -> état en mémoire
 _VERROU = threading.Lock()
