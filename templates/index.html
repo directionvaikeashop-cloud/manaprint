@@ -35,13 +35,80 @@
   @keyframes spin{to{transform:rotate(360deg)}}
   .spin{width:13px;height:13px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;
     border-radius:50%;animation:spin .7s linear infinite;display:inline-block;vertical-align:middle}
+
+  /* ═══ 💜 20/12 (Maeva) : MANAPRINT HABILLÉ COMME LE CALLER — mauve fluo, bling, paillettes ═══ */
+  :root{
+    --ink:#2a0b4a;--paper:#fdf7ff;--teal:#9b2fe0;--teal-d:#4a0e7a;
+    --coral:#ff2fd0;--sand:#f3e3ff;--line:rgba(123,44,191,.22);--muted:rgba(42,11,74,.62);
+  }
+  body{
+    background-color:#1a0630;
+    background-image:
+      radial-gradient(ellipse at 50% -10%, rgba(214,60,255,.45), transparent 55%),
+      radial-gradient(ellipse at 100% 100%, rgba(255,47,208,.18), transparent 45%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23e8a6ff' stroke-opacity='.10' stroke-width='1.6'%3E%3Cpath d='M0 16 L8 6 L16 16 L24 6 L32 16 L40 6 L48 16 L56 6 L64 16'/%3E%3Cpath d='M0 48 L8 58 L16 48 L24 58 L32 48 L40 58 L48 48 L56 58 L64 48'/%3E%3Ccircle cx='32' cy='32' r='6'/%3E%3Cpath d='M32 22 L32 26 M32 38 L32 42 M22 32 L26 32 M38 32 L42 32'/%3E%3C/g%3E%3C/svg%3E");
+    background-attachment:fixed;
+  }
+  nav{background:rgba(26,6,48,.88);border-bottom:1px solid rgba(214,60,255,.55);box-shadow:0 0 22px rgba(214,60,255,.35)}
+  nav .mono{color:#e0c3ff !important}
+  .logo-bling{font-size:1.55rem;font-weight:700;letter-spacing:.02em;
+    background:linear-gradient(90deg,#fbe7ff,#d63cff,#ff2fd0,#fbe7ff);background-size:300% 100%;
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    animation:brille 6s linear infinite;filter:drop-shadow(0 0 8px rgba(214,60,255,.8))}
+  @keyframes brille{to{background-position:300% 0}}
+  .lang-btn{background:#2a0b4a;color:#fbe7ff;border-color:#7b2cbf}
+  .wrap{background:var(--paper);border-radius:26px;margin:2.2rem auto 3rem;
+    border:2px solid rgba(214,60,255,.55);
+    box-shadow:0 0 0 6px rgba(214,60,255,.10),0 0 40px rgba(214,60,255,.45),0 18px 60px rgba(0,0,0,.45);
+    position:relative;overflow:hidden}
+  .wrap::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;
+    background:repeating-linear-gradient(90deg,#d63cff 0 14px,#ff2fd0 14px 28px,#fbe7ff 28px 42px)}
+  .btn{background:linear-gradient(135deg,#7b00d4,#d63cff 55%,#ff2fd0);border-radius:12px;
+    box-shadow:0 4px 16px rgba(214,60,255,.45);position:relative;overflow:hidden;transition:transform .12s, box-shadow .12s}
+  .btn:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 6px 22px rgba(255,47,208,.55)}
+  .btn::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;
+    background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);animation:eclat 3.2s ease-in-out infinite}
+  @keyframes eclat{0%,60%{left:-60%}100%{left:130%}}
+  .btn:disabled{background:#d9c7ea;box-shadow:none}
+  .btn:disabled::after{display:none}
+  .btn-out{background:#fff;color:var(--teal-d);border:2px solid #d63cff;box-shadow:none}
+  .btn-out::after{display:none}
+  .card-choice{border:2px solid rgba(214,60,255,.35);border-radius:18px;transition:transform .15s, box-shadow .15s}
+  .card-choice:hover{transform:translateY(-3px);box-shadow:0 10px 26px rgba(214,60,255,.35)}
+  .sec{border:1px solid rgba(214,60,255,.35);border-radius:16px;box-shadow:0 4px 18px rgba(123,44,191,.10)}
+  input,textarea,select{border-radius:10px}
+  input:focus,textarea:focus,select:focus{border-color:#d63cff;box-shadow:0 0 0 3px rgba(214,60,255,.18)}
+  .annonce-bling{background:linear-gradient(90deg,#4a0e7a,#9b2fe0 45%,#ff2fd0);color:#fff;text-align:center;
+    padding:.75rem 1.2rem;font-size:.9rem;line-height:1.5;box-shadow:0 0 22px rgba(255,47,208,.45);position:relative}
+  .annonce-bling b{color:#fbe7ff}
+  .annonce-bling .prix{display:inline-block;background:#fff;color:#7b00d4;font-weight:800;border-radius:999px;padding:.05rem .6rem;margin:0 .15rem}
+  /* la vitrine des jeux */
+  .vitrine{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.9rem;margin-top:1rem}
+  .vjeu{background:#fff;border:2px solid rgba(214,60,255,.3);border-radius:16px;overflow:hidden;cursor:pointer;
+    text-align:left;padding:0;display:flex;flex-direction:column;transition:transform .15s, box-shadow .15s, border-color .15s}
+  .vjeu:hover{transform:translateY(-4px) rotate(-.4deg);border-color:#d63cff;box-shadow:0 10px 26px rgba(214,60,255,.4)}
+  .vjeu .vimg{height:150px;background:#f6ecff;display:flex;align-items:flex-start;justify-content:center;overflow:hidden}
+  .vjeu .vimg img{width:100%;height:100%;object-fit:cover;object-position:top}
+  .vjeu .vtxt{padding:.55rem .65rem .7rem}
+  .vjeu .vnom{font-weight:700;font-size:.82rem;color:var(--ink);line-height:1.25}
+  .vjeu .vprix{margin-top:.3rem;display:inline-block;background:linear-gradient(135deg,#7b00d4,#ff2fd0);color:#fff;
+    font-weight:800;font-size:.74rem;border-radius:999px;padding:.1rem .55rem}
+  .vjeu .vimp{margin-top:.3rem;font-size:.66rem;color:#7b2cbf;font-weight:600}
+  .vfiltres{display:flex;gap:.4rem;flex-wrap:wrap;justify-content:center;margin-top:.8rem}
+  .vfiltres button{border:1px solid #d63cff;background:#fff;color:#7b00d4;border-radius:999px;padding:.3rem .8rem;font-size:.78rem;font-weight:600}
+  .vfiltres button.on{background:linear-gradient(135deg,#7b00d4,#ff2fd0);color:#fff;border-color:transparent}
+  .paillette{position:fixed;pointer-events:none;z-index:9999;font-size:14px;animation:paillette 1.1s ease-out forwards}
+  @keyframes paillette{from{opacity:1;transform:translate(0,0) scale(1)}to{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.4)}}
+  .logo-bling{white-space:nowrap}
+  @media (max-width:640px){ .wrap{margin:1rem .5rem 2rem;border-radius:18px;padding:2.2rem 1rem 3rem} .vitrine{grid-template-columns:repeat(2,1fr)}
+    nav{padding:.8rem 1rem} nav .mono{display:none} .logo-bling{font-size:1.2rem} .annonce-bling{font-size:.8rem} }
 </style>
 </head>
 <body>
 {% if boutique %}<script>window.BOUTIQUE = {{ boutique|tojson }};</script>{% endif %}
 <nav>
   <div style="display:flex;align-items:baseline;gap:.7rem">
-    <div class="display" style="font-size:1.4rem;font-weight:600"><span style="color:var(--teal)">Mana</span>print</div>
+    <div class="display logo-bling">✦ MANAPRINT ✦</div>
     <span class="mono" data-i18n="nav_sub" style="font-size:.62rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)">Générateur de cartes</span>
   </div>
   <div style="display:flex;align-items:center;gap:.8rem">
@@ -49,18 +116,12 @@
     <button id="lang-toggle" class="lang-btn" onclick="toggleLang()">🇬🇧 English</button>
   </div>
 </nav>
-<!-- 📢 Annonce rames (Maeva, 27/07/2026) — à retirer à l'arrivée des machines -->
-<div style="background:linear-gradient(90deg,#FFF4E5,#FFE9D6);border-bottom:2px solid var(--coral);padding:.65rem 1.2rem;text-align:center;font-size:.86rem;line-height:1.45;color:#7A4A21">
-  <strong>📢 Information :</strong> à partir du <strong>1er août 2026</strong>, nous ne prendrons plus de commande en rame de 500 feuilles
-  jusqu'à l'arrivée de nos futures machines.
-  La boutique ravitaille ses étagères <strong>seulement en paquets de 25 feuilles</strong> pendant cette période d'attente. Merci de votre compréhension. 🌺
-</div>
-<!-- 🖨️ Annonce machines neuves (Maeva, 05/08/2026) — à mettre à jour à leur arrivée -->
-<div style="background:linear-gradient(90deg,#E8F5F1,#D8EEE7);border-bottom:2px solid var(--teal);padding:.65rem 1.2rem;text-align:center;font-size:.86rem;line-height:1.45;color:#0F4C45">
-  <strong>🖨️ Bonne nouvelle :</strong> nous recevons <strong>deux machines neuves en novembre 2026</strong> —
-  une en <strong>noir &amp; blanc</strong> et une en <strong>couleur</strong>.
-  D'ici là, pour les jeux en couleur, choisissez le <strong>fichier PDF seul</strong> ou
-  <strong>faites-nous une demande d'impression</strong> : nous vous répondons avant tout paiement. 🌺
+<!-- 💜 20/12 (Maeva) : manaprint.app = vente de PDF à 1 F la feuille + impression en boutique -->
+<div class="annonce-bling" id="annonce-pdf">
+  ✨ <b>Tous nos jeux en PDF à</b> <span class="prix">1 F la feuille</span> — vous imprimez où vous voulez <span style="opacity:.85">(commande minimum 1 000 F)</span>. ✨<br>
+  🖨️ <b>Dès la semaine prochaine</b>, nos boutiques de <b>Papeete</b> et <b>Moorea</b> impriment vos PDF :
+  <span class="prix">3 F</span> la feuille (jeux à couverture d'encre de moins de 5 %) ·
+  <span class="prix">5 F</span> la feuille (plus de 5 %).
 </div>
 <div class="wrap">
 
@@ -68,7 +129,7 @@
   <div id="ecran-choix">
     <div style="text-align:center;max-width:760px;margin:0 auto">
       <h1 class="display" data-i18n="h1" style="font-size:clamp(2rem,5vw,3rem);font-weight:500;line-height:1.1;margin-bottom:1rem;color:var(--teal-d)">Le générateur de cartes MANAPRINT.</h1>
-      <p data-i18n="intro" style="font-size:1.02rem;color:var(--muted);line-height:1.7;margin-bottom:1.6rem;max-width:560px;margin-inline:auto">Génération de cartes de bingo personnalisées. Choisissez votre accès.</p>
+      <p data-i18n="intro" style="font-size:1.02rem;color:var(--muted);line-height:1.7;margin-bottom:1.6rem;max-width:560px;margin-inline:auto">Tous nos jeux de bingo personnalisés, en PDF à 1 F la feuille. Choisissez votre accès.</p>
 
       <!-- ✨ SIGNATURE MANAPRINT — l'innovation couleur invisible -->
       <div style="max-width:620px;margin:0 auto 2.5rem;background:linear-gradient(135deg,var(--teal-d),var(--teal));border-radius:18px;padding:1.6rem 1.8rem;color:#fff;box-shadow:0 8px 24px rgba(26,74,66,.25)">
@@ -82,13 +143,23 @@
         <button class="card-choice" onclick="montrer('ecran-poly')">
           <p class="label-mono" data-i18n="poly_label" style="color:var(--teal)">Polynésie · sans machine</p>
           <h3 class="display" data-i18n="poly_titre" style="font-size:1.2rem;margin-bottom:.6rem">Client Polynésien</h3>
-          <p data-i18n="poly_desc" style="font-size:.85rem;color:var(--muted);line-height:1.6">Générez votre jeu et faites-le imprimer chez 2KEA &amp; Associé — Papeete : tout compris, ÉCO 6/10 F · PREMIUM 10/14 F la feuille. Nos boutiques partenaires ont chacune leur propre vitrine en ligne.</p>
+          <p data-i18n="poly_desc" style="font-size:.85rem;color:var(--muted);line-height:1.6">Achetez votre jeu en PDF à 1 F la feuille et imprimez où vous voulez — ou dans nos boutiques de Papeete et Moorea (3 F ou 5 F la feuille).</p>
         </button>
         <button class="card-choice" onclick="montrer('ecran-intl')">
           <p class="label-mono" data-i18n="intl_label" style="color:var(--teal)">Hors Polynésie</p>
           <h3 class="display" data-i18n="intl_titre" style="font-size:1.2rem;margin-bottom:.6rem">Client international</h3>
           <p data-i18n="intl_desc" style="font-size:.85rem;color:var(--muted);line-height:1.6">Générez vos cartes, téléchargez le PDF, imprimez où vous voulez.</p>
         </button>
+      </div>
+
+      <!-- 💜 20/12 (Maeva) : LA VITRINE DES JEUX, comme sur la boutique -->
+      <div id="vitrine-bloc" style="margin:0 0 2rem;text-align:center">
+        <h2 class="display" data-i18n="vit_titre" style="font-size:clamp(1.4rem,3.6vw,2rem);color:var(--teal-d);margin-bottom:.3rem">🎟️ Nos jeux en PDF — 1 F la feuille</h2>
+        <p data-i18n="vit_sous" style="font-size:.9rem;color:var(--muted)">Touchez un jeu pour le personnaliser et l'acheter.</p>
+        <div class="vfiltres" id="vit-filtres"></div>
+        <input id="vit-cherche" data-i18n-ph="vit_cherche" placeholder="🔎 Chercher un jeu…" oninput="rendreVitrine()" style="max-width:320px;margin:.8rem auto 0;display:block">
+        <div class="vitrine" id="vitrine"></div>
+        <button class="btn-out" id="vit-plus" onclick="vitLimite+=36;rendreVitrine()" style="display:none;margin-top:1rem;padding:.6rem 1.4rem;border-radius:999px;font-weight:700">Voir plus de jeux ✨</button>
       </div>
 
       <!-- Partenaires d'impression -->
@@ -560,13 +631,16 @@ const T = {
  sig_titre:{fr:"VOS COULEURS DANS VOS QR CODES.",en:"YOUR COLORS INSIDE YOUR QR CODES."},
  sig_texte:{fr:"Commandez en NOIR & BLANC — ÉCO ou PREMIUM — avec le choix de vos couleurs INVISIBLES.",en:"Order in BLACK & WHITE — ECO or PREMIUM — with your choice of INVISIBLE colors."},
  sig_punch:{fr:"« Ce qui n'est pas connu est votre arme la plus redoutable. »",en:"“What is unknown is your most formidable weapon.”"},
- intro:{fr:"Génération de cartes de bingo personnalisées. Choisissez votre accès.",en:"Custom bingo card generation. Choose your access."},
+ intro:{fr:"Tous nos jeux de bingo personnalisés, en PDF à 1 F la feuille. Choisissez votre accès.",en:"All our custom bingo games, as PDF files at 1 F per sheet. Choose your access."},
+ vit_titre:{fr:"🎟️ Nos jeux en PDF — 1 F la feuille",en:"🎟️ Our games as PDF — 1 F per sheet"},
+ vit_sous:{fr:"Touchez un jeu pour le personnaliser et l'acheter.",en:"Tap a game to customise and buy it."},
+ vit_cherche:{fr:"🔎 Chercher un jeu…",en:"🔎 Search a game…"},
  pi_label:{fr:"Polynésie · ECO LASER",en:"Polynesia · ECO LASER"},
  pi_titre:{fr:"Tu veux une machine ? Appelle le 40 43 52 53",en:"Want a machine? Call 40 43 52 53"},
  pi_desc:{fr:"Il y a 4 machines à placer.",en:"4 machines available to install."},
  poly_label:{fr:"Polynésie · sans machine",en:"Polynesia · no machine"},
  poly_titre:{fr:"Client Polynésien",en:"Polynesian Client"},
- poly_desc:{fr:"Générez votre jeu et faites-le imprimer chez 2KEA & Associé — Papeete : tout compris, ÉCO 6/10 F · PREMIUM 10/14 F la feuille. Nos boutiques partenaires ont chacune leur propre vitrine en ligne.",en:"Generate your game and have it printed at 2KEA & Associé — Papeete: all-inclusive, ECO 6/10 F · PREMIUM 10/14 F per sheet. Our partner shops each have their own online storefront."},
+ poly_desc:{fr:"Achetez votre jeu en PDF à 1 F la feuille et imprimez où vous voulez — ou dans nos boutiques de Papeete et Moorea (3 F ou 5 F la feuille).",en:"Buy your game as a PDF at 1 F per sheet and print it anywhere — or in our Papeete and Moorea shops (3 F or 5 F per sheet)."},
  part_boutiques:{fr:"Nos boutiques partenaires (FUN AND CO, COCOTIE MER, RANIHEI…) vous accueillent sur leur propre vitrine en ligne — demandez-leur leur adresse !",en:"Our partner shops (FUN AND CO, COCOTIE MER, RANIHEI…) welcome you on their own online storefront — ask them for their address!"},
  intl_label:{fr:"Hors Polynésie",en:"Outside Polynesia"},
  intl_titre:{fr:"Client international",en:"International Client"},
@@ -674,6 +748,86 @@ function montrer(id){
   document.getElementById(id).classList.remove('hidden');
 }
 
+// ═══ 💜 20/12 (Maeva) : LA VITRINE DES JEUX + les paillettes ═══
+// Taux de couverture d'encre (feuille N&B) mesuré jeu par jeu le 20/12 :
+// moins de 5 % -> impression en boutique à 3 F la feuille, sinon 5 F.
+const COUVERTURE = {"ahe":14.61,"ahuru":6.21,"alalia":8.81,"aloha75":9.38,"aloha75_classic":6.44,"ani":11.07,"ani_classic":7.22,"archer":15.65,"arearea":16.68,"as_des_as":7.88,"australes":8.66,"avinda":5.52,"avinda_fort":5.39,"avinda_myst":5.67,"baam":5.71,"babord":11.24,"bateau_pirate":9.33,"bg75":5.77,"bg90":7.34,"bgo":8.85,"bgo5":5.63,"bgo8":9.4,"bi75":11.05,"bi90":8.93,"bien_sur":3.79,"billard":12.98,"bin6":8.58,"bin8":6.83,"bingo_ball":8.17,"bingo_ball_classic":4.23,"bio":9.41,"bio5":8.81,"blossom_pearl":9.26,"bn75":5.82,"bn90":10.1,"bng":6.61,"bno":10.55,"bno6":8.94,"bno_casino":5.69,"bo75":9.05,"bo90":8.99,"boules40":6.59,"boules40_classic":5.39,"boules60":8.08,"boules60_classic":6.69,"boussole":6.89,"briquet":10.46,"brown14":11.35,"brown8":9.86,"brown8_classic":4.06,"bubulle":8.74,"cake75":8.74,"caller":5.48,"carbass":15.42,"carob":15.5,"casino_bingo":9.86,"cerf_volant":7.05,"cerf_volant_classic":3.08,"champagne":9.47,"chance":3.83,"chrono":5.7,"cible":15.73,"corsica":8.4,"cristal":6.53,"diamant":13.98,"dix_boules":9.42,"dodgemania":15.92,"dollar1":9.05,"dragon_or":17.0,"dual_dab":13.07,"dual_dab_classic":4.31,"echec_et_mat":5.15,"fafapiti":14.34,"fan90":9.24,"fan90_classic":4.21,"fatu_hiva":19.89,"feu":11.23,"flash_debout":5.67,"flash_quines":7.68,"fleche":5.4,"flipgo":7.3,"francs":5.36,"francs1000":9.71,"francs500":7.81,"francs5000":7.12,"funday":4.69,"fusions":10.14,"gambier":13.29,"gameover":12.27,"gun":12.48,"hakari":14.58,"hakari_halloween":11.8,"havai":4.71,"henua_enana":5.12,"hinano":10.23,"hiva_oa":17.53,"hoanui":11.4,"hoimai":9.47,"huahine":4.24,"hunter":11.53,"igo":7.07,"ing":10.14,"ing_casino":5.23,"ino":7.57,"ino8":10.03,"italia":12.66,"italia_esc":5.41,"italia_villes":5.37,"jeu4":10.69,"jeu5":12.06,"jeu6":12.72,"joie":7.89,"joker":9.06,"kai":8.63,"kai_classic":4.83,"kapunka":10.19,"katiu":3.81,"kaukura":16.33,"kea":10.24,"king":9.36,"lagoon":10.23,"lagoon_classic":3.95,"lettre_l":5.83,"lettre_u":8.08,"losange":5.97,"losange_classic":2.84,"love":9.29,"lover":4.66,"lundi_pair74":6.86,"lunes75":9.08,"mabuhai":5.56,"maia":5.55,"makemo":15.46,"manureva":8.64,"mardi_pair90":8.11,"melodie":18.33,"meme":11.8,"miel":10.36,"miss75":8.07,"monde_noel":11.03,"montre":14.43,"moon":11.4,"moon_classic":5.2,"moorea":7.45,"moua_puta":5.9,"ngo":10.18,"ngo_casino":5.61,"noel":6.73,"nuku_hiva":18.17,"oaoa":9.02,"ohana20b":6.99,"ohana20b_myst":6.24,"ohana20b_smo":6.82,"ohana75_10b":7.85,"ohana75_10b18":7.56,"ohana75_10b_myst":7.61,"ohana75_2s":9.46,"ohana75_4series":18.91,"ohana75_8b":8.37,"ohana75_8b18":8.18,"ohana75_8b_myst":7.47,"ohana75_8b_smo":7.84,"ohana90_12b":10.51,"ohana90_24b":9.39,"ohana90_2series":9.83,"ohana90_3series":4.73,"ohana90_4series":12.23,"ok":9.19,"olive":6.72,"opoa":8.46,"p12_bonus":12.36,"p12_marathon":12.36,"p15_bonus":12.71,"p15_marathon":12.71,"p6_bonus":7.06,"p6_marathon":7.07,"papeari":3.94,"parata":3.47,"perle":3.77,"petanque":12.54,"phare":5.31,"pietra":9.3,"pietra_smo":4.33,"pingpong_go":13.79,"player1":6.65,"poe":10.89,"poe_parau":10.51,"pol":9.59,"pol_classic":5.03,"pomare":16.32,"pow":4.87,"pow6":8.31,"pow9":9.34,"pow_casino":5.13,"pow_halloween":13.74,"quatre_coin":9.61,"quines90":10.38,"rai":9.51,"rai_classic":6.9,"ranihei":4.64,"raromatai75":6.24,"raromatai90":6.41,"robot":8.47,"roma6":15.42,"royal":6.58,"rubis75":8.7,"rubis75_classic":6.68,"rubis90":8.81,"rui":5.46,"rurutu":11.09,"salute":7.01,"salute_smo":3.63,"sangogo":10.18,"scorpion":6.33,"sicile":9.95,"sicilio":10.28,"sicilio_smo":3.15,"societe":13.21,"spacex":4.54,"speed90":10.22,"star":12.95,"strike":5.49,"sun":7.62,"sun_casino":3.23,"sun_classic":4.81,"sunset":13.59,"tahaa":7.71,"tahaa75_chenille":7.08,"tahaa90":5.55,"tahaa_classic":5.26,"talon":8.59,"taptap":8.57,"tchin":8.42,"tea":6.95,"teahupoo":4.71,"technologia":9.22,"tesla":8.1,"tiare":11.01,"tiare_halloween":9.62,"tictac":12.48,"tifai":6.17,"tiki":4.86,"topday":5.41,"trio75":8.03,"trio90":8.43,"triple_action":8.3,"triple_action_90":13.8,"triple_bg75":4.56,"triple_bg90":4.54,"triple_bi75":4.45,"triple_bi90":4.47,"triple_bn75":4.47,"triple_bn90":4.55,"triple_bo90":4.46,"triple_inia":11.8,"triple_power":9.74,"triplex":9.31,"tuamotu":7.13,"tubuai":13.26,"tureia":20.49,"tureia_atoll":8.02,"tureia_ranihei":20.48,"ukulele":6.09,"unite":8.64,"vai":10.98,"valider":10.9,"valider_halloween":10.39,"vanille":5.91,"vanira":6.34,"vision":7.95,"voeux":9.98,"volley":17.88,"win":8.14,"win_casino":14.63,"win_classic":5.55,"wiz":6.1,"wiz_classic":4.7,"wow4":9.87,"wow4_classic":4.28,"wow6":16.11,"wow6_classic":5.37,"wowowo":14.21,"yes":5.81,"zin":8.69};
+let VIT_JEUX = [], vitFiltre = "tous", vitLimite = 36, VIT_CHOIX = "";
+function nomCourt(n){ return (n||"").replace(/\s*·\s*(AVEC|SANS) IMAGE.*$/i,"").replace(/\s*\((N&B|Couleur)\)\s*$/i,"").trim(); }
+async function chargerVitrine(){
+  try{
+    const d = await (await fetch('/api/jeux')).json();
+    const parBase = {};
+    // 04/12 (Maeva) : les jeux de RANIHEI ne sont pas dans la vitrine 2KEA
+    const RANIHEI = ["HOANUI","TALON","POMARE","UNITE","PING PONG","DRAGON D'OR","TUBUAI","VOLLEY","ATOLL DE TUREIA","BILLARD",
+      "DODGEMANIA","CARO BOULE","FUSION","FLIP&GO","FLIP & GO","GAME OVER","RAROMATAI","ARCHER","GUN","MELODIE","MONTRE","CIBLE",
+      "MEME","TIC TAC","BATEAU PIRATE","MANUREVA","LE MONDE DE NOEL","HOIMAI","MOU'A PUTA","RURUTU","SCORPION","STRIKE","TECHNOLOGIA"];
+    const sansAccent = function(s){ return (s||"").normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().trim(); };
+    (d.jeux||[]).forEach(function(j){
+      if(j.vendu_par) return;
+      const nu = sansAccent(nomCourt(j.nom));
+      if(RANIHEI.some(function(r){ return nu===r || nu.indexOf(r+" ")===0 || nu.indexOf(r+" ·")===0; })) return;
+      const base = j.id.replace(/_(couleur|nb)$/,'');
+      const f = parBase[base] || (parBase[base] = {base:base, nom:nomCourt(j.nom), emoji:j.emoji||"", image:/AVEC IMAGE/i.test(j.nom), nb:null, couleur:null});
+      if(j.couleur) f.couleur = j.id; else f.nb = j.id;
+    });
+    // les jeux À IMAGE en tête de vitrine (les plus beaux), puis les autres, par ordre alphabétique
+    VIT_JEUX = Object.values(parBase).sort(function(a,b){ return (b.image - a.image) || a.nom.localeCompare(b.nom,'fr'); });
+  }catch(e){ VIT_JEUX = []; }
+  const fl = document.getElementById('vit-filtres');
+  if(fl){
+    fl.innerHTML = "";
+    [["tous","✨ Tous"],["image","🖼️ Avec image"],["sans","📄 Sans image"],["couleur","🌈 En couleur"]].forEach(function(o){
+      const b=document.createElement('button'); b.textContent=o[1]; b.className=(vitFiltre===o[0]?'on':'');
+      b.onclick=function(){ vitFiltre=o[0]; vitLimite=36; chargerFiltres(); rendreVitrine(); };
+      b.dataset.f=o[0]; fl.appendChild(b);
+    });
+  }
+  rendreVitrine();
+}
+function chargerFiltres(){ document.querySelectorAll('#vit-filtres button').forEach(function(b){ b.className=(b.dataset.f===vitFiltre?'on':''); }); }
+function rendreVitrine(){
+  const cont = document.getElementById('vitrine'); if(!cont) return;
+  const q = ((document.getElementById('vit-cherche')||{}).value||"").trim().toLowerCase();
+  const liste = VIT_JEUX.filter(function(j){
+    if(vitFiltre==="image" && !j.image) return false;
+    if(vitFiltre==="sans" && j.image) return false;
+    if(vitFiltre==="couleur" && !j.couleur) return false;
+    return !q || j.nom.toLowerCase().indexOf(q)>=0;
+  });
+  cont.innerHTML = "";
+  liste.slice(0, vitLimite).forEach(function(j){
+    const b = document.createElement('button'); b.className = 'vjeu'; b.type = 'button';
+    const cv = COUVERTURE[j.base];
+    const imp = (cv==null) ? "" : '<div class="vimp">🖨️ '+(LANG==='en'?'Shop printing ':'Impression boutique ')+(cv<5?'3 F':'5 F')+(LANG==='en'?' / sheet':' / feuille')+'</div>';
+    const id = j.nb || j.couleur;
+    const vue = j.couleur || j.nb;          // la vignette en COULEUR quand elle existe : plus de bling
+    b.innerHTML = '<div class="vimg"><img src="/apercu/'+vue+'.png" alt="" loading="lazy" onerror="this.style.opacity=0"></div>'
+      + '<div class="vtxt"><div class="vnom">'+(j.emoji?j.emoji+' ':'')+j.nom+'</div>'
+      + '<div class="vprix">1 F'+(LANG==='en'?' / sheet':' la feuille')+'</div>'+imp
+      + '<div style="font-size:.64rem;color:var(--muted);margin-top:.25rem">'+(j.nb?'N&B':'')+(j.nb&&j.couleur?' · ':'')+(j.couleur?(LANG==='en'?'Colour':'Couleur'):'')+'</div></div>';
+    b.onclick = function(ev){ paillettes(ev); VIT_CHOIX = id; montrer('ecran-poly'); window.scrollTo({top:0,behavior:'smooth'}); };
+    cont.appendChild(b);
+  });
+  const plus = document.getElementById('vit-plus');
+  if(plus) plus.style.display = liste.length > vitLimite ? 'inline-block' : 'none';
+}
+function paillettes(ev){
+  try{
+    const x = ev.clientX, y = ev.clientY, sym = ['✦','✨','💜','✧','🌺'];
+    for(let i=0;i<12;i++){
+      const s=document.createElement('span'); s.className='paillette'; s.textContent=sym[i%sym.length];
+      s.style.left=x+'px'; s.style.top=y+'px';
+      s.style.setProperty('--dx',(Math.cos(i/12*6.28)*(40+Math.random()*40))+'px');
+      s.style.setProperty('--dy',(Math.sin(i/12*6.28)*(40+Math.random()*40))+'px');
+      s.style.color=['#d63cff','#ff2fd0','#9b2fe0'][i%3];
+      document.body.appendChild(s); setTimeout(function(){ s.remove(); },1200);
+    }
+  }catch(e){}
+}
+document.addEventListener('click', function(ev){ const b = ev.target.closest && ev.target.closest('.btn'); if(b && !b.disabled) paillettes(ev); });
+document.addEventListener('DOMContentLoaded', chargerVitrine);
+
 // ── Accès ──
 async function demanderMachine(){
   const tel=document.getElementById('pi-tel').value.trim();
@@ -720,7 +874,7 @@ function ouvrirGenerateur(){
   chargerJeux();
   // menu partenaires d'impression : visible pour les clients polynésiens (presqu'île, îles…)
   const pw=document.getElementById('gen-part-wrap');
-  pw.classList.toggle('hidden', origineAcces!=="polynesien");
+  pw.classList.add('hidden');   // 🌺 20/12 : vente de PDF seule — plus de choix d'imprimeur
   if(origineAcces==="polynesien") chargerPartenaires();
   majPrix();
   majEssais();
@@ -773,7 +927,14 @@ async function chargerJeux(){
     }catch(e){ PROGRAMMES=[]; }
     if(!progChoisi && PROGRAMMES.length) progChoisi=PROGRAMMES[0].id;
   }
+  // 💜 20/12 : le jeu touché dans la vitrine arrive déjà choisi
+  if(VIT_CHOIX && PROGRAMMES.some(function(p){ return p.id===VIT_CHOIX; })){ progChoisi=VIT_CHOIX; VIT_CHOIX=""; }
   rendreProgrammes();
+  try{ if(typeof majOffreCouleur==='function') majOffreCouleur(); }catch(e){}
+  setTimeout(function(){
+    const i=PROGRAMMES.findIndex(function(p){ return p.id===progChoisi; });
+    const el=document.getElementById('gen-programmes'); if(el && i>=0 && el.children[i]) el.children[i].scrollIntoView({block:'center',behavior:'smooth'});
+  }, 150);
 }
 function rendreProgrammes(){
   const cont=document.getElementById('gen-programmes'); cont.innerHTML="";
@@ -808,6 +969,8 @@ function prixFeuilleDe(prog, couleur, origine, partId, motifVal){
   const prof=TARIFS[origine]||TARIFS.pacific_ink;
   const tar=prof[gamme]||prof.eco;
   const base = couleur?tar.c:tar.nb;
+  // 🌺 20/12 (Maeva) : chez 2KEA, le PDF est à 1 F LA FEUILLE (N&B et couleur) — même règle que le serveur
+  if(origine!=='international' && (!partId || partId==='2kea_papeete')) return 1;
   const p=PARTENAIRES_LIST.find(function(x){ return x.id===partId; });
   // \u2460 tarif sp\u00e9cial partenaire (ex. RANIHEI : PDF seul \u00e0 1,5 F),
   //    puis \u2461 les prix clients que le partenaire a fix\u00e9s : ils priment.
@@ -828,6 +991,9 @@ function prixFeuilleDe(prog, couleur, origine, partId, motifVal){
     return special===null ? base + 2 : special + 0.5;
   }
   if(special!==null) return special;
+  // 🌺 20/12 (Maeva) : manaprint.app vend le PDF à 1 F LA FEUILLE (N&B et couleur) —
+  //    même règle que app.py (PRIX_PDF_FEUILLE). L'international garde son tarif.
+  if(origine!=='international') return 1;
   // \u2463 LA GRILLE \u2014 m\u00eame ordre que app.py : billets, image, N&B.
   let prix = base;
   if(origine!=='international' && gamme==='eco'){
@@ -877,7 +1043,9 @@ function majPrix(){
   if(nb>0){
     el.textContent = nb+" feuilles — "+paquets+" × "+prixPaquet+" XPF le paquet de 25 = "+total+" XPF";
     const pM=PARTENAIRES_LIST.find(function(x){ return x.id===(sel?sel.value:""); });
-    if(prix<6 && !(pM&&pM.prix_client)){ el.textContent += "  (PDF 2KEA & Associé — tarif d'impression à demander directement au partenaire)"; }
+    if(prix<6 && !(pM&&pM.prix_client)){ el.textContent += (LANG==='en'
+        ? "  (PDF file — print it anywhere, or in our Papeete & Moorea shops: 3 F or 5 F per sheet)"
+        : "  (fichier PDF — imprimez où vous voulez, ou dans nos boutiques de Papeete et Moorea : 3 F ou 5 F la feuille)"); }
   } else { el.textContent=""; }
 }
 // ── 🎨 NUANCIER : le client choisit SA couleur de cartons ──
@@ -970,14 +1138,14 @@ function ajouterPanier(){
   const nb=parseInt(document.getElementById('gen-nb-feuilles').value)||0;
   if(nb<1){ msg.style.color="var(--coral)"; msg.textContent=t("nb_invalide"); return; }
   const sel=document.getElementById('gen-partenaire');
-  const partenaire=sel?sel.value:"";
+  const partenaire=(sel&&sel.value)||"2kea_papeete";   // 🌺 20/12 : vente de PDF — c'est 2KEA
   if(!partenaire){ msg.style.color="var(--coral)"; msg.textContent="Choisis un imprimeur partenaire dans la liste."; return; }
   const jeu=PROGRAMMES.find(function(p){ return p.id===progChoisi; });
   const p=lirePanier();
   if(p.length>=10){ msg.style.color="var(--coral)"; msg.textContent=t("panier_plein"); return; }
   p.push(Object.assign({programme:progChoisi,nb_feuilles:nb,partenaire:partenaire,
     nomJeu:(jeu?(jeu.emoji+" "+jeu.nom):progChoisi), couleur:(jeu?jeu.couleur:true),
-    origine:origineAcces, partenaireNom:(sel.options[sel.selectedIndex]||{}).text||partenaire}, perso));
+    origine:origineAcces, partenaireNom:((sel&&sel.value)?((sel.options[sel.selectedIndex]||{}).text||partenaire):"2KEA & Associé")}, perso));
   ecrirePanier(p);
   msg.style.color="var(--teal)"; msg.textContent=t("panier_ajoute")+" ("+p.length+")";
 }
@@ -1073,6 +1241,13 @@ function commanderPanier(){
 async function payerPanier(mode){
   const msg=document.getElementById('panier-msg');
   const p=lirePanier(); if(!p.length) return;
+  // 💳 20/12 (Maeva) : commande minimum 1 000 F (1 F la feuille = 1 000 feuilles)
+  if(mode==='stripe'){
+    let tot=0; try{ p.forEach(function(a){ tot += prixArticle(a); }); }catch(e){ tot=1000; }
+    if(tot < 1000){ msg.style.color="var(--coral)"; msg.textContent = (LANG==='en'
+      ? "💳 Minimum order: 1,000 F (1 F per sheet: 1,000 sheets). Add sheets or other games to your cart."
+      : "💳 Commande minimum : 1 000 F (1 F la feuille : 1 000 feuilles). Ajoute des feuilles ou d'autres jeux à ton panier."); return; }
+  }
   // ⚠️ seuls les boutons PRÉSENTS sont verrouillés : les modes retirés
   //    (boutique, virement) n'ont plus de bouton, on ne suppose donc rien.
   const _btns=['panier-carte-btn','panier-manuel-btn','panier-virement-btn']
@@ -1129,9 +1304,9 @@ function majOffreCouleur(){
   const bDem=document.getElementById('gen-demande-btn');
   const bCmd=document.getElementById('gen-cmd-btn');
   const bPan=document.getElementById('gen-panier-btn');
-  const couleur=estJeuCouleur();
-  if(bloc) bloc.style.display = couleur ? 'block' : 'none';
-  const demande = couleur && offreCouleurChoisie()==='impression';
+  // 🌺 20/12 (Maeva) : manaprint.app ne vend que le PDF (1 F la feuille) — plus de 2e formule
+  if(bloc) bloc.style.display = 'none';
+  const demande = false;
   if(bDem) bDem.style.display = demande ? '' : 'none';
   // en mode demande, on ne passe NI par la commande directe NI par le panier :
   // rien ne se paie tant que 2KEA n'a pas répondu.
@@ -1145,7 +1320,7 @@ async function demanderImpression(){
   const nb=parseInt(document.getElementById('gen-nb-feuilles').value)||0;
   if(nb<1){ msg.style.color="var(--coral)"; msg.textContent=t("nb_invalide"); return; }
   const sel=document.getElementById('gen-partenaire');
-  const partenaire=sel?sel.value:"";
+  const partenaire=(sel&&sel.value)||"2kea_papeete";   // 🌺 20/12 : vente de PDF — c'est 2KEA
   if(!partenaire){ msg.style.color="var(--coral)"; msg.textContent="Choisis un imprimeur partenaire dans la liste."; return; }
   const btn=document.getElementById('gen-demande-btn');
   btn.disabled=true; btn.innerHTML='<span class="spin"></span> Envoi…';
@@ -1164,7 +1339,7 @@ async function commander(){
   const nb=parseInt(document.getElementById('gen-nb-feuilles').value)||0;
   if(nb<1){ msg.style.color="var(--coral)"; msg.textContent=t("nb_invalide"); return; }
   const sel=document.getElementById('gen-partenaire');
-  const partenaire=sel?sel.value:"";
+  const partenaire=(sel&&sel.value)||"2kea_papeete";   // 🌺 20/12 : vente de PDF — c'est 2KEA
   if(!partenaire){ msg.style.color="var(--coral)"; msg.textContent="Choisis un imprimeur partenaire dans la liste."; return; }
   const btn=document.getElementById('gen-cmd-btn');
   btn.disabled=true; btn.innerHTML='<span class="spin"></span> '+t("cmd_envoi");
