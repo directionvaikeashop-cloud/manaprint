@@ -783,6 +783,8 @@ label{display:block;font-weight:700;margin:12px 0 6px}
 select,input{width:100%;font-size:17px;padding:12px;border:1.5px solid #c9d3d2;border-radius:10px;box-sizing:border-box;background:#fff}
 .ver{display:flex;gap:8px;flex-wrap:wrap}.ver button{flex:1;min-width:120px;padding:12px;border-radius:10px;border:2px solid #0e5c63;background:#fff;color:#0e5c63;font-weight:700;font-size:15px;cursor:pointer}
 .ver button.on{background:#0e5c63;color:#fff}
+.nbf{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.nbf button{padding:9px 12px;border-radius:999px;border:2px solid #0e5c63;background:#fff;color:#0e5c63;font-weight:700;font-size:14px;cursor:pointer}
+.nbf button.on{background:#0e5c63;color:#fff}
 .pal{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.pal span{width:44px;height:44px;border-radius:50%;cursor:pointer;border:3px solid #fff;box-shadow:0 0 0 1px #ccc}
 .pal span.on{box-shadow:0 0 0 3px #17201f}
 .go{width:100%;margin-top:18px;padding:16px;font-size:18px;font-weight:800;background:#0e5c63;color:#fff;border:0;border-radius:12px;cursor:pointer}
@@ -795,8 +797,14 @@ select,input{width:100%;font-size:17px;padding:12px;border:1.5px solid #c9d3d2;b
 <h1>🖨️ Rames avec QR</h1>
 <p class="sous">Un QR signé sur chaque grille → il ouvre le caller et vérifie le carton. Un seul fichier, mode rapide, prêt pour la clé USB.</p>
 <div class="c">
-<label for="jeu">Jeu <span class="info">(✅ = QR sur chaque grille)</span></label><select id="jeu"></select>
-<label for="fe">Nombre de feuilles</label><input id="fe" type="number" min="1" max="1500" value="500" inputmode="numeric">
+<label for="jeu">Jeu <span class="info">(✅ = QR sur chaque grille)</span></label>
+<div style="display:flex;gap:6px;margin-bottom:8px"><input id="cherche" type="search" placeholder="🔎 Rechercher un jeu (ex. KEA, OHANA, 90…)" autocomplete="off" style="flex:1;margin:0">
+<button type="button" id="bcherche" style="padding:0 16px;border-radius:10px;border:2px solid #0e5c63;background:#0e5c63;color:#fff;font-weight:700;cursor:pointer">Rechercher</button></div>
+<div class="info" id="nbtrouves" style="margin:-4px 0 6px"></div>
+<select id="jeu"></select>
+<label for="fe">Nombre de feuilles</label>
+<div class="nbf" id="nbf"></div>
+<input id="fe" type="number" min="1" max="1500" value="500" inputmode="numeric" placeholder="ou un autre nombre">
 <label>Version</label>
 <div class="ver"><button data-v="nb" class="on">⚫ Noir & blanc</button><button data-v="unie">🎨 Une couleur</button><button data-v="multi">🌈 Multicouleur</button></div>
 <div id="palb" style="display:none"><div class="pal" id="pal"></div></div>
@@ -817,8 +825,24 @@ fetch('/rames/api/jeux').then(r=>r.json()).then(d=>{if(!d.ok){location.href='/ge
  CO=d.couleurs;$('#jeu').innerHTML=d.jeux.map(j=>{J[j.id]=j;return '<option value="'+j.id+'">'+(j.qr?'✅ ':'')+j.nom+'</option>'}).join('');
  $('#pal').innerHTML=CO.map(c=>'<span title="'+c[0]+'" data-c="'+c[1]+'" style="background:'+c[1]+'"></span>').join('');
  document.querySelectorAll('#pal span').forEach(s=>s.onclick=()=>{C=s.dataset.c;document.querySelectorAll('#pal span').forEach(x=>x.classList.toggle('on',x===s))});
- $('#jeu').onchange=()=>{$('#se').value=J[$('#jeu').value].suivante;inf()};$('#jeu').onchange();});
+ $('#jeu').onchange=()=>{$('#se').value=J[$('#jeu').value].suivante;inf()};$('#jeu').onchange();
+ /* 20/12 (Maeva) : bouton Rechercher — ne garde dans la liste que les jeux qui correspondent */
+ const TOUS=d.jeux.slice(), sa=t=>(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ function chercher(){const q=sa($('#cherche').value.trim()),av=$('#jeu').value;
+  const l=q?TOUS.filter(j=>sa(j.nom).includes(q)||sa(j.id).includes(q)):TOUS;
+  $('#jeu').innerHTML=l.map(j=>'<option value="'+j.id+'">'+(j.qr?'✅ ':'')+j.nom+'</option>').join('');
+  $('#nbtrouves').textContent=q?(l.length?l.length+' jeu(x) trouvé(s)':'Aucun jeu trouvé'):'';
+  if(l.some(j=>j.id===av))$('#jeu').value=av;
+  if(l.length)$('#jeu').onchange();}
+ $('#bcherche').onclick=chercher;$('#cherche').addEventListener('input',chercher);
+ $('#cherche').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();chercher()}});
+});
 $('#fe').oninput=inf;$('#se').oninput=inf;
+/* 20/12 (Maeva) : les quantités en un clic */
+[25,50,75,100,125,150,200,250,300,400,500,1000,1500].forEach(n=>{const b=document.createElement('button');b.type='button';b.textContent=n;
+ b.onclick=()=>{$('#fe').value=n;$('#fe').dispatchEvent(new Event('input'));marqueNb()};$('#nbf').appendChild(b)});
+function marqueNb(){const v=+$('#fe').value;document.querySelectorAll('#nbf button').forEach(b=>b.classList.toggle('on',+b.textContent===v))}
+$('#fe').addEventListener('input',marqueNb);marqueNb();
 document.querySelectorAll('.ver button').forEach(b=>b.onclick=()=>{V=b.dataset.v;document.querySelectorAll('.ver button').forEach(x=>x.classList.toggle('on',x===b));$('#palb').style.display=V=='unie'?'block':'none'});
 $('#go').onclick=()=>{if(V=='unie'&&!C){alert('Choisis une couleur');return}$('#go').disabled=true;
  fetch('/rames/api/fabriquer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jeu:$('#jeu').value,feuilles:$('#fe').value,version:V,couleur:C,serie:$('#se').value})})
