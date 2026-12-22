@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0f6b66">
+<meta name="theme-color" content="#7b00d4">
 <title>Livraison numérique · Équipe</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
@@ -118,6 +118,11 @@ label.ch{min-width:0}label.ch input,label.ch textarea{width:100%}
 .logo{overflow:hidden;text-overflow:ellipsis;flex:1}
 header .sp{display:none}
 @media(max-width:480px){.logo{font-size:16px}.logo small,.logo .ln{display:none}.ib{padding:0 10px;height:38px;min-width:38px}}
+/* 💜 22/12 (Maeva) : Livraison numérique en MAUVE, comme MANAPRINT et le CALLER */
+:root{--lagon:#7b00d4;--lagon-f:#4a0e7a;--lagon-c:#f3e3ff;--corail:#ff2fd0;--sable:#fdf7ff;--ligne:#ead7f7}
+header{background:linear-gradient(90deg,#2a0b4a,#7b00d4 55%,#d63cff);box-shadow:0 0 18px rgba(214,60,255,.45)}
+/*bravo*/.bravo{background:linear-gradient(135deg,#7b00d4,#d63cff 60%,#ff2fd0)}
+header::after{content:"";display:block;height:5px;background:repeating-linear-gradient(90deg,#d63cff 0 14px,#ff2fd0 14px 28px,#fbe7ff 28px 42px)}
 </style>
 </head>
 <body>
@@ -128,6 +133,8 @@ header .sp{display:none}
 const $ = (s, el=document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ETAPES = [['recue','Reçue'],['preparation','Préparation'],['preparee','Préparée'],['bateau','Au bateau'],['livree','Livrée']];
+// 📦 22/12 : livraison seule (achats faits en boutique, on n'assure que l'envoi)
+const ETAPES_LS = [['preparee','Colis reçus'],['bateau','Expédiés'],['livree','Livrés']];
 const ONGLETS = [['afaire','À préparer',['recue','preparation']],['preparee','Préparées',['preparee']],['bateau','Au bateau',['bateau']],['livree','Livrées',['livree']],['aregler','⏳ En attente de paiement',null]];
 const enAttente = c => c.paiement_etat !== 'payee';
 let etat = {moi:'', commandes:[], onglet:'afaire', ouverte:null, telEquipe:'', archives:false, q:'', dernier:0, motifPour:null};
@@ -171,6 +178,7 @@ function squelette() {
       <div class="sp"></div>
       <button class="ib" id="bnotif" title="Notifications">🔔</button>
       <button class="ib" id="breg" title="Réglages">⚙︎</button>
+      <button class="ib" id="bls" title="Livraison seule : achats faits en boutique">📦 Livraison seule</button>
       <button class="ib plein" id="bnew">＋ Nouvelle</button>
     </div></header>
     <main class="wrap">
@@ -180,6 +188,7 @@ function squelette() {
     </main>
     <div id="det"><div class="voile" id="voile"></div><div class="feuille" id="feuille" role="dialog" aria-modal="true"></div></div>`;
   $('#bnew').onclick = nouvelleCommande;
+  $('#bls').onclick = nouvelleLivraison;
   $('#breg').onclick = reglages;
   $('#bnotif').onclick = activerNotifs;
   $('#voile').onclick = fermer;
@@ -213,7 +222,7 @@ function rendreListe() {
   ong.appendChild(ba);
   const sts = etat.archives ? null : ONGLETS.find(o => o[0] === etat.onglet)[2];
   let liste = etat.commandes.filter(c => etat.archives || (sts ? sts.includes(c.statut) : enAttente(c)));
-  if (etat.q) liste = liste.filter(c => [c.client, c.ile, c.ref, c.bateau, c.telephone].join(' ').toLowerCase().includes(etat.q));
+  if (etat.q) liste = liste.filter(c => [c.client, c.ile, c.ref, c.bateau, c.telephone, c.ref_expedition].join(' ').toLowerCase().includes(etat.q));
   const g = $('#grille');
   if (!liste.length) { g.innerHTML = `<div class="vide" style="grid-column:1/-1"><b>Rien ici pour l'instant</b>${etat.onglet === 'afaire' && !etat.archives ? 'Touche « ＋ Commande » pour en créer une.' : ''}</div>`; return; }
   g.innerHTML = '';
@@ -223,9 +232,10 @@ function rendreListe() {
     b.innerHTML = `<div class="c-haut"><div><div class="c-nom">${esc(c.client)}</div><div class="c-ref">${esc(c.ref)} · créée le ${esc(c.cree_le)}</div></div>
       <span class="chip s-${c.statut}">${esc(c.libelle)}</span></div>
       <div><span class="pay p-${esc(c.paiement_etat)}">${esc(c.paiement_lib)}</span>${c.devis ? ` <span class="c-ref">📄 ${c.devis.facture ? 'Facture ' + esc(c.devis.facture.numero) : 'Devis ' + esc(c.devis.numero)}</span>` : ''}</div>
-      <div class="c-info">${c.ile ? '<span>📍 ' + esc(c.ile) + '</span>' : ''}${c.bateau ? '<span>🚢 ' + esc(c.bateau) + (c.depart ? ' · ' + esc(c.depart) : '') + '</span>' : ''}${c.nb_photos ? '<span>📷 ' + c.nb_photos + '</span>' : ''}</div>
+      <div class="c-info">${c.ile ? '<span>📍 ' + esc(c.ile) + '</span>' : ''}${c.bateau ? '<span>' + (c.transport === 'avion' ? '✈️ ' : '🚢 ') + esc(c.bateau) + (c.depart ? ' · ' + esc(c.depart) : '') + '</span>' : ''}${c.nb_photos ? '<span>📷 ' + c.nb_photos + '</span>' : ''}</div>
+      ${c.livraison_seule ? `<div class="c-info"><span class="chip" style="background:#fff4d6;color:#7a5200">📦 Livraison seule · ${c.nb_colis || 1} colis</span>${c.ref_expedition ? '<span>N° ' + esc(c.ref_expedition) + '</span>' : ''}</div>` : `
       <div class="barre" aria-label="${c.nb_ok} validés, ${c.nb_non} non validés sur ${c.nb_total}"><i class="o" style="width:${100*c.nb_ok/t}%"></i><i class="n" style="width:${100*c.nb_non/t}%"></i></div>
-      <div class="c-info"><span>✓ ${c.nb_ok}</span><span>✗ ${c.nb_non}</span><span>${c.nb_total - c.nb_ok - c.nb_non} à faire</span></div>`;
+      <div class="c-info"><span>✓ ${c.nb_ok}</span><span>✗ ${c.nb_non}</span><span>${c.nb_total - c.nb_ok - c.nb_non} à faire</span></div>`}`;
     b.onclick = () => ouvrir(c.id);
     g.appendChild(b);
   });
@@ -239,6 +249,7 @@ async function ouvrir(id) {
 function fermer() { document.body.classList.remove('ouvert'); etat.ouverte = null; etat.motifPour = null; charger().catch(()=>{}); }
 function rendreDetail(celebrer) {
   const c = etat.ouverte; if (!c) return;
+  if (c.livraison_seule) return rendreLivraison(celebrer);
   const idx = ETAPES.findIndex(e => e[0] === c.statut);
   const reste = c.nb_total - c.nb_ok - c.nb_non;
   const f = $('#feuille');
@@ -289,6 +300,9 @@ function rendreDetail(celebrer) {
     <section class="bloc"><h3>🕘 Historique</h3><div class="journal">${c.journal.map(j => `<div>${esc(j.le)} · <b>${esc(j.qui)}</b> — ${esc(j.quoi)}</div>`).join('')}</div></section>
     ${c.statut !== 'livree' ? `<button class="leger" id="a-arch">${c.archive ? 'Ressortir des archives' : '🗄 Archiver'}</button>` : ''}
   </div>`;
+  brancherDetail(c, f);
+}
+function brancherDetail(c, f) {
   $('#ff').onclick = fermer;
   f.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
     const a = c.articles.find(x => x.id == b.dataset.a);
@@ -391,10 +405,10 @@ async function marquer(id, e, motif) {
 async function statut(s) {
   try {
     const d = await api('/livraison/api/commandes/' + etat.ouverte.id + '/statut', {method:'POST', body: JSON.stringify({statut: s})});
-    etat.ouverte = d.commande; rendreDetail(s === 'preparee');
+    etat.ouverte = d.commande; rendreDetail(s === 'preparee' || (d.commande.livraison_seule && s === 'bateau'));
     if (d.commande.email_part) setTimeout(async () => { if (etat.ouverte && etat.ouverte.id === d.commande.id) { const o = await api('/livraison/api/commandes/' + d.commande.id); garder(o.commande); } }, 5000);
     if (s === 'preparee') toast('🎉 Commande préparée !', 'vert');
-    if (s === 'bateau') toast('🚢 Déposée au bateau — envoie le lien au client', 'bleu');
+    if (s === 'bateau') toast(d.commande.livraison_seule ? '📦 Colis expédiés — le client reçoit ses données' : '🚢 Déposée au bateau — envoie le lien au client', 'bleu');
     if (s === 'livree') toast('📦 Commande livrée');
   } catch(err) { toast(err.message); }
 }
@@ -452,10 +466,90 @@ function nouvelleCommande() {
 }
 function modifier() {
   const c = etat.ouverte;
+  if (c.livraison_seule) return modifierLivraison();
   feuilleForm('Modifier · ' + c.client, champs(c), async () => {
     await api('/livraison/api/commandes/' + c.id, {method:'PATCH', body: JSON.stringify({client: v('f-client'), telephone: v('f-tel'), email: v('f-mail'), ile: v('f-ile'), bateau: v('f-bat'), depart: v('f-dep'), ref: v('f-ref'), notes: v('f-notes')})});
     toast('Enregistré ✓'); ouvrir(c.id);
   });
+}
+
+/* ── 📦 LIVRAISON SEULE (22/12) : achats faits en boutique à Papeete, on n'assure que l'envoi ── */
+function champsLivraison(c={}) {
+  const av = c.transport === 'avion';
+  return `<p class="c-ref" style="margin:0 0 6px">Le client a fait ses courses en boutique : on ne prépare rien, on envoie ses colis et on lui transmet les données de son envoi.</p>
+    <label class="ch">Nom du client *<input id="f-client" required value="${esc(c.client)}"></label>
+    <div class="deux"><label class="ch">Téléphone (WhatsApp)<input id="f-tel" inputmode="tel" value="${esc(c.telephone)}" placeholder="87 12 34 56"></label>
+    <label class="ch">Île / destination<input id="f-ile" value="${esc(c.ile)}" placeholder="Raiatea"></label></div>
+    <label class="ch">Email du client (reçoit les données de son colis)<input id="f-mail" type="email" inputmode="email" autocomplete="off" value="${esc(c.email)}" placeholder="client@exemple.com"></label>
+    <div class="deux"><label class="ch">Nombre de colis *<input id="f-nbc" type="number" min="1" inputmode="numeric" required value="${esc(c.nb_colis || 1)}"></label>
+    <label class="ch">Transport<select id="f-tr"><option value="bateau" ${av ? '' : 'selected'}>🚢 Bateau</option><option value="avion" ${av ? 'selected' : ''}>✈️ Avion</option></select></label></div>
+    <div class="deux"><label class="ch">Bateau / compagnie aérienne<input id="f-bat" value="${esc(c.bateau)}" placeholder="Hawaiki Nui · Air Tahiti"></label>
+    <label class="ch">N° de connaissement / LTA<input id="f-rex" value="${esc(c.ref_expedition)}" placeholder="à remplir au dépôt"></label></div>
+    <div class="deux"><label class="ch">Départ<input id="f-dep" value="${esc(c.depart)}" placeholder="mardi 23/12"></label>
+    <label class="ch">Arrivée prévue<input id="f-arr" value="${esc(c.arrivee)}" placeholder="jeudi 25/12"></label></div>
+    <div class="deux"><label class="ch">Poids<input id="f-pds" value="${esc(c.poids)}" placeholder="12 kg"></label>
+    <label class="ch">Référence (vide = automatique)<input id="f-ref" value="${esc(c.ref)}"></label></div>
+    <label class="ch">Notes pour l'équipe<input id="f-notes" value="${esc(c.notes)}"></label>`;
+}
+const valsLivraison = () => ({client: v('f-client'), telephone: v('f-tel'), email: v('f-mail'), ile: v('f-ile'), bateau: v('f-bat'),
+  depart: v('f-dep'), ref: v('f-ref'), notes: v('f-notes'), nb_colis: v('f-nbc'), transport: v('f-tr'),
+  ref_expedition: v('f-rex'), arrivee: v('f-arr'), poids: v('f-pds')});
+function nouvelleLivraison() {
+  feuilleForm('📦 Livraison seule', champsLivraison() + `
+    <label class="ch">Contenu des colis (facultatif) — une ligne par colis ou par article
+      <textarea id="f-arts" placeholder="1 carton : 4 rames OHANA 75&#10;1 sac : tampons et cartons"></textarea></label>`,
+    async () => {
+      const d = await api('/livraison/api/commandes', {method:'POST', body: JSON.stringify(Object.assign({type: 'livraison', articles: v('f-arts')}, valsLivraison()))});
+      toast('Livraison ' + d.commande.ref + ' créée ✓' + (d.commande.email_part ? ' · ✉️ client prévenu' : ''), 'vert');
+      etat.onglet = 'preparee'; await charger(); ouvrir(d.commande.id);
+    });
+}
+function modifierLivraison() {
+  const c = etat.ouverte;
+  feuilleForm('Modifier · ' + c.client, champsLivraison(c), async () => {
+    await api('/livraison/api/commandes/' + c.id, {method:'PATCH', body: JSON.stringify(valsLivraison())});
+    toast('Enregistré ✓'); ouvrir(c.id);
+  });
+}
+function rendreLivraison(celebrer) {
+  const c = etat.ouverte; const f = $('#feuille');
+  const idx = ETAPES_LS.findIndex(e => e[0] === c.statut);
+  const waC = c.wa_client; const m = c.messages || {};
+  const av = c.transport === 'avion';
+  const manque = !c.ref_expedition;
+  let actions = '';
+  if (c.statut === 'preparee') {
+    actions = `<a class="gros wa" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="${esc(wa(waC, m.preparee || ''))}">📲 Envoyer le lien de suivi au client</a>`;
+  } else if (c.statut === 'bateau') {
+    actions = (celebrer ? `<div class="bravo"><div style="font-size:34px">${av ? '✈️' : '🚢'}</div><h4>Colis expédiés !</h4><p>Envoie les données du colis au client.</p></div>` : '') +
+      `${mailBloc(c, 'bateau')}<a class="gros wa" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="${esc(wa(waC, m.bateau || ''))}">📲 Envoyer les données du colis au client</a>
+      <button class="gros gris" id="a-livree">📦 Marquer comme livrés</button>`;
+  } else if (c.statut === 'livree') {
+    actions = `<button class="leger" id="a-arch">${c.archive ? 'Ressortir des archives' : '🗄 Archiver'}</button>`;
+  }
+  f.innerHTML = `<div class="f-tete"><h2>📦 ${esc(c.client)}</h2><button class="fermer" id="ff" aria-label="Fermer">×</button></div>
+  <div class="f-corps">
+    <div class="etapes">${ETAPES_LS.map((e, i) => `<div class="etape ${i <= idx ? 'fait' : ''}"><i></i>${e[1]}</div>`).join('')}</div>
+    ${actions}
+    <section class="bloc"><h3>📦 Données du colis <button class="chip" style="border:1px solid var(--ligne);background:var(--sable)" id="bedit">Modifier</button></h3>
+      <dl class="infos">${(c.colis || []).map(x => `<dt>${esc(x.k)}</dt><dd>${esc(x.v)}</dd>`).join('')}</dl>
+      ${manque && c.statut === 'preparee' ? `<p class="c-ref" style="margin-top:8px">💡 Au dépôt, ajoute le n° de ${av ? 'LTA' : 'connaissement'} (bouton Modifier) : le client le reçoit avec ses données.</p>` : ''}
+      ${c.articles.length && !(c.articles.length === 1 && c.articles[0].designation === 'colis') ? `<div style="margin-top:10px">${c.articles.map(a => `<div class="art ok"><span class="qte">${esc(a.qte)}</span><span class="des"><span class="nm">${esc(a.designation)}</span></span></div>`).join('')}</div>` : ''}
+    </section>
+    <section class="bloc"><h3>${av ? '✈️' : '🚢'} Au dépôt <span class="chip s-bateau">${c.photos.length} photo(s)</span></h3>
+      <div class="photos">${c.photos.map(p => `<figure><img src="/livraison/photo/${p.id}" alt="Photo des colis" loading="lazy"><button data-p="${p.id}" aria-label="Retirer la photo">×</button></figure>`).join('')}</div>
+      <label class="depot" style="margin-top:10px">📷 Photos des colis / du bon de dépôt (facultatif)<input id="fph" type="file" accept="image/*" multiple></label>
+      ${c.statut === 'preparee' ? `<button class="gros bleu" id="a-bat" style="margin-top:10px">${av ? '✈️ Colis remis à l\'avion' : '🚢 Colis déposés au bateau'}</button>` : ''}
+    </section>
+    <section class="bloc"><h3>👤 Client</h3>
+      <dl class="infos"><dt>Référence</dt><dd>${esc(c.ref)}</dd><dt>Téléphone</dt><dd>${c.telephone ? `<a href="tel:${esc(c.telephone)}">${esc(c.telephone)}</a>` : '—'}</dd>
+      <dt>Email</dt><dd>${c.email ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : '—'}</dd>${c.notes ? `<dt>Notes</dt><dd>${esc(c.notes)}</dd>` : ''}</dl>
+      <div class="ligne2" style="margin-top:12px"><button class="leger" id="bcopie">🔗 Copier le lien client</button><a class="leger" style="text-align:center;text-decoration:none" target="_blank" rel="noopener" href="${esc(c.lien)}">👁 Voir comme le client</a></div>
+    </section>
+    <section class="bloc"><h3>🕘 Historique</h3><div class="journal">${c.journal.map(j => `<div>${esc(j.le)} · <b>${esc(j.qui)}</b> — ${esc(j.quoi)}</div>`).join('')}</div></section>
+    ${c.statut !== 'livree' ? `<button class="leger" id="a-arch">${c.archive ? 'Ressortir des archives' : '🗄 Archiver'}</button>` : ''}
+  </div>`;
+  brancherDetail(c, f);
 }
 function reglages() {
   feuilleForm('Réglages', `<label class="ch">Numéro WhatsApp de l'équipe (reçoit « commande préparée »)<input id="f-eq" inputmode="tel" value="${esc(etat.telEquipe)}" placeholder="89 22 23 05"></label>
