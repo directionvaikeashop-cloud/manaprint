@@ -78,7 +78,7 @@ _BOULE_Y = 33.49955
 _BOULE_R = 19.80731
 _T_CHIFFRE = 28.0
 _TITRE = "NOËL 6"
-_CREDIT = "RANIHEI SISTERS & SHOP  ·  87 77 39 19"
+_CREDIT = "TUKEA  ·  89 22 23 05"   # 22/12 (Maeva) : « c'est une création TUKEA 89 22 23 05 » (avant : RANIHEI)
 
 
 def _cadre(c):
