@@ -67,6 +67,102 @@ def mode_rapide_actif():
 GRIS_CHIFFRE_ECO = colors.Color(0.32, 0.32, 0.32)
 
 
+# 👁️ N&B LISIBLE (sceau Maeva 22/12 : « je veux que les images et les écrits
+# soient bien lisibles sur nos jeux en noir et blanc, comme les couleurs »).
+# Beaucoup de jeux dessinent leur décor et leurs écrits en gris CLAIR en N&B
+# (ex. FLASH QUINES : train et titre en gris 0,60) : à l'impression ils
+# disparaissent presque. Quand ce mode est actif (fabrications N&B), au
+# moment de dessiner :
+#   • un TRAIT en gris clair (0,45 → 0,93) devient un gris moyen 0,30-0,44 :
+#     la grille reste GRISE (économie, pas de grille noire), mais bien visible ;
+#   • un ÉCRIT (titre, libellé) en gris clair devient gris très foncé 0,15.
+# Les aplats (fonds) ne sont pas touchés : pas de pâté de toner.
+# La couleur n'est jamais concernée (seuls les gris neutres sont relevés).
+def activer_nb_lisible(actif=True):
+    _mode_local.nb_lisible = bool(actif)
+
+
+def nb_lisible_actif():
+    return getattr(_mode_local, "nb_lisible", False)
+
+
+def _gris_neutre(c):
+    try:
+        if isinstance(c, (int, float)):
+            return float(c)
+        if isinstance(c, str):
+            c = colors.toColor(c)
+        r, g, b = c.rgb()
+        if max(abs(r - g), abs(r - b), abs(g - b)) > 0.04:
+            return None
+        if getattr(c, "alpha", 1) is not None and getattr(c, "alpha", 1) < 0.99:
+            return None
+        return (r + g + b) / 3
+    except Exception:
+        return None
+
+
+def _installer_nb_lisible():
+    from reportlab.pdfgen import canvas as _cv
+    K = _cv.Canvas
+    if getattr(K, "_nb_lisible", False):
+        return
+    K._nb_lisible = True
+    _ssc, _ssg, _ssr = K.setStrokeColor, K.setStrokeGray, K.setStrokeColorRGB
+
+    def _trait(v):
+        if v is not None and 0.45 <= v <= 0.93:
+            return 0.30 + (v - 0.45) * 0.30
+        return None
+
+    def setStrokeColor(self, aColor, alpha=None):
+        if nb_lisible_actif():
+            n = _trait(_gris_neutre(aColor))
+            if n is not None:
+                return _ssc(self, colors.Color(n, n, n), alpha)
+        return _ssc(self, aColor, alpha)
+
+    def setStrokeGray(self, gray, alpha=None):
+        if nb_lisible_actif():
+            n = _trait(gray)
+            if n is not None:
+                gray = n
+        return _ssg(self, gray, alpha)
+
+    def setStrokeColorRGB(self, r, g, b, alpha=None):
+        if nb_lisible_actif() and max(abs(r - g), abs(r - b), abs(g - b)) <= 0.04:
+            n = _trait((r + g + b) / 3)
+            if n is not None:
+                r = g = b = n
+        return _ssr(self, r, g, b, alpha)
+
+    K.setStrokeColor, K.setStrokeGray, K.setStrokeColorRGB = setStrokeColor, setStrokeGray, setStrokeColorRGB
+
+    def _ecrit(nom):
+        orig = getattr(K, nom)
+
+        def f(self, *a, **k):
+            if nb_lisible_actif():
+                v = _gris_neutre(getattr(self, "_fillColorObj", None))
+                if v is not None and 0.35 <= v <= 0.93 and getattr(self, "_fontsize", 10) >= 3:   # microtexte (< 3 pt) laissé tel quel
+                    self.saveState()
+                    try:
+                        self.setFillColor(colors.Color(0.15, 0.15, 0.15))
+                        return orig(self, *a, **k)
+                    finally:
+                        self.restoreState()
+            return orig(self, *a, **k)
+        setattr(K, nom, f)
+    for nom in ("drawString", "drawCentredString", "drawRightString"):
+        _ecrit(nom)
+
+
+try:
+    _installer_nb_lisible()
+except Exception:
+    pass
+
+
 def activer_eco_gris(actif=True):
     """Active/désactive le mode économie gris pour le thread de fabrication courant."""
     _mode_local.eco_gris = bool(actif)
