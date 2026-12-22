@@ -91,8 +91,112 @@ def _installer_vente_pdf():
         a._session_stripe_panier = _session_stripe_panier
 
 
+_NB_LISIBLE = {"ok": False}
+ECLAIRCIR_IMAGES_NB = 0.20     # avant : 0,50 (images trop pâles en N&B)
+
+
+_RENFORCE_CACHE = {}
+
+
+def _png_renforce(chemin):
+    """Image de décor RENFORCÉE pour le N&B : les gris pâles (titres en
+    contour, dessins au trait clair) sont foncés ×2,5, sans jamais dépasser
+    80 % d'encre (pas de pâté noir) ; ce qui est déjà foncé ne bouge pas."""
+    rep = _RENFORCE_CACHE.get(chemin)
+    if rep and os.path.exists(rep):
+        return rep
+    try:
+        import hashlib as _h
+        from PIL import Image as _Img
+        base = os.path.join(os.path.dirname(os.path.abspath(_app().__file__)), "generators", "_eco_gris_cache")
+        os.makedirs(base, exist_ok=True)
+        im = _Img.open(chemin)
+        a_ = im.getchannel("A") if "A" in im.getbands() else None
+        l = im.convert("L")
+
+        def f(p):
+            if p >= 246:
+                return 255
+            ink = (255 - p) / 255.0
+            ink2 = max(ink, min(ink * 2.5, 0.80))
+            return int(round(255 - ink2 * 255))
+        l = l.point(f)
+        out = os.path.join(base, "renforce_" + _h.md5(chemin.encode("utf-8")).hexdigest() + ".png")
+        (_Img.merge("LA", (l, a_)) if a_ is not None else l).save(out)
+        _RENFORCE_CACHE[chemin] = out
+        return out
+    except Exception:
+        return chemin
+
+
+def installer_nb_lisible():
+    """👁️ 22/12 (Maeva) : « les images et les écrits bien lisibles sur nos jeux en
+    noir et blanc, comme les couleurs ». Toutes les fabrications N&B passent par
+    app._generer_eco_gris : on l'enveloppe pour
+      • relever les traits et écrits gris clair (securite.activer_nb_lisible) ;
+      • n'éclaircir les images qu'à 20 % au lieu de 50 %."""
+    if _NB_LISIBLE["ok"]:
+        return
+    _NB_LISIBLE["ok"] = True
+    a = _app()
+    from generators import securite as S
+    if hasattr(a, "_generer_eco_gris") and not getattr(a._generer_eco_gris, "_lisible", False):
+        orig = a._generer_eco_gris
+
+        verrou = getattr(a, "_ECO_LOCK", None) or threading.RLock()
+
+        def _generer_eco_gris(fn, kwargs):
+            g = getattr(fn, "__globals__", None)
+            with verrou:                      # même verrou que l'éco-gris : jamais de mélange avec une fabrication couleur
+                sauv = {}
+                try:
+                    if g is not None:
+                        for k, v in list(g.items()):
+                            if isinstance(v, str) and v.lower().endswith(".png") and os.path.exists(v) \
+                                    and "_eco_gris_cache" not in v:
+                                sauv[k] = v
+                                g[k] = _png_renforce(v)
+                    S.activer_nb_lisible(True)
+                    return orig(fn, kwargs)
+                finally:
+                    S.activer_nb_lisible(False)
+                    for k, v in sauv.items():
+                        g[k] = v
+        _generer_eco_gris._lisible = True
+        a._generer_eco_gris = _generer_eco_gris
+    if hasattr(a, "_png_grise"):
+        import hashlib as _h
+        cache = getattr(a, "_ECO_PNG_CACHE", {})
+
+        def _png_grise(chemin):
+            cle = "LISIBLE::" + chemin
+            rep = cache.get(cle)
+            if rep and os.path.exists(rep):
+                return rep
+            try:
+                from PIL import Image as _Img
+                base = os.path.join(os.path.dirname(os.path.abspath(a.__file__)), "generators", "_eco_gris_cache")
+                os.makedirs(base, exist_ok=True)
+                im = _Img.open(chemin).convert("LA")
+                l, al = im.split()
+                k = ECLAIRCIR_IMAGES_NB
+                l = l.point(lambda p: 255 if p >= 246 else int(255 - (255 - p) * (1 - k)))
+                out = os.path.join(base, "lisible_" + _h.md5(chemin.encode("utf-8")).hexdigest() + ".png")
+                _Img.merge("LA", (l, al)).save(out)
+                cache[cle] = out
+                return out
+            except Exception:
+                return chemin
+        a._png_grise = _png_grise
+
+
 @bp.before_app_request
 def _vente_pdf_au_premier_passage():
+    if not _NB_LISIBLE["ok"]:
+        try:
+            installer_nb_lisible()
+        except Exception as e:
+            print("[N&B lisible] non branché :", repr(e))
     if not _VENTE_PDF["ok"]:
         try:
             _installer_vente_pdf()
