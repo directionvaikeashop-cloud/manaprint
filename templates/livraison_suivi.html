@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0f6b66">
+<meta name="theme-color" content="#7b00d4">
 <title>Suivi de commande · Chez TUKEA</title>
 <meta property="og:title" content="Votre commande Chez TUKEA">
 <meta property="og:description" content="Suivez la préparation et l'envoi de votre commande, avec les photos du bateau.">
@@ -68,6 +68,9 @@ dialog button{position:fixed;top:calc(env(safe-area-inset-top) + 12px);right:12p
 @media (prefers-reduced-motion:reduce){.confetti{display:none}.frise li.encours .pt{animation:none}}
 .introuvable{max-width:520px;margin:20vh auto;text-align:center;padding:20px}
 :focus-visible{outline:2px solid var(--corail);outline-offset:2px}
+/* 💜 22/12 (Maeva) : Livraison numérique en MAUVE, comme MANAPRINT et le CALLER */
+:root{--lagon:#7b00d4;--lagon-f:#4a0e7a;--lagon-c:#f3e3ff;--corail:#ff2fd0;--sable:#fdf7ff;--ligne:#ead7f7}
+.hero{background:radial-gradient(120% 90% at 85% 0%,#d63cff 0%,#7b00d4 45%,#2a0b4a 100%)}
 </style>
 </head>
 <body>
@@ -91,7 +94,7 @@ const DETAIL = {recue:'Nous avons bien reçu votre commande.', preparation:'Notr
 let dernierStatut = null;
 function confettis() {
   const box = document.createElement('div'); box.className = 'confetti';
-  const cols = ['#0f6b66','#e0533d','#f5b700','#2e7d32','#1e63c8','#e91e63'];
+  const cols = ['#7b00d4','#d63cff','#ff2fd0','#e0533d','#f5b700','#2e7d32','#1e63c8','#e91e63'];
   for (let i = 0; i < 70; i++) { const p = document.createElement('i'); p.style.left = Math.random()*100 + 'vw'; p.style.background = cols[i % cols.length]; p.style.animationDelay = (Math.random()*0.8) + 's'; box.appendChild(p); }
   document.body.appendChild(box); setTimeout(() => box.remove(), 3800);
 }
@@ -102,7 +105,8 @@ async function charger() {
   const c = d.commande;
   const idx = c.statuts.findIndex(s => s.cle === c.statut);
   $('#titre').textContent = 'Ia ora na ' + ((c.client || '').split(' ')[0] || '') + ' 🌺';
-  $('#sous').textContent = 'Commande ' + (c.ref || '') + (c.ile ? ' · pour ' + c.ile : '');
+  $('#sous').textContent = (c.livraison_seule ? 'Envoi ' : 'Commande ') + (c.ref || '') + (c.ile ? ' · pour ' + c.ile : '');
+  if (c.livraison_seule) return rendreColis(c, idx);
   const dates = {recue: c.cree_le, preparee: c.prepare_le, bateau: c.bateau_le, livree: c.livre_le};
   const frise = c.statuts.map((s, i) => {
     const cls = i < idx ? 'fait' : i === idx ? (s.cle === 'livree' ? 'fait' : 'fait encours') : '';
@@ -129,6 +133,38 @@ async function charger() {
   const cle = 'suivi_vu_' + window.SUIVI_CODE;
   let vu = null; try { vu = localStorage.getItem(cle); } catch(e) {}
   if ((c.statut === 'preparee' || c.statut === 'bateau' || c.statut === 'livree') && vu !== c.statut && dernierStatut !== c.statut) confettis();
+  try { localStorage.setItem(cle, c.statut); } catch(e) {}
+  dernierStatut = c.statut;
+}
+// 📦 22/12 : LIVRAISON SEULE — achats faits en boutique, on suit l'envoi et on donne les données du colis
+function rendreColis(c, idx) {
+  const av = c.transport === 'avion';
+  const ico = {preparee:'📦', bateau: av ? '✈️' : '🚢', livree:'🏝️'};
+  const det = {preparee:'Vos achats sont chez nous : nous préparons leur envoi.', bateau: av ? 'Vos colis sont partis par avion.' : 'Vos colis sont partis par bateau.', livree:'Vos colis sont arrivés.'};
+  const dates = {preparee: c.cree_le, bateau: c.bateau_le, livree: c.livre_le};
+  const frise = c.statuts.map((s, i) => {
+    const cls = i < idx ? 'fait' : i === idx ? (s.cle === 'livree' ? 'fait' : 'fait encours') : '';
+    const sous = i <= idx && dates[s.cle] ? esc(dates[s.cle]) : (i === idx + 1 ? 'Prochaine étape' : '');
+    return `<li class="${cls}"><div class="pt">${i <= idx ? '✓' : ''}</div><div><b>${esc(s.libelle)}</b><span>${sous}</span></div></li>`;
+  }).join('');
+  const photos = c.photos || [];
+  const contenu = (c.articles || []).filter(a => !(c.articles.length === 1 && a.designation === 'colis'));
+  $('#main').innerHTML = `
+    <section class="carte"><div class="statut"><div class="pastille">${ico[c.statut] || '📦'}</div>
+      <div><h2>${esc(c.libelle)}</h2><small>${esc(det[c.statut] || '')}</small></div></div>
+      <ol class="frise">${frise}</ol></section>
+    <section class="carte"><h3>📦 Les données de votre colis</h3>
+      ${(c.colis || []).map(x => `<div class="art ok"><span class="n"><span class="nm" style="color:var(--muted);font-weight:500">${esc(x.k)}</span></span><span class="q" style="text-align:right">${esc(x.v)}</span></div>`).join('')}
+      <p style="color:var(--muted);font-size:13px;margin:10px 0 0">Gardez ces informations : elles servent à retirer vos colis à l'arrivée.</p>
+    </section>
+    ${contenu.length ? `<section class="carte"><h3>🧺 Contenu</h3>${contenu.map(a => `<div class="art ok"><span class="q">${esc(a.qte)}</span><span class="n"><span class="nm">${esc(a.designation)}</span></span></div>`).join('')}</section>` : ''}
+    ${photos.length ? `<section class="carte"><h3>📸 Au dépôt</h3><div class="galerie">${photos.map(p => `<button type="button" data-src="/suivi/${encodeURIComponent(window.SUIVI_CODE)}/photo/${p.id}"><img loading="lazy" src="/suivi/${encodeURIComponent(window.SUIVI_CODE)}/photo/${p.id}" alt="Photo de vos colis au dépôt"></button>`).join('')}</div></section>` : ''}
+    <a class="contact" target="_blank" rel="noopener" href="https://wa.me/${esc(c.wa_boutique)}?text=${encodeURIComponent('Ia ora na, je vous contacte pour mon envoi ' + (c.ref || '') + '.')}">💬 Une question ? Écrivez-nous</a>
+    <p class="pied">Chez TUKEA · 2KEA &amp; Associé · <a href="tel:${esc(c.tel_boutique)}">${esc(c.tel_boutique)}</a><br>Cette page se met à jour toute seule.<br><a href="/static/catalogue.html">Voir notre catalogue</a></p>`;
+  document.querySelectorAll('[data-src]').forEach(b => b.onclick = () => { $('#bimg').src = b.dataset.src; $('#boite').showModal(); });
+  const cle = 'suivi_vu_' + window.SUIVI_CODE;
+  let vu = null; try { vu = localStorage.getItem(cle); } catch(e) {}
+  if ((c.statut === 'bateau' || c.statut === 'livree') && vu !== c.statut && dernierStatut !== c.statut) confettis();
   try { localStorage.setItem(cle, c.statut); } catch(e) {}
   dernierStatut = c.statut;
 }
