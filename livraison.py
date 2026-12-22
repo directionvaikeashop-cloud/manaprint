@@ -55,6 +55,52 @@ LIBELLES = {
     "livree": "Livrée",
 }
 
+# 📦 22/12 (Maeva) : « une option LIVRAISON seulement — des clients font leurs courses dans
+#    notre boutique physique de PAPEETE et nous devons juste assurer la livraison ; notre suivi
+#    numérique, c'est de lui envoyer les données de son colis ».
+#    Une « livraison seule » saute la préparation (rien à valider article par article) :
+#       Colis reçus en boutique  →  Expédiés (bateau ou avion)  →  Livrés
+#    et porte les DONNÉES DU COLIS : nombre de colis, bateau / avion, transporteur,
+#    n° de connaissement / LTA, poids, départ, arrivée prévue.
+STATUTS_LS = ["preparee", "bateau", "livree"]
+TRANSPORTS = {"bateau": "🚢 Bateau", "avion": "✈️ Avion"}
+
+
+def _est_ls(d):
+    return (d.get("type") or "") == "livraison"
+
+
+def _libelle(d, st=None):
+    st = st or d.get("statut")
+    if _est_ls(d):
+        avion = (d.get("transport") or "") == "avion"
+        return {"preparee": "Colis reçus en boutique",
+                "bateau": "Colis expédiés par avion" if avion else "Colis déposés au bateau",
+                "livree": "Colis livrés"}.get(st, LIBELLES.get(st, st))
+    return LIBELLES.get(st, st)
+
+
+def _donnees_colis(d):
+    """Les données du colis, en lignes (libellé, valeur) — pour l'email, WhatsApp et la page client."""
+    avion = (d.get("transport") or "") == "avion"
+    out = []
+    if int(d.get("nb_colis") or 0):
+        out.append(("Nombre de colis", str(int(d["nb_colis"]))))
+    out.append(("Transport", TRANSPORTS.get(d.get("transport") or "bateau", "🚢 Bateau")))
+    if d.get("bateau"):
+        out.append(("Compagnie aérienne" if avion else "Bateau", d["bateau"]))
+    if d.get("ref_expedition"):
+        out.append(("N° de LTA" if avion else "N° de connaissement", d["ref_expedition"]))
+    if d.get("poids"):
+        out.append(("Poids", d["poids"]))
+    if d.get("ile"):
+        out.append(("Destination", d["ile"]))
+    if d.get("depart"):
+        out.append(("Départ", d["depart"]))
+    if d.get("arrivee"):
+        out.append(("Arrivée prévue", d["arrivee"]))
+    return out
+
 
 def _maintenant():
     """Heure de Tahiti (UTC-10), au format ISO court."""
@@ -91,7 +137,11 @@ def init_tables():
             c.execute("ALTER TABLE livraisons ADD COLUMN email TEXT")
         # 💰 16/12 (Maeva) : payée / à régler, et le devis MANA DEVIS fait depuis la commande
         for _col, _def in (("paiement", "TEXT DEFAULT ''"), ("devis_id", "INTEGER"), ("montant", "INTEGER DEFAULT 0"),
-                           ("mode_paiement", "TEXT DEFAULT ''")):
+                           ("mode_paiement", "TEXT DEFAULT ''"),
+                           # 📦 22/12 : livraison seule + données du colis
+                           ("type", "TEXT DEFAULT 'commande'"), ("nb_colis", "INTEGER DEFAULT 0"),
+                           ("transport", "TEXT DEFAULT 'bateau'"), ("ref_expedition", "TEXT DEFAULT ''"),
+                           ("poids", "TEXT DEFAULT ''"), ("arrivee", "TEXT DEFAULT ''")):
             if _col not in _cols:
                 c.execute("ALTER TABLE livraisons ADD COLUMN %s %s" % (_col, _def))
         # 16/12 (Maeva) : un « acompte versé » mis automatiquement (pas confirmé par l'équipe)
@@ -158,7 +208,18 @@ def _corps_email(d, type_):
     """Un email clair et joli : titre, message, gros bouton vers la page de suivi."""
     import html as _h
     prenom = _h.escape((d.get("client") or "").split(" ")[0])
-    if type_ == "bateau":
+    if _est_ls(d):
+        avion = (d.get("transport") or "") == "avion"
+        if type_ == "bateau":
+            titre = "Votre colis est parti %s" % ("✈️" if avion else "🚢")
+            texte = ("Vos colis ont été remis %s. Voici toutes les données de votre envoi : "
+                     "gardez-les pour le retirer à l'arrivée.") % ("à l'avion" if avion else "au bateau")
+            bouton = "Voir mon colis et les photos"
+        else:
+            titre = "Vos colis sont prêts à partir 📦"
+            texte = "Nous avons bien vos achats en boutique : nous nous occupons de leur envoi."
+            bouton = "Suivre mon colis"
+    elif type_ == "bateau":
         titre = "Votre commande est au bateau 🚢"
         texte = ("Vos colis sont déposés au bateau%s%s. Retrouvez les photos du chargement "
                  "sur votre page de suivi.") % (
@@ -172,22 +233,27 @@ def _corps_email(d, type_):
             d["nb_ok"], (" — %d indisponible(s)" % len(non)) if non else "")
         bouton = "Suivre ma commande"
     lignes = "".join(
-        '<tr><td style="padding:6px 10px;border-top:1px solid #e3e7e5;font-weight:700;color:#0a4a47">%s</td>'
+        '<tr><td style="padding:6px 10px;border-top:1px solid #e3e7e5;font-weight:700;color:#4a0e7a">%s</td>'
         '<td style="padding:6px 10px;border-top:1px solid #e3e7e5;%s">%s%s</td></tr>' % (
             _h.escape(a["qte"]), "color:#8a9592;text-decoration:line-through" if a["etat"] == "non" else "",
             _h.escape(a["designation"]), " — indisponible" if a["etat"] == "non" else "")
         for a in d["articles"])
-    html = """<!doctype html><html><body style="margin:0;background:#f6f3ec;font-family:Arial,Helvetica,sans-serif;color:#14211f">
-<table width="100%%" cellpadding="0" cellspacing="0" style="background:#f6f3ec"><tr><td align="center" style="padding:24px 12px">
+    if _est_ls(d):
+        lignes = "".join(
+            '<tr><td style="padding:6px 10px;border-top:1px solid #e3e7e5;color:#5b6b68">%s</td>'
+            '<td style="padding:6px 10px;border-top:1px solid #e3e7e5;font-weight:700;color:#4a0e7a">%s</td></tr>' % (
+                _h.escape(k), _h.escape(v)) for k, v in _donnees_colis(d))
+    html = """<!doctype html><html><body style="margin:0;background:#fdf7ff;font-family:Arial,Helvetica,sans-serif;color:#14211f">
+<table width="100%%" cellpadding="0" cellspacing="0" style="background:#fdf7ff"><tr><td align="center" style="padding:24px 12px">
 <table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%%;background:#ffffff;border-radius:16px;overflow:hidden">
-<tr><td style="background:#0f6b66;color:#fff;padding:26px 24px">
+<tr><td style="background:#7b00d4;color:#fff;padding:26px 24px">
 <div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;opacity:.85">Chez TUKEA · 2KEA &amp; Associé</div>
 <div style="font-size:26px;font-weight:bold;margin-top:8px">Ia ora na %s 🌺</div>
 <div style="opacity:.9;margin-top:4px">Commande %s%s</div></td></tr>
 <tr><td style="padding:24px">
-<div style="font-size:21px;font-weight:bold;color:#0a4a47">%s</div>
+<div style="font-size:21px;font-weight:bold;color:#4a0e7a">%s</div>
 <p style="font-size:15px;line-height:1.5">%s</p>
-<p style="text-align:center;margin:22px 0"><a href="%s" style="background:#0f6b66;color:#fff;text-decoration:none;font-weight:bold;padding:14px 26px;border-radius:12px;display:inline-block">%s</a></p>
+<p style="text-align:center;margin:22px 0"><a href="%s" style="background:#7b00d4;color:#fff;text-decoration:none;font-weight:bold;padding:14px 26px;border-radius:12px;display:inline-block">%s</a></p>
 <table width="100%%" cellpadding="0" cellspacing="0" style="font-size:14px">%s</table>
 <p style="font-size:13px;color:#5b6b68;margin-top:22px">Une question ? Répondez à cet email ou appelez-nous au %s.</p>
 </td></tr></table></td></tr></table></body></html>""" % (
@@ -195,7 +261,10 @@ def _corps_email(d, type_):
         titre, texte, d["lien"], bouton, lignes, TEL_BOUTIQUE)
     brut = "Ia ora na %s,\n\n%s\n%s\n\nVotre page de suivi : %s\n\n%s · %s" % (
         d.get("client") or "", titre, re.sub("<[^>]+>", "", texte), d["lien"], NOM_BOUTIQUE, TEL_BOUTIQUE)
-    sujet = "%s — commande %s" % (titre, d.get("ref") or "")
+    if _est_ls(d):
+        brut = brut.replace("\n\nVotre page de suivi",
+                            "\n\n" + "\n".join("%s : %s" % kv for kv in _donnees_colis(d)) + "\n\nVotre page de suivi")
+    sujet = "%s — %s %s" % (titre, "envoi" if _est_ls(d) else "commande", d.get("ref") or "")
     return sujet, brut, html
 
 
@@ -232,7 +301,7 @@ def _envoyer_email_client(lid, type_, qui):
         with _db() as c:
             c.execute("INSERT INTO livraison_journal (livraison_id, le, qui, quoi, type) VALUES (?,?,?,?,?)",
                       (lid, _maintenant(), qui,
-                       ("✉️ Email « %s » envoyé à %s" % (LIBELLES.get(type_, type_), d["email"])) if ok
+                       ("✉️ Email « %s » envoyé à %s" % (_libelle(d, type_), d["email"])) if ok
                        else ("⚠️ Email non parti : " + msg), "email_ok" if ok else "email_err"))
     try:
         threading.Thread(target=tache, daemon=True).start()
@@ -357,7 +426,9 @@ def _dossier(c, lid, pour_client=False, hote=None):
     d["nb_ok"] = sum(1 for a in d["articles"] if a["etat"] == "ok")
     d["nb_non"] = sum(1 for a in d["articles"] if a["etat"] == "non")
     d["nb_total"] = n
-    d["libelle"] = LIBELLES.get(d["statut"], d["statut"])
+    d["libelle"] = _libelle(d)
+    d["livraison_seule"] = _est_ls(d)
+    d["colis"] = [{"k": k, "v": v} for k, v in _donnees_colis(d)] if _est_ls(d) else []
     d["devis"] = _suivi_devis(c, d)
     d["paiement_etat"] = _etat_paiement(d)
     d["paiement_lib"] = PAIEMENT_LIB[d["paiement_etat"]]
@@ -397,6 +468,14 @@ def _messages(d):
         prenom, d.get("ref") or "",
         (" " + d["bateau"]) if d.get("bateau") else "",
         (" (départ " + d["depart"] + ")") if d.get("depart") else "", lien, NOM_BOUTIQUE)
+    if _est_ls(d):
+        avion = (d.get("transport") or "") == "avion"
+        m_bat = ("Ia ora na %s %s\nVos colis sont partis %s.\n%s\nSuivi et photos : %s\nMāuruuru ! — %s · %s") % (
+            prenom, "✈️" if avion else "🚢", "par avion" if avion else "par bateau",
+            "\n".join("• %s : %s" % kv for kv in _donnees_colis(d)), lien, NOM_BOUTIQUE, TEL_BOUTIQUE)
+        m_prep = ("Ia ora na %s 📦\nNous avons bien vos achats : nous préparons leur envoi%s.\n"
+                  "Suivez votre colis ici : %s\n— %s · %s") % (
+            prenom, (" vers " + d["ile"]) if d.get("ile") else "", lien, NOM_BOUTIQUE, TEL_BOUTIQUE)
     m_equipe = "✅ Commande %s (%s · %s) préparée par %s." % (
         d.get("ref") or "#%d" % d["id"], d.get("client") or "", d.get("ile") or "", d.get("prepare_par") or "")
     return {"preparee": m_prep, "bateau": m_bat, "equipe": m_equipe}
@@ -456,7 +535,8 @@ def api_commandes():
             d["nb_total"], d["nb_ok"], d["nb_non"] = st["n"] or 0, st["ok"] or 0, st["non"] or 0
             d["nb_photos"] = c.execute("SELECT COUNT(*) FROM livraison_photos WHERE livraison_id=?",
                                        (r["id"],)).fetchone()[0]
-            d["libelle"] = LIBELLES.get(d["statut"], d["statut"])
+            d["libelle"] = _libelle(d)
+            d["livraison_seule"] = _est_ls(d)
             d["devis"] = _suivi_devis(c, d)
             d["paiement_etat"] = _etat_paiement(d)
             d["paiement_lib"] = PAIEMENT_LIB[d["paiement_etat"]]
@@ -474,6 +554,8 @@ def api_creer():
     client = (d.get("client") or "").strip()[:80]
     if not client:
         return jsonify({"ok": False, "message": "Le nom du client est obligatoire"}), 400
+    if d.get("type") == "livraison":
+        return _creer_livraison_seule(d, client)
     articles = _analyser_articles(d.get("articles") or "")
     if not articles:
         return jsonify({"ok": False, "message": "Ajoute au moins un article (une ligne par article)"}), 400
@@ -498,6 +580,46 @@ def api_creer():
     return jsonify({"ok": True, "commande": dos})
 
 
+def _int(v, defaut=0):
+    try:
+        return max(0, int(str(v).strip() or defaut))
+    except Exception:
+        return defaut
+
+
+def _creer_livraison_seule(d, client):
+    """📦 Livraison seule : le client a fait ses courses en boutique ; on n'assure que l'envoi."""
+    nb = _int(d.get("nb_colis"), 1) or 1
+    transport = d.get("transport") if d.get("transport") in TRANSPORTS else "bateau"
+    contenu = _analyser_articles(d.get("articles") or "")
+    with _db() as c:
+        code = secrets.token_urlsafe(6).replace("-", "x").replace("_", "y")
+        cur = c.execute(
+            "INSERT INTO livraisons (code, ref, client, telephone, email, ile, bateau, depart, notes, origine,"
+            " statut, cree_le, cree_par, maj_le, prepare_le, prepare_par, type, nb_colis, transport, ref_expedition,"
+            " poids, arrivee, paiement) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (code, (d.get("ref") or "").strip()[:40], client, (d.get("telephone") or "").strip()[:30],
+             (d.get("email") or "").strip()[:120], (d.get("ile") or "").strip()[:60],
+             (d.get("bateau") or "").strip()[:60], (d.get("depart") or "").strip()[:30],
+             (d.get("notes") or "").strip()[:600], "boutique_papeete", "preparee", _maintenant(), _qui(),
+             _maintenant(), _maintenant(), _qui(), "livraison", nb, transport,
+             (d.get("ref_expedition") or "").strip()[:60], (d.get("poids") or "").strip()[:30],
+             (d.get("arrivee") or "").strip()[:30], "payee"))
+        lid = cur.lastrowid
+        if not (d.get("ref") or "").strip():
+            c.execute("UPDATE livraisons SET ref=? WHERE id=?", ("LS-%04d" % lid, lid))
+        lignes = contenu or [(str(nb), "colis")]
+        for i, (q, n) in enumerate(lignes):
+            c.execute("INSERT INTO livraison_articles (livraison_id, ordre, qte, designation, etat, par, le)"
+                      " VALUES (?,?,?,?,?,?,?)", (lid, i, q, n, "ok", _qui(), _maintenant()))
+        _journal(c, lid, "📦 Livraison seule créée — %d colis (achats en boutique)" % nb, "creation")
+        dos = _dossier(c, lid)
+    if _email_valide(dos.get("email")):
+        _envoyer_email_client(lid, "preparee", _qui())      # ✉️ « vos colis sont prêts à partir » + lien de suivi
+        dos["email_part"] = True
+    return jsonify({"ok": True, "commande": dos})
+
+
 @bp.route("/livraison/api/commandes/<int:lid>")
 @_equipe_requise
 def api_detail(lid):
@@ -515,7 +637,12 @@ def api_detail(lid):
 def api_modifier(lid):
     d = request.get_json(force=True, silent=True) or {}
     champs = {k: (str(d[k]).strip()[:600]) for k in
-              ("client", "telephone", "email", "ile", "bateau", "depart", "notes", "ref") if k in d}
+              ("client", "telephone", "email", "ile", "bateau", "depart", "notes", "ref",
+               "ref_expedition", "poids", "arrivee") if k in d}
+    if "nb_colis" in d:
+        champs["nb_colis"] = _int(d["nb_colis"], 1) or 1
+    if d.get("transport") in TRANSPORTS:
+        champs["transport"] = d["transport"]
     with _db() as c:
         if champs:
             c.execute("UPDATE livraisons SET %s WHERE id=?" % ", ".join("%s=?" % k for k in champs),
@@ -575,6 +702,8 @@ def api_statut(lid):
         dos = _dossier(c, lid)
         if not dos:
             return jsonify({"ok": False}), 404
+        if dos.get("livraison_seule") and st not in STATUTS_LS:
+            return jsonify({"ok": False, "message": "Étape inconnue pour une livraison seule"}), 400
         if st == "preparee":
             reste = dos["nb_total"] - dos["nb_ok"] - dos["nb_non"]
             if reste > 0:
@@ -588,7 +717,7 @@ def api_statut(lid):
             c.execute("UPDATE livraisons SET statut=?, livre_le=? WHERE id=?", (st, _maintenant(), lid))
         else:
             c.execute("UPDATE livraisons SET statut=? WHERE id=?", (st, lid))
-        _journal(c, lid, LIBELLES[st], st)
+        _journal(c, lid, _libelle(dos, st), st)
         dos = _dossier(c, lid)
     if st in ("preparee", "bateau") and _email_valide(dos.get("email")):
         _envoyer_email_client(lid, st, _qui())      # ✉️ automatique
@@ -1048,7 +1177,7 @@ def api_suivi(code):
         d = _dossier(c, l["id"], pour_client=True)
     d["tel_boutique"] = TEL_BOUTIQUE
     d["wa_boutique"] = _numero_whatsapp(TEL_BOUTIQUE)
-    d["statuts"] = [{"cle": s, "libelle": LIBELLES[s]} for s in STATUTS]
+    d["statuts"] = [{"cle": s, "libelle": _libelle(d, s)} for s in (STATUTS_LS if d.get("livraison_seule") else STATUTS)]
     r = jsonify({"ok": True, "commande": d})
     r.headers["Cache-Control"] = "no-store"
     return r
