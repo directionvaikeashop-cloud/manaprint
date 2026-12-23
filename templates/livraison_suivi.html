@@ -118,6 +118,7 @@ async function charger() {
   $('#main').innerHTML = `
     <section class="carte"><div class="statut"><div class="pastille">${ICONES[c.statut] || '📦'}</div>
       <div><h2>${esc(c.libelle)}</h2><small>${esc(DETAIL[c.statut] || '')}</small></div></div>
+      ${c.offerte ? `<div style="margin-top:12px;background:#e8f7ee;color:#17673a;border-radius:12px;padding:10px 14px;font-weight:600">🎁 Livraison offerte : l'envoi est pour nous !</div>` : ''}
       <ol class="frise">${frise}</ol></section>
     ${blocEnvoisClient(c)}
     ${photos.length || c.statut === 'bateau' || c.statut === 'livree' ? `<section class="carte"><h3>📸 Au bateau</h3>
