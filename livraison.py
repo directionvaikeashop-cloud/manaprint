@@ -108,6 +108,8 @@ def _donnees_colis(d):
         out.append(("Poids", d["poids"]))
     if d.get("ile"):
         out.append(("Destination", d["ile"]))
+    if d.get("offerte"):
+        out.append(("Livraison", "🎁 Offerte"))
     if d.get("depart"):
         out.append(("Départ", d["depart"]))
     if d.get("arrivee"):
@@ -155,7 +157,8 @@ def init_tables():
                            ("type", "TEXT DEFAULT 'commande'"), ("nb_colis", "INTEGER DEFAULT 0"),
                            ("transport", "TEXT DEFAULT 'bateau'"), ("ref_expedition", "TEXT DEFAULT ''"),
                            ("poids", "TEXT DEFAULT ''"), ("arrivee", "TEXT DEFAULT ''"),
-                           ("facture_id", "INTEGER")):
+                           ("facture_id", "INTEGER"),
+                           ("offerte", "INTEGER DEFAULT 0")):        # 🎁 22/12 : livraison offerte
             if _col not in _cols:
                 c.execute("ALTER TABLE livraisons ADD COLUMN %s %s" % (_col, _def))
         # 16/12 (Maeva) : un « acompte versé » mis automatiquement (pas confirmé par l'équipe)
@@ -701,6 +704,9 @@ def api_creer():
             c.execute("INSERT INTO livraison_articles (livraison_id, ordre, qte, designation) VALUES (?,?,?,?)",
                       (lid, i, q, n))
         _journal(c, lid, "Commande créée (%d articles)" % len(articles), "creation")
+        if d.get("offerte"):
+            c.execute("UPDATE livraisons SET offerte=1 WHERE id=?", (lid,))
+            _journal(c, lid, "🎁 Livraison offerte", "creation")
         dos = _dossier(c, lid)
     return jsonify({"ok": True, "commande": dos})
 
@@ -731,6 +737,8 @@ def _creer_livraison_seule(d, client):
              (d.get("ref_expedition") or "").strip()[:60], (d.get("poids") or "").strip()[:30],
              (d.get("arrivee") or "").strip()[:30], "payee"))
         lid = cur.lastrowid
+        if d.get("offerte"):
+            c.execute("UPDATE livraisons SET offerte=1 WHERE id=?", (lid,))
         if not (d.get("ref") or "").strip():
             c.execute("UPDATE livraisons SET ref=? WHERE id=?", ("LS-%04d" % lid, lid))
         lignes = contenu or [(str(nb), "colis")]
@@ -770,6 +778,8 @@ def api_modifier(lid):
         champs["nb_colis"] = _int(d["nb_colis"], 1) or 1
     if d.get("transport") in TRANSPORTS:
         champs["transport"] = d["transport"]
+    if "offerte" in d:
+        champs["offerte"] = 1 if d["offerte"] else 0
     with _db() as c:
         if champs:
             c.execute("UPDATE livraisons SET %s WHERE id=?" % ", ".join("%s=?" % k for k in champs),
@@ -1242,6 +1252,11 @@ def api_facture_ls(lid):
     try:
         frais = max(0, int(str((d.get("frais") or {}).get("montant") or "0").replace(" ", "")))
     except Exception:
+        frais = 0
+    if l.get("offerte"):
+        detail = str((d.get("frais") or {}).get("detail") or "").strip()[:120]
+        lignes.append({"designation": "🎁 Livraison offerte" + ((" — " + detail) if detail else ""),
+                       "qte": 1, "prix": 0, "taux": 13})
         frais = 0
     if frais:
         detail = str((d.get("frais") or {}).get("detail") or "").strip()[:120]
