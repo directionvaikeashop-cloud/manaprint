@@ -177,6 +177,13 @@ def init_tables():
         c.execute("""CREATE TABLE IF NOT EXISTS livraison_journal (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             livraison_id INTEGER, le TEXT, qui TEXT, quoi TEXT, type TEXT)""")
+        # 📦 22/12 (Maeva) : « on livre une partie de la commande et le reste arrive ensuite »
+        if "envoi" not in [r[1] for r in c.execute("PRAGMA table_info(livraison_articles)")]:
+            c.execute("ALTER TABLE livraison_articles ADD COLUMN envoi INTEGER")
+        c.execute("""CREATE TABLE IF NOT EXISTS livraison_envois (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, livraison_id INTEGER, numero INTEGER,
+            transport TEXT, bateau TEXT, ref_expedition TEXT, depart TEXT, arrivee TEXT, nb_colis INTEGER,
+            note TEXT, statut TEXT DEFAULT 'parti', cree_le TEXT, cree_par TEXT, livre_le TEXT)""")
         # 🔁 22/12 (Maeva) : retours / échanges de jeux (souvent pendant une livraison sur place)
         c.execute("""CREATE TABLE IF NOT EXISTS livraison_retours (
             id INTEGER PRIMARY KEY AUTOINCREMENT, livraison_id INTEGER,
@@ -227,6 +234,8 @@ def _corps_email(d, type_):
     """Un email clair et joli : titre, message, gros bouton vers la page de suivi."""
     import html as _h
     prenom = _h.escape((d.get("client") or "").split(" ")[0])
+    if type_ == "envoi" and d.get("envois"):
+        return _corps_email_envoi(d, _h, prenom)
     if _est_ls(d):
         t = _tr(d)
         if type_ == "bateau":
@@ -288,6 +297,46 @@ def _corps_email(d, type_):
     return sujet, brut, html
 
 
+def _corps_email_envoi(d, _h, prenom):
+    """📦 Email « une partie de votre commande est partie, le reste arrive ensuite »."""
+    e = d["envois"][-1]
+    t = _tr(e)
+    titre = "Une partie de votre commande est partie %s" % t["ico"]
+    texte = "Envoi n°%d : %d article(s) remis %s.%s" % (
+        e["numero"], len(e["articles"]), t["remis"],
+        (" Le reste (%d article(s)) arrive ensuite : nous vous préviendrons." % len(d["reste"])) if d["reste"] else
+        " C'est le dernier envoi : toute votre commande est partie.")
+    td = '<td style="padding:6px 10px;border-top:1px solid #ead7f7;%s">%s</td>'
+    lignes = "".join('<tr>' + td % ("font-weight:700;color:#4a0e7a", _h.escape(a["qte"])) + td % ("", _h.escape(a["designation"])) + '</tr>'
+                     for a in e["articles"])
+    lignes += "".join('<tr>' + td % ("color:#5b6b68", _h.escape(x["k"])) + td % ("font-weight:700", _h.escape(x["v"])) + '</tr>'
+                      for x in e["donnees"])
+    if d["reste"]:
+        lignes += '<tr><td colspan="2" style="padding:12px 10px 4px;font-weight:700;color:#b26a00">⏳ Arrive ensuite</td></tr>'
+        lignes += "".join('<tr>' + td % ("color:#b26a00", _h.escape(a["qte"])) + td % ("color:#b26a00", _h.escape(a["designation"])) + '</tr>'
+                          for a in d["reste"])
+    html = """<!doctype html><html><body style="margin:0;background:#fdf7ff;font-family:Arial,Helvetica,sans-serif;color:#14211f">
+<table width="100%%" cellpadding="0" cellspacing="0" style="background:#fdf7ff"><tr><td align="center" style="padding:24px 12px">
+<table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%%;background:#ffffff;border-radius:16px;overflow:hidden">
+<tr><td style="background:#7b00d4;color:#fff;padding:26px 24px">
+<div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;opacity:.85">Chez TUKEA · 2KEA &amp; Associé</div>
+<div style="font-size:26px;font-weight:bold;margin-top:8px">Ia ora na %s 🌺</div>
+<div style="opacity:.9;margin-top:4px">Commande %s</div></td></tr>
+<tr><td style="padding:24px"><div style="font-size:21px;font-weight:bold;color:#4a0e7a">%s</div>
+<p style="font-size:15px;line-height:1.5">%s</p>
+<p style="text-align:center;margin:22px 0"><a href="%s" style="background:#7b00d4;color:#fff;text-decoration:none;font-weight:bold;padding:14px 26px;border-radius:12px;display:inline-block">Suivre ma commande</a></p>
+<table width="100%%" cellpadding="0" cellspacing="0" style="font-size:14px">%s</table>
+<p style="font-size:13px;color:#5b6b68;margin-top:22px">Une question ? Répondez à cet email ou appelez-nous au %s.</p>
+</td></tr></table></td></tr></table></body></html>""" % (
+        prenom, _h.escape(d.get("ref") or ""), titre, texte, d["lien"], lignes, TEL_BOUTIQUE)
+    brut = "Ia ora na %s,\n\n%s\n%s\n\nDans cet envoi :\n%s\n%s%s\n\nVotre page de suivi : %s\n\n%s · %s" % (
+        d.get("client") or "", titre, texte, "\n".join("• %s %s" % (a["qte"], a["designation"]) for a in e["articles"]),
+        "\n".join("%s : %s" % (x["k"], x["v"]) for x in e["donnees"]),
+        ("\n\nArrive ensuite :\n" + "\n".join("• %s %s" % (a["qte"], a["designation"]) for a in d["reste"])) if d["reste"] else "",
+        d["lien"], NOM_BOUTIQUE, TEL_BOUTIQUE)
+    return "%s — commande %s" % (titre, d.get("ref") or ""), brut, html
+
+
 def _envoyer_email_client(lid, type_, qui):
     """Envoie l'email au client en tâche de fond et note le résultat dans l'historique."""
     import threading
@@ -321,7 +370,7 @@ def _envoyer_email_client(lid, type_, qui):
         with _db() as c:
             c.execute("INSERT INTO livraison_journal (livraison_id, le, qui, quoi, type) VALUES (?,?,?,?,?)",
                       (lid, _maintenant(), qui,
-                       ("✉️ Email « %s » envoyé à %s" % (_libelle(d, type_), d["email"])) if ok
+                       ("✉️ Email « %s » envoyé à %s" % ("Envoi partiel" if type_ == "envoi" else _libelle(d, type_), d["email"])) if ok
                        else ("⚠️ Email non parti : " + msg), "email_ok" if ok else "email_err"))
     try:
         threading.Thread(target=tache, daemon=True).start()
@@ -449,6 +498,26 @@ def _dossier(c, lid, pour_client=False, hote=None):
     d["libelle"] = _libelle(d)
     d["livraison_seule"] = _est_ls(d)
     d["colis"] = [{"k": k, "v": v} for k, v in _donnees_colis(d)] if _est_ls(d) else []
+    d["envois"] = []
+    try:
+        for e in c.execute("SELECT * FROM livraison_envois WHERE livraison_id=? ORDER BY numero", (lid,)):
+            e = dict(e)
+            e["articles"] = [{"qte": a["qte"], "designation": a["designation"]} for a in d["articles"]
+                             if a.get("envoi") == e["numero"]]
+            e["donnees"] = [{"k": k, "v": v} for k, v in _donnees_colis(dict(e, ile=d.get("ile")))]
+            e["libelle"] = "Livré ✅" if e["statut"] == "livre" else {
+                "avion": "Parti par avion", "sur_place": "En livraison"}.get(e.get("transport"), "Parti au bateau")
+            if pour_client:
+                for k in ("note", "cree_par"):
+                    e.pop(k, None)
+            d["envois"].append(e)
+    except sqlite3.Error:
+        pass
+    d["reste"] = [{"id": a["id"], "qte": a["qte"], "designation": a["designation"]} for a in d["articles"]
+                  if not a.get("envoi") and a.get("etat") != "non"] if d["envois"] else []
+    d["partiel"] = bool(d["envois"]) and bool(d["reste"])
+    if d["partiel"] and d.get("statut") != "livree":
+        d["libelle"] = "Envoi partiel · le reste arrive ensuite"
     d["retours"] = []
     try:
         for r in c.execute("SELECT * FROM livraison_retours WHERE livraison_id=? ORDER BY id", (lid,)):
@@ -522,7 +591,19 @@ def _messages(d):
             prenom, (" vers " + d["ile"]) if d.get("ile") else "", lien, NOM_BOUTIQUE, TEL_BOUTIQUE)
     m_equipe = "✅ Commande %s (%s · %s) préparée par %s." % (
         d.get("ref") or "#%d" % d["id"], d.get("client") or "", d.get("ile") or "", d.get("prepare_par") or "")
-    return {"preparee": m_prep, "bateau": m_bat, "equipe": m_equipe}
+    out = {"preparee": m_prep, "bateau": m_bat, "equipe": m_equipe}
+    if d.get("envois"):
+        e = d["envois"][-1]
+        t = _tr(e)
+        out["envoi"] = ("Ia ora na %s %s\nUne partie de votre commande %s est partie (envoi n°%d) :\n%s\n%s%s\n"
+                        "Suivi : %s\n— %s · %s") % (
+            prenom, t["ico"], d.get("ref") or "", e["numero"],
+            "\n".join("• %s %s" % (a["qte"], a["designation"]) for a in e["articles"]),
+            "\n".join("%s : %s" % (x["k"], x["v"]) for x in e["donnees"]),
+            ("\n⏳ Arrive ensuite :\n" + "\n".join("• %s %s" % (a["qte"], a["designation"]) for a in d["reste"]))
+            if d["reste"] else "\n✅ C'était le dernier envoi.",
+            lien, NOM_BOUTIQUE, TEL_BOUTIQUE)
+    return out
 
 
 # ── pages ─────────────────────────────────────────────────────────────────
@@ -777,7 +858,7 @@ def api_statut(lid):
 @_equipe_requise
 def api_email(lid):
     d = request.get_json(force=True, silent=True) or {}
-    type_ = d.get("type") if d.get("type") in ("preparee", "bateau") else "preparee"
+    type_ = d.get("type") if d.get("type") in ("preparee", "bateau", "envoi") else "preparee"
     with _db() as c:
         l = c.execute("SELECT email FROM livraisons WHERE id=?", (lid,)).fetchone()
     if not l or not _email_valide(l["email"]):
@@ -1206,6 +1287,63 @@ def api_facture_ls(lid):
         dos = _dossier(c, lid)
     dos["facture_email"] = part
     return jsonify({"ok": True, "commande": dos, "url": "/facturation?doc=%d" % did, "numero": num})
+
+
+# 📦 22/12 (Maeva) : « on livre une partie de la commande et le reste arrive ensuite »
+@bp.route("/livraison/api/commandes/<int:lid>/envois", methods=["POST"])
+@_equipe_requise
+def api_envoi_creer(lid):
+    d = request.get_json(force=True, silent=True) or {}
+    ids = [int(x) for x in (d.get("articles") or []) if str(x).isdigit()]
+    if not ids:
+        return jsonify({"ok": False, "message": "Coche au moins un article qui part maintenant"}), 400
+    transport = d.get("transport") if d.get("transport") in TRANSPORTS else "bateau"
+    with _db() as c:
+        l = c.execute("SELECT * FROM livraisons WHERE id=?", (lid,)).fetchone()
+        if not l:
+            return jsonify({"ok": False}), 404
+        libres = {r["id"] for r in c.execute(
+            "SELECT id FROM livraison_articles WHERE livraison_id=? AND envoi IS NULL AND COALESCE(etat,'')<>'non'", (lid,))}
+        ids = [i for i in ids if i in libres]
+        if not ids:
+            return jsonify({"ok": False, "message": "Ces articles sont déjà partis"}), 400
+        num = (c.execute("SELECT COALESCE(MAX(numero),0) FROM livraison_envois WHERE livraison_id=?", (lid,)).fetchone()[0]) + 1
+        c.execute("INSERT INTO livraison_envois (livraison_id, numero, transport, bateau, ref_expedition, depart, arrivee,"
+                  " nb_colis, note, statut, cree_le, cree_par) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                  (lid, num, transport, (d.get("bateau") or "").strip()[:60], (d.get("ref_expedition") or "").strip()[:60],
+                   (d.get("depart") or "").strip()[:30], (d.get("arrivee") or "").strip()[:30],
+                   _int(d.get("nb_colis"), 0), (d.get("note") or "").strip()[:300], "parti", _maintenant(), _qui()))
+        c.executemany("UPDATE livraison_articles SET envoi=? WHERE id=?", [(num, i) for i in ids])
+        reste = c.execute("SELECT COUNT(*) FROM livraison_articles WHERE livraison_id=? AND envoi IS NULL "
+                          "AND COALESCE(etat,'')<>'non'", (lid,)).fetchone()[0]
+        _journal(c, lid, "📦 Envoi n°%d parti (%d article(s), %s)%s" % (
+            num, len(ids), TRANSPORTS[transport], (" — reste %d article(s) à venir" % reste) if reste else " — tout est parti"),
+            "bateau")
+        if not reste and l["statut"] not in ("bateau", "livree"):
+            c.execute("UPDATE livraisons SET statut='bateau', bateau_le=?, bateau_par=? WHERE id=?", (_maintenant(), _qui(), lid))
+        c.execute("UPDATE livraisons SET maj_le=? WHERE id=?", (_maintenant(), lid))
+        dos = _dossier(c, lid)
+    if _email_valide(dos.get("email")):
+        _envoyer_email_client(lid, "envoi", _qui())
+        dos["email_part"] = True
+    dos["messages"] = _messages(dos)
+    dos["wa_client"] = _numero_whatsapp(dos.get("telephone"))
+    return jsonify({"ok": True, "commande": dos})
+
+
+@bp.route("/livraison/api/envois/<int:eid>", methods=["POST"])
+@_equipe_requise
+def api_envoi_livre(eid):
+    with _db() as c:
+        e = c.execute("SELECT livraison_id, numero FROM livraison_envois WHERE id=?", (eid,)).fetchone()
+        if not e:
+            return jsonify({"ok": False}), 404
+        c.execute("UPDATE livraison_envois SET statut='livre', livre_le=? WHERE id=?", (_maintenant(), eid))
+        _journal(c, e["livraison_id"], "📦 Envoi n°%d livré" % e["numero"], "livree")
+        dos = _dossier(c, e["livraison_id"])
+    dos["messages"] = _messages(dos)
+    dos["wa_client"] = _numero_whatsapp(dos.get("telephone"))
+    return jsonify({"ok": True, "commande": dos})
 
 
 # 🔁 22/12 (Maeva) : « quand on fait une livraison sur place, des clients nous demandent de
