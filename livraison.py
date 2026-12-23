@@ -141,7 +141,8 @@ def init_tables():
                            # 📦 22/12 : livraison seule + données du colis
                            ("type", "TEXT DEFAULT 'commande'"), ("nb_colis", "INTEGER DEFAULT 0"),
                            ("transport", "TEXT DEFAULT 'bateau'"), ("ref_expedition", "TEXT DEFAULT ''"),
-                           ("poids", "TEXT DEFAULT ''"), ("arrivee", "TEXT DEFAULT ''")):
+                           ("poids", "TEXT DEFAULT ''"), ("arrivee", "TEXT DEFAULT ''"),
+                           ("facture_id", "INTEGER")):
             if _col not in _cols:
                 c.execute("ALTER TABLE livraisons ADD COLUMN %s %s" % (_col, _def))
         # 16/12 (Maeva) : un « acompte versé » mis automatiquement (pas confirmé par l'équipe)
@@ -429,6 +430,17 @@ def _dossier(c, lid, pour_client=False, hote=None):
     d["libelle"] = _libelle(d)
     d["livraison_seule"] = _est_ls(d)
     d["colis"] = [{"k": k, "v": v} for k, v in _donnees_colis(d)] if _est_ls(d) else []
+    d["facture"] = None
+    if d.get("facture_id"):
+        try:
+            fa = c.execute("SELECT id, numero, statut, total_ttc, entite FROM fac_documents WHERE id=?",
+                           (d["facture_id"],)).fetchone()
+            if fa:
+                d["facture"] = {"id": fa["id"], "numero": fa["numero"] or "brouillon", "statut": fa["statut"],
+                                "total": fa["total_ttc"], "entite": fa["entite"],
+                                "url": "/facturation?doc=%d" % fa["id"]}
+        except sqlite3.Error:
+            pass
     d["devis"] = _suivi_devis(c, d)
     d["paiement_etat"] = _etat_paiement(d)
     d["paiement_lib"] = PAIEMENT_LIB[d["paiement_etat"]]
@@ -1066,6 +1078,101 @@ def api_devis(lid):
         _journal(c, lid, "📄 Devis préparé dans MANA DEVIS (brouillon)%s"
                  % ((" — %d ligne(s) sans prix à compléter" % sans_prix) if sans_prix else ""), "devis")
     return jsonify({"ok": True, "devis_id": did, "url": "/facturation?doc=%d" % did})
+
+
+# 🧾 22/12 (Maeva) : « nos clients en LIVRAISON SEULE qui demandent une facture » — un bouton sur la
+#    fiche colis fait la FACTURE dans MANA DEVIS : ACHATS faits en boutique + FRAIS DE LIVRAISON,
+#    client déjà rempli, numérotée, marquée payée si le client a déjà réglé, envoyée par email.
+@bp.route("/livraison/api/facture-infos")
+@_equipe_requise
+def api_facture_infos():
+    try:
+        import facturation as _fac
+    except Exception as e:
+        return jsonify({"ok": False, "message": "MANA DEVIS indisponible : %s" % str(e)[:100]}), 500
+    ent = {}
+    for k, v in (getattr(_fac, "ENTITES_DEFAUT", {}) or {}).items():
+        ent[k] = (v.get("nom") or v.get("raison") or k) if isinstance(v, dict) else str(v)
+    return jsonify({"ok": True, "entites": ent, "modes": dict(getattr(_fac, "MODES", {}) or {})})
+
+
+@bp.route("/livraison/api/commandes/<int:lid>/facture", methods=["POST"])
+@_equipe_requise
+def api_facture_ls(lid):
+    d = request.get_json(force=True, silent=True) or {}
+    try:
+        import facturation as _fac
+    except Exception as e:
+        return jsonify({"ok": False, "message": "MANA DEVIS indisponible : %s" % str(e)[:100]}), 500
+    brancher_mana_devis(_fac)
+    entite = d.get("entite") if d.get("entite") in (getattr(_fac, "ENTITES_DEFAUT", {}) or {}) else "2K"
+    with _db() as c:
+        l = c.execute("SELECT * FROM livraisons WHERE id=?", (lid,)).fetchone()
+    if not l:
+        return jsonify({"ok": False}), 404
+    l = dict(l)
+    if l.get("facture_id"):
+        return jsonify({"ok": False, "message": "La facture de cet envoi existe déjà",
+                        "url": "/facturation?doc=%d" % l["facture_id"]}), 400
+    lignes = []
+    for x in (d.get("lignes") or [])[:60]:
+        des = str(x.get("designation") or "").strip()[:200]
+        try:
+            qte = max(0.0, float(str(x.get("qte") or "1").replace(",", ".")))
+            prix = max(0, int(float(str(x.get("prix") or "0").replace(" ", "").replace(",", "."))))
+        except Exception:
+            return jsonify({"ok": False, "message": "Quantité ou prix illisible : « %s »" % des}), 400
+        if des and qte:
+            lignes.append({"designation": des, "qte": qte, "prix": prix, "taux": 1})
+    try:
+        frais = max(0, int(str((d.get("frais") or {}).get("montant") or "0").replace(" ", "")))
+    except Exception:
+        frais = 0
+    if frais:
+        av = (l.get("transport") or "") == "avion"
+        detail = str((d.get("frais") or {}).get("detail") or "").strip()[:120]
+        lignes.append({"designation": ("Frais de livraison par %s" % ("avion" if av else "bateau"))
+                       + ((" — " + detail) if detail else ""), "qte": 1, "prix": frais, "taux": 13})
+    if not lignes or not sum(x["prix"] * x["qte"] for x in lignes):
+        return jsonify({"ok": False, "message": "Ajoute au moins un achat avec son prix, ou les frais de livraison"}), 400
+    import secrets as _s
+    with _fac._db() as c:
+        today = _fac._aujourdhui()
+        cur = c.execute(
+            "INSERT INTO fac_documents (code, type, entite, statut, date, echeance, objet, client, telephone, email, ile,"
+            " saisie, notes, a_livrer, livraison_id, cree_le, cree_par, maj_le) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (_s.token_urlsafe(9).replace("-", "x").replace("_", "y"), "facture", entite, "brouillon", today,
+             (_fac._tahiti() + timedelta(days=15)).strftime("%Y-%m-%d"),
+             "Achats en boutique + livraison — envoi %s" % (l["ref"] or "#%d" % lid),
+             l["client"] or "", l["telephone"] or "", l["email"] or "", l["ile"] or "", "ttc",
+             "Fait depuis la Livraison numérique — livraison seule %s" % (l["ref"] or ""), 1, lid,
+             _maintenant(), _qui(), _maintenant()))
+        did = cur.lastrowid
+        _fac._enregistrer_lignes(c, did, lignes)
+        _fac._maj_totaux(c, did)
+        num = _fac._numero_suivant(c, entite, "facture", today[:4])
+        c.execute("UPDATE fac_documents SET numero=?, statut='emise', emis_le=?, emis_par=? WHERE id=?",
+                  (num, _maintenant(), _qui(), did))
+        _fac._journal(c, did, "🧾 Facture %s émise depuis la livraison seule %s (Livraison numérique)" % (num, l["ref"] or ""))
+        payee = bool(d.get("payee"))
+        mode = d.get("mode") if d.get("mode") in (getattr(_fac, "MODES", {}) or {}) else None
+        if payee and mode:
+            _fac._marquer_payee(c, did, mode, _qui())
+        ttc = c.execute("SELECT total_ttc FROM fac_documents WHERE id=?", (did,)).fetchone()[0]
+    with _db() as c:
+        c.execute("UPDATE livraisons SET facture_id=?, maj_le=? WHERE id=?", (did, _maintenant(), lid))
+        _journal(c, lid, "🧾 Facture %s faite (%s F TTC)%s" % (num, ttc, " — payée" if payee and mode else ""), "devis")
+    part = False
+    if d.get("envoyer") and _email_valide(l.get("email")):
+        try:
+            _fac._envoyer_email(did, _qui(), request.host)
+            part = True
+        except Exception as e:
+            print("[LIVRAISON] facture email :", repr(e))
+    with _db() as c:
+        dos = _dossier(c, lid)
+    dos["facture_email"] = part
+    return jsonify({"ok": True, "commande": dos, "url": "/facturation?doc=%d" % did, "numero": num})
 
 
 @bp.route("/livraison/api/reglages", methods=["POST"])
