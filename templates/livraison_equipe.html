@@ -136,6 +136,11 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const ETAPES = [['recue','Reçue'],['preparation','Préparation'],['preparee','Préparée'],['bateau','Au bateau'],['livree','Livrée']];
 // 📦 22/12 : livraison seule (achats faits en boutique, on n'assure que l'envoi)
 const ETAPES_LS = [['preparee','Colis reçus'],['bateau','Expédiés'],['livree','Livrés']];
+// 🚚 22/12 : bateau, avion ou LIVRAISON SUR PLACE (notre livreur)
+const TR = {bateau: {ico:'🚢', btn:'🚢 Colis déposés au bateau', qui:'Bateau', ref:'connaissement'},
+            avion: {ico:'✈️', btn:'✈️ Colis remis à l\'avion', qui:'Compagnie aérienne', ref:'LTA'},
+            sur_place: {ico:'🚚', btn:'🚚 Colis partis en livraison', qui:'Livreur', ref:'bon de livraison'}};
+const tr = c => TR[c.transport] || TR.bateau;
 const ONGLETS = [['afaire','À préparer',['recue','preparation']],['preparee','Préparées',['preparee']],['bateau','Au bateau',['bateau']],['livree','Livrées',['livree']],['aregler','⏳ En attente de paiement',null]];
 const enAttente = c => c.paiement_etat !== 'payee';
 let etat = {moi:'', commandes:[], onglet:'afaire', ouverte:null, telEquipe:'', archives:false, q:'', dernier:0, motifPour:null};
@@ -233,7 +238,7 @@ function rendreListe() {
     b.innerHTML = `<div class="c-haut"><div><div class="c-nom">${esc(c.client)}</div><div class="c-ref">${esc(c.ref)} · créée le ${esc(c.cree_le)}</div></div>
       <span class="chip s-${c.statut}">${esc(c.libelle)}</span></div>
       <div><span class="pay p-${esc(c.paiement_etat)}">${esc(c.paiement_lib)}</span>${c.devis ? ` <span class="c-ref">📄 ${c.devis.facture ? 'Facture ' + esc(c.devis.facture.numero) : 'Devis ' + esc(c.devis.numero)}</span>` : ''}</div>
-      <div class="c-info">${c.ile ? '<span>📍 ' + esc(c.ile) + '</span>' : ''}${c.bateau ? '<span>' + (c.transport === 'avion' ? '✈️ ' : '🚢 ') + esc(c.bateau) + (c.depart ? ' · ' + esc(c.depart) : '') + '</span>' : ''}${c.nb_photos ? '<span>📷 ' + c.nb_photos + '</span>' : ''}</div>
+      <div class="c-info">${c.ile ? '<span>📍 ' + esc(c.ile) + '</span>' : ''}${c.bateau ? '<span>' + (tr(c).ico + ' ') + esc(c.bateau) + (c.depart ? ' · ' + esc(c.depart) : '') + '</span>' : ''}${c.nb_photos ? '<span>📷 ' + c.nb_photos + '</span>' : ''}</div>
       ${c.livraison_seule ? `<div class="c-info"><span class="chip" style="background:#fff4d6;color:#7a5200">📦 Livraison seule · ${c.nb_colis || 1} colis</span>${c.ref_expedition ? '<span>N° ' + esc(c.ref_expedition) + '</span>' : ''}</div>` : `
       <div class="barre" aria-label="${c.nb_ok} validés, ${c.nb_non} non validés sur ${c.nb_total}"><i class="o" style="width:${100*c.nb_ok/t}%"></i><i class="n" style="width:${100*c.nb_non/t}%"></i></div>
       <div class="c-info"><span>✓ ${c.nb_ok}</span><span>✗ ${c.nb_non}</span><span>${c.nb_total - c.nb_ok - c.nb_non} à faire</span></div>`}`;
@@ -483,9 +488,9 @@ function champsLivraison(c={}) {
     <label class="ch">Île / destination<input id="f-ile" value="${esc(c.ile)}" placeholder="Raiatea"></label></div>
     <label class="ch">Email du client (reçoit les données de son colis)<input id="f-mail" type="email" inputmode="email" autocomplete="off" value="${esc(c.email)}" placeholder="client@exemple.com"></label>
     <div class="deux"><label class="ch">Nombre de colis *<input id="f-nbc" type="number" min="1" inputmode="numeric" required value="${esc(c.nb_colis || 1)}"></label>
-    <label class="ch">Transport<select id="f-tr"><option value="bateau" ${av ? '' : 'selected'}>🚢 Bateau</option><option value="avion" ${av ? 'selected' : ''}>✈️ Avion</option></select></label></div>
-    <div class="deux"><label class="ch">Bateau / compagnie aérienne<input id="f-bat" value="${esc(c.bateau)}" placeholder="Hawaiki Nui · Air Tahiti"></label>
-    <label class="ch">N° de connaissement / LTA<input id="f-rex" value="${esc(c.ref_expedition)}" placeholder="à remplir au dépôt"></label></div>
+    <label class="ch">Transport<select id="f-tr"><option value="bateau" ${!c.transport || c.transport === 'bateau' ? 'selected' : ''}>🚢 Bateau</option><option value="avion" ${c.transport === 'avion' ? 'selected' : ''}>✈️ Avion</option><option value="sur_place" ${c.transport === 'sur_place' ? 'selected' : ''}>🚚 Livraison sur place</option></select></label></div>
+    <div class="deux"><label class="ch">Bateau / compagnie / livreur<input id="f-bat" value="${esc(c.bateau)}" placeholder="Hawaiki Nui · Air Tahiti · Tama"></label>
+    <label class="ch">N° de connaissement / LTA / bon<input id="f-rex" value="${esc(c.ref_expedition)}" placeholder="à remplir au dépôt"></label></div>
     <div class="deux"><label class="ch">Départ<input id="f-dep" value="${esc(c.depart)}" placeholder="mardi 23/12"></label>
     <label class="ch">Arrivée prévue<input id="f-arr" value="${esc(c.arrivee)}" placeholder="jeudi 25/12"></label></div>
     <div class="deux"><label class="ch">Poids<input id="f-pds" value="${esc(c.poids)}" placeholder="12 kg"></label>
@@ -522,7 +527,7 @@ function rendreLivraison(celebrer) {
   if (c.statut === 'preparee') {
     actions = `<a class="gros wa" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="${esc(wa(waC, m.preparee || ''))}">📲 Envoyer le lien de suivi au client</a>`;
   } else if (c.statut === 'bateau') {
-    actions = (celebrer ? `<div class="bravo"><div style="font-size:34px">${av ? '✈️' : '🚢'}</div><h4>Colis expédiés !</h4><p>Envoie les données du colis au client.</p></div>` : '') +
+    actions = (celebrer ? `<div class="bravo"><div style="font-size:34px">${tr(c).ico}</div><h4>Colis expédiés !</h4><p>Envoie les données du colis au client.</p></div>` : '') +
       `${mailBloc(c, 'bateau')}<a class="gros wa" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="${esc(wa(waC, m.bateau || ''))}">📲 Envoyer les données du colis au client</a>
       <button class="gros gris" id="a-livree">📦 Marquer comme livrés</button>`;
   } else if (c.statut === 'livree') {
@@ -534,7 +539,7 @@ function rendreLivraison(celebrer) {
     ${actions}
     <section class="bloc"><h3>📦 Données du colis <button class="chip" style="border:1px solid var(--ligne);background:var(--sable)" id="bedit">Modifier</button></h3>
       <dl class="infos">${(c.colis || []).map(x => `<dt>${esc(x.k)}</dt><dd>${esc(x.v)}</dd>`).join('')}</dl>
-      ${manque && c.statut === 'preparee' ? `<p class="c-ref" style="margin-top:8px">💡 Au dépôt, ajoute le n° de ${av ? 'LTA' : 'connaissement'} (bouton Modifier) : le client le reçoit avec ses données.</p>` : ''}
+      ${manque && c.statut === 'preparee' ? `<p class="c-ref" style="margin-top:8px">💡 Au dépôt, ajoute le n° de ${tr(c).ref} (bouton Modifier) : le client le reçoit avec ses données.</p>` : ''}
       ${c.articles.length && !(c.articles.length === 1 && c.articles[0].designation === 'colis') ? `<div style="margin-top:10px">${c.articles.map(a => `<div class="art ok"><span class="qte">${esc(a.qte)}</span><span class="des"><span class="nm">${esc(a.designation)}</span></span></div>`).join('')}</div>` : ''}
     </section>
     <section class="bloc"><h3>🧾 Facture</h3>
@@ -542,10 +547,10 @@ function rendreLivraison(celebrer) {
         <a class="gros" style="display:block;text-align:center;text-decoration:none;margin-top:8px;background:var(--lagon-f)" href="${esc(c.facture.url)}" target="_blank" rel="noopener">Ouvrir dans MANA DEVIS</a>`
       : `<p class="c-ref" style="margin:0 0 8px">Le client demande une facture ? Ses achats en boutique + la livraison, en un clic.</p><button class="gros" id="bfacls">🧾 Faire la facture</button>`}
     </section>
-    <section class="bloc"><h3>${av ? '✈️' : '🚢'} Au dépôt <span class="chip s-bateau">${c.photos.length} photo(s)</span></h3>
+    <section class="bloc"><h3>${tr(c).ico} Au dépôt <span class="chip s-bateau">${c.photos.length} photo(s)</span></h3>
       <div class="photos">${c.photos.map(p => `<figure><img src="/livraison/photo/${p.id}" alt="Photo des colis" loading="lazy"><button data-p="${p.id}" aria-label="Retirer la photo">×</button></figure>`).join('')}</div>
       <label class="depot" style="margin-top:10px">📷 Photos des colis / du bon de dépôt (facultatif)<input id="fph" type="file" accept="image/*" multiple></label>
-      ${c.statut === 'preparee' ? `<button class="gros bleu" id="a-bat" style="margin-top:10px">${av ? '✈️ Colis remis à l\'avion' : '🚢 Colis déposés au bateau'}</button>` : ''}
+      ${c.statut === 'preparee' ? `<button class="gros bleu" id="a-bat" style="margin-top:10px">${tr(c).btn}</button>` : ''}
     </section>
     <section class="bloc"><h3>👤 Client</h3>
       <dl class="infos"><dt>Référence</dt><dd>${esc(c.ref)}</dd><dt>Téléphone</dt><dd>${c.telephone ? `<a href="tel:${esc(c.telephone)}">${esc(c.telephone)}</a>` : '—'}</dd>
@@ -565,7 +570,7 @@ async function factureLivraison() {
   const av = c.transport === 'avion';
   const contenu = (c.articles || []).filter(a => !(c.articles.length === 1 && a.designation === 'colis'));
   const ligne = (a={}) => `<div class="lf" style="display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,.7fr) minmax(0,1fr);gap:6px"><input class="lf-d" placeholder="Article acheté" value="${esc(a.designation || '')}"><input class="lf-q" inputmode="decimal" value="${esc(a.qte || 1)}" aria-label="Quantité"><input class="lf-p" inputmode="numeric" placeholder="Prix F" value="${esc(a.prix || '')}" aria-label="Prix unitaire TTC"></div>`;
-  const detail = [c.bateau, c.ref_expedition ? (av ? 'LTA ' : 'connaissement ') + c.ref_expedition : '', c.ile].filter(Boolean).join(' · ');
+  const detail = [c.bateau, c.ref_expedition ? tr(c).ref + ' ' + c.ref_expedition : '', c.ile].filter(Boolean).join(' · ');
   const modes = Object.entries(infos.modes || {});
   feuilleForm('🧾 Facture · ' + c.client, `
     <label class="ch">Facture au nom de<select id="f-ent">${Object.entries(infos.entites || {}).map(([k, n]) => `<option value="${esc(k)}" ${k === '2K' ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
