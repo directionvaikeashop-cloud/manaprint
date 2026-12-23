@@ -123,6 +123,7 @@ header .sp{display:none}
 header{background:linear-gradient(90deg,#2a0b4a,#7b00d4 55%,#d63cff);box-shadow:0 0 18px rgba(214,60,255,.45)}
 /*bravo*/.bravo{background:linear-gradient(135deg,#7b00d4,#d63cff 60%,#ff2fd0)}
 header::after{content:"";display:block;height:5px;background:repeating-linear-gradient(90deg,#d63cff 0 14px,#ff2fd0 14px 28px,#fbe7ff 28px 42px)}
+.lf input{width:100%;min-width:0;box-sizing:border-box}
 </style>
 </head>
 <body>
@@ -536,6 +537,11 @@ function rendreLivraison(celebrer) {
       ${manque && c.statut === 'preparee' ? `<p class="c-ref" style="margin-top:8px">💡 Au dépôt, ajoute le n° de ${av ? 'LTA' : 'connaissement'} (bouton Modifier) : le client le reçoit avec ses données.</p>` : ''}
       ${c.articles.length && !(c.articles.length === 1 && c.articles[0].designation === 'colis') ? `<div style="margin-top:10px">${c.articles.map(a => `<div class="art ok"><span class="qte">${esc(a.qte)}</span><span class="des"><span class="nm">${esc(a.designation)}</span></span></div>`).join('')}</div>` : ''}
     </section>
+    <section class="bloc"><h3>🧾 Facture</h3>
+      ${c.facture ? `<div style="font-size:14px">Facture <b>${esc(c.facture.numero)}</b> · ${Number(c.facture.total || 0).toLocaleString('fr-FR').replace(/\s/g,' ')} F TTC · ${esc(STATUT_FAC[c.facture.statut] || c.facture.statut)}</div>
+        <a class="gros" style="display:block;text-align:center;text-decoration:none;margin-top:8px;background:var(--lagon-f)" href="${esc(c.facture.url)}" target="_blank" rel="noopener">Ouvrir dans MANA DEVIS</a>`
+      : `<p class="c-ref" style="margin:0 0 8px">Le client demande une facture ? Ses achats en boutique + la livraison, en un clic.</p><button class="gros" id="bfacls">🧾 Faire la facture</button>`}
+    </section>
     <section class="bloc"><h3>${av ? '✈️' : '🚢'} Au dépôt <span class="chip s-bateau">${c.photos.length} photo(s)</span></h3>
       <div class="photos">${c.photos.map(p => `<figure><img src="/livraison/photo/${p.id}" alt="Photo des colis" loading="lazy"><button data-p="${p.id}" aria-label="Retirer la photo">×</button></figure>`).join('')}</div>
       <label class="depot" style="margin-top:10px">📷 Photos des colis / du bon de dépôt (facultatif)<input id="fph" type="file" accept="image/*" multiple></label>
@@ -550,6 +556,36 @@ function rendreLivraison(celebrer) {
     ${c.statut !== 'livree' ? `<button class="leger" id="a-arch">${c.archive ? 'Ressortir des archives' : '🗄 Archiver'}</button>` : ''}
   </div>`;
   brancherDetail(c, f);
+  const bf = $('#bfacls', f); if (bf) bf.onclick = factureLivraison;
+}
+async function factureLivraison() {
+  const c = etat.ouverte;
+  let infos = {entites: {'2K': '2KEA & Associé'}, modes: {}};
+  try { infos = await api('/livraison/api/facture-infos'); } catch(e) {}
+  const av = c.transport === 'avion';
+  const contenu = (c.articles || []).filter(a => !(c.articles.length === 1 && a.designation === 'colis'));
+  const ligne = (a={}) => `<div class="lf" style="display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,.7fr) minmax(0,1fr);gap:6px"><input class="lf-d" placeholder="Article acheté" value="${esc(a.designation || '')}"><input class="lf-q" inputmode="decimal" value="${esc(a.qte || 1)}" aria-label="Quantité"><input class="lf-p" inputmode="numeric" placeholder="Prix F" value="${esc(a.prix || '')}" aria-label="Prix unitaire TTC"></div>`;
+  const detail = [c.bateau, c.ref_expedition ? (av ? 'LTA ' : 'connaissement ') + c.ref_expedition : '', c.ile].filter(Boolean).join(' · ');
+  const modes = Object.entries(infos.modes || {});
+  feuilleForm('🧾 Facture · ' + c.client, `
+    <label class="ch">Facture au nom de<select id="f-ent">${Object.entries(infos.entites || {}).map(([k, n]) => `<option value="${esc(k)}" ${k === '2K' ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+    <div class="ch">🛍️ Achats en boutique <small class="c-ref">(désignation · quantité · prix unitaire TTC)</small>
+      <div id="lfs" style="display:flex;flex-direction:column;gap:6px;margin-top:6px">${(contenu.length ? contenu : [{}]).map(a => ligne({designation: a.designation, qte: a.qte})).join('')}</div>
+      <button type="button" class="leger" id="lfplus" style="margin-top:6px">＋ Ajouter un article</button></div>
+    <div class="deux"><label class="ch">🚚 Frais de livraison (F TTC)<input id="f-frais" inputmode="numeric" placeholder="0"></label>
+    <label class="ch">Détail<input id="f-fdet" value="${esc(detail)}"></label></div>
+    <label class="ch" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="f-paye" checked style="width:auto"> Déjà payée par le client</label>
+    ${modes.length ? `<label class="ch">Mode de paiement<select id="f-mode">${modes.map(([k, n]) => `<option value="${esc(k)}" ${k === 'especes' ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>` : ''}
+    ${c.email ? `<label class="ch" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="f-env" checked style="width:auto"> Envoyer la facture par email à ${esc(c.email)}</label>` : `<p class="c-ref">✉️ Pas d'email pour ce client : la facture sera à imprimer ou à envoyer depuis MANA DEVIS.</p>`}`,
+    async () => {
+      const lignes = [...document.querySelectorAll('#lfs .lf')].map(r => ({designation: r.querySelector('.lf-d').value, qte: r.querySelector('.lf-q').value, prix: r.querySelector('.lf-p').value})).filter(x => x.designation.trim());
+      const d = await api('/livraison/api/commandes/' + c.id + '/facture', {method:'POST', body: JSON.stringify({
+        entite: v('f-ent'), lignes, frais: {montant: v('f-frais'), detail: v('f-fdet')},
+        payee: ($('#f-paye') || {}).checked, mode: v('f-mode'), envoyer: ($('#f-env') || {}).checked})});
+      toast('🧾 Facture ' + d.numero + ' faite' + (d.commande.facture_email ? ' · ✉️ envoyée au client' : ''), 'vert');
+      garder(d.commande);
+    });
+  $('#lfplus').onclick = () => $('#lfs').insertAdjacentHTML('beforeend', ligne());
 }
 function reglages() {
   feuilleForm('Réglages', `<label class="ch">Numéro WhatsApp de l'équipe (reçoit « commande préparée »)<input id="f-eq" inputmode="tel" value="${esc(etat.telEquipe)}" placeholder="89 22 23 05"></label>
