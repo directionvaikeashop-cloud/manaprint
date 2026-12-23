@@ -239,6 +239,7 @@ function rendreListe() {
       <span class="chip s-${c.statut}">${esc(c.libelle)}</span></div>
       <div><span class="pay p-${esc(c.paiement_etat)}">${esc(c.paiement_lib)}</span>${c.devis ? ` <span class="c-ref">📄 ${c.devis.facture ? 'Facture ' + esc(c.devis.facture.numero) : 'Devis ' + esc(c.devis.numero)}</span>` : ''}</div>
       <div class="c-info">${c.ile ? '<span>📍 ' + esc(c.ile) + '</span>' : ''}${c.bateau ? '<span>' + (tr(c).ico + ' ') + esc(c.bateau) + (c.depart ? ' · ' + esc(c.depart) : '') + '</span>' : ''}${c.nb_photos ? '<span>📷 ' + c.nb_photos + '</span>' : ''}</div>
+      ${c.offerte ? `<div class="c-info"><span class="chip" style="background:#e8f7ee;color:#17673a">🎁 Livraison offerte</span></div>` : ''}
       ${c.livraison_seule ? `<div class="c-info"><span class="chip" style="background:#fff4d6;color:#7a5200">📦 Livraison seule · ${c.nb_colis || 1} colis</span>${c.ref_expedition ? '<span>N° ' + esc(c.ref_expedition) + '</span>' : ''}</div>` : `
       <div class="barre" aria-label="${c.nb_ok} validés, ${c.nb_non} non validés sur ${c.nb_total}"><i class="o" style="width:${100*c.nb_ok/t}%"></i><i class="n" style="width:${100*c.nb_non/t}%"></i></div>
       <div class="c-info"><span>✓ ${c.nb_ok}</span><span>✗ ${c.nb_non}</span><span>${c.nb_total - c.nb_ok - c.nb_non} à faire</span></div>`}`;
@@ -301,7 +302,7 @@ function rendreDetail(celebrer) {
     <section class="bloc"><h3>👤 Client & envoi <button class="chip" style="border:1px solid var(--ligne);background:var(--sable)" id="bedit">Modifier</button></h3>
       <dl class="infos"><dt>Référence</dt><dd>${esc(c.ref)}</dd><dt>Téléphone</dt><dd>${c.telephone ? `<a href="tel:${esc(c.telephone)}">${esc(c.telephone)}</a>` : '—'}</dd>
       <dt>Email</dt><dd>${c.email ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : '—'}</dd><dt>Île</dt><dd>${esc(c.ile) || '—'}</dd><dt>Bateau</dt><dd>${esc(c.bateau) || '—'}</dd><dt>Départ</dt><dd>${esc(c.depart) || '—'}</dd>
-      ${c.notes ? `<dt>Notes</dt><dd>${esc(c.notes)}</dd>` : ''}</dl>
+      ${c.offerte ? `<dt>Livraison</dt><dd>🎁 Offerte</dd>` : ''}${c.notes ? `<dt>Notes</dt><dd>${esc(c.notes)}</dd>` : ''}</dl>
       <div class="ligne2" style="margin-top:12px"><button class="leger" id="bcopie">🔗 Copier le lien client</button><a class="leger" style="text-align:center;text-decoration:none" target="_blank" rel="noopener" href="${esc(c.lien)}">👁 Voir comme le client</a></div>
     </section>
     <section class="bloc"><h3>🕘 Historique</h3><div class="journal">${c.journal.map(j => `<div>${esc(j.le)} · <b>${esc(j.qui)}</b> — ${esc(j.quoi)}</div>`).join('')}</div></section>
@@ -506,14 +507,16 @@ function champs(c={}) {
     <div class="deux"><label class="ch">Bateau<input id="f-bat" value="${esc(c.bateau)}" placeholder="Hawaiki Nui"></label>
     <label class="ch">Départ<input id="f-dep" value="${esc(c.depart)}" placeholder="mardi 25/11"></label></div>
     <label class="ch">Référence (vide = automatique)<input id="f-ref" value="${esc(c.ref)}"></label>
+    <label class="ch" style="display:flex;gap:10px;align-items:center;background:#fff4d6;border-radius:12px;padding:10px 12px"><input type="checkbox" id="f-off" ${c.offerte ? 'checked' : ''} style="width:auto"> 🎁 <b>Livraison offerte</b> <small class="c-ref">(le client ne paie pas l'envoi)</small></label>
     <label class="ch">Notes pour l'équipe<input id="f-notes" value="${esc(c.notes)}"></label>`;
 }
+const offerte = () => !!(($('#f-off') || {}).checked);
 function nouvelleCommande() {
   feuilleForm('Nouvelle commande', champs() + `
     <label class="ch">Articles * — une ligne par article. Tu peux coller ici la commande de la boutique.
       <textarea id="f-arts" required placeholder="2 x OHANA 75 · 4 séries 25 feuilles&#10;1 x Tampon 110 ml rose&#10;3 x LOVER 25 feuilles"></textarea></label>`,
     async () => {
-      const d = await api('/livraison/api/commandes', {method:'POST', body: JSON.stringify({client: v('f-client'), telephone: v('f-tel'), email: v('f-mail'), ile: v('f-ile'), bateau: v('f-bat'), depart: v('f-dep'), ref: v('f-ref'), notes: v('f-notes'), articles: v('f-arts')})});
+      const d = await api('/livraison/api/commandes', {method:'POST', body: JSON.stringify({client: v('f-client'), telephone: v('f-tel'), email: v('f-mail'), ile: v('f-ile'), bateau: v('f-bat'), depart: v('f-dep'), ref: v('f-ref'), notes: v('f-notes'), offerte: offerte(), articles: v('f-arts')})});
       toast('Commande ' + d.commande.ref + ' créée ✓', 'vert'); etat.onglet = 'afaire'; await charger(); ouvrir(d.commande.id);
     });
 }
@@ -521,7 +524,7 @@ function modifier() {
   const c = etat.ouverte;
   if (c.livraison_seule) return modifierLivraison();
   feuilleForm('Modifier · ' + c.client, champs(c), async () => {
-    await api('/livraison/api/commandes/' + c.id, {method:'PATCH', body: JSON.stringify({client: v('f-client'), telephone: v('f-tel'), email: v('f-mail'), ile: v('f-ile'), bateau: v('f-bat'), depart: v('f-dep'), ref: v('f-ref'), notes: v('f-notes')})});
+    await api('/livraison/api/commandes/' + c.id, {method:'PATCH', body: JSON.stringify({client: v('f-client'), telephone: v('f-tel'), email: v('f-mail'), ile: v('f-ile'), bateau: v('f-bat'), depart: v('f-dep'), ref: v('f-ref'), notes: v('f-notes'), offerte: offerte()})});
     toast('Enregistré ✓'); ouvrir(c.id);
   });
 }
@@ -542,11 +545,12 @@ function champsLivraison(c={}) {
     <label class="ch">Arrivée prévue<input id="f-arr" value="${esc(c.arrivee)}" placeholder="jeudi 25/12"></label></div>
     <div class="deux"><label class="ch">Poids<input id="f-pds" value="${esc(c.poids)}" placeholder="12 kg"></label>
     <label class="ch">Référence (vide = automatique)<input id="f-ref" value="${esc(c.ref)}"></label></div>
+    <label class="ch" style="display:flex;gap:10px;align-items:center;background:#fff4d6;border-radius:12px;padding:10px 12px"><input type="checkbox" id="f-off" ${c.offerte ? 'checked' : ''} style="width:auto"> 🎁 <b>Livraison offerte</b> <small class="c-ref">(le client ne paie pas l'envoi)</small></label>
     <label class="ch">Notes pour l'équipe<input id="f-notes" value="${esc(c.notes)}"></label>`;
 }
 const valsLivraison = () => ({client: v('f-client'), telephone: v('f-tel'), email: v('f-mail'), ile: v('f-ile'), bateau: v('f-bat'),
-  depart: v('f-dep'), ref: v('f-ref'), notes: v('f-notes'), nb_colis: v('f-nbc'), transport: v('f-tr'),
-  ref_expedition: v('f-rex'), arrivee: v('f-arr'), poids: v('f-pds')});
+  depart: v('f-dep'), ref: v('f-ref'), notes: v('f-notes'), offerte: offerte(), nb_colis: v('f-nbc'), transport: v('f-tr'),
+  ref_expedition: v('f-rex'), arrivee: v('f-arr'), poids: v('f-pds'), offerte: offerte()});
 function nouvelleLivraison() {
   feuilleForm('📦 Livraison seule', champsLivraison() + `
     <label class="ch">Contenu des colis (facultatif) — une ligne par colis ou par article
@@ -673,7 +677,8 @@ async function factureLivraison() {
     <div class="ch">🛍️ Achats en boutique <small class="c-ref">(désignation · quantité · prix unitaire TTC)</small>
       <div id="lfs" style="display:flex;flex-direction:column;gap:6px;margin-top:6px">${(contenu.length ? contenu : [{}]).map(a => ligne({designation: a.designation, qte: a.qte})).join('')}</div>
       <button type="button" class="leger" id="lfplus" style="margin-top:6px">＋ Ajouter un article</button></div>
-    <div class="deux"><label class="ch">🚚 Frais de livraison (F TTC)<input id="f-frais" inputmode="numeric" placeholder="0"></label>
+    ${c.offerte ? `<p style="background:#e8f7ee;color:#17673a;border-radius:10px;padding:8px 12px;margin:0">🎁 Livraison offerte : la facture portera la ligne « Livraison offerte » à 0 F.</p>` : ''}
+    <div class="deux" ${c.offerte ? 'style="display:none"' : ''}><label class="ch">🚚 Frais de livraison (F TTC)<input id="f-frais" inputmode="numeric" placeholder="0"></label>
     <label class="ch">Détail<input id="f-fdet" value="${esc(detail)}"></label></div>
     <label class="ch" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="f-paye" checked style="width:auto"> Déjà payée par le client</label>
     ${modes.length ? `<label class="ch">Mode de paiement<select id="f-mode">${modes.map(([k, n]) => `<option value="${esc(k)}" ${k === 'especes' ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>` : ''}
