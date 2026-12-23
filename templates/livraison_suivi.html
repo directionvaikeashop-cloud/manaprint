@@ -119,6 +119,7 @@ async function charger() {
     <section class="carte"><div class="statut"><div class="pastille">${ICONES[c.statut] || '📦'}</div>
       <div><h2>${esc(c.libelle)}</h2><small>${esc(DETAIL[c.statut] || '')}</small></div></div>
       <ol class="frise">${frise}</ol></section>
+    ${blocEnvoisClient(c)}
     ${photos.length || c.statut === 'bateau' || c.statut === 'livree' ? `<section class="carte"><h3>📸 Au bateau</h3>
       ${c.bateau || c.depart ? `<div class="bateau"><span>🚢</span><div>${esc(c.bateau || 'Bateau')}${c.depart ? '<br><small style="font-weight:500">Départ : ' + esc(c.depart) + '</small>' : ''}</div></div>` : ''}
       ${photos.length ? `<div class="galerie">${photos.map(p => `<button type="button" data-src="/suivi/${encodeURIComponent(window.SUIVI_CODE)}/photo/${p.id}"><img loading="lazy" src="/suivi/${encodeURIComponent(window.SUIVI_CODE)}/photo/${p.id}" alt="Photo du chargement de votre commande"></button>`).join('')}</div>
@@ -135,6 +136,20 @@ async function charger() {
   if ((c.statut === 'preparee' || c.statut === 'bateau' || c.statut === 'livree') && vu !== c.statut && dernierStatut !== c.statut) confettis();
   try { localStorage.setItem(cle, c.statut); } catch(e) {}
   dernierStatut = c.statut;
+}
+// 📦 22/12 : envois en plusieurs fois — ce qui est parti, et ce qui arrive ensuite
+function blocEnvoisClient(c) {
+  const envs = c.envois || [];
+  if (!envs.length) return '';
+  const ico = {bateau:'🚢', avion:'✈️', sur_place:'🚚'};
+  return `<section class="carte"><h3>📦 Vos envois</h3>
+    ${envs.map(e => `<div style="border:1px solid var(--ligne);border-radius:14px;padding:12px 14px;margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;gap:8px"><b>${ico[e.transport] || '📦'} Envoi n°${e.numero}</b><span style="font-weight:600;color:${e.statut === 'livre' ? 'var(--ok)' : 'var(--lagon)'}">${esc(e.libelle)}</span></div>
+      ${e.articles.map(a => `<div class="art ok"><span class="q">${esc(a.qte)}</span><span class="n"><span class="nm">${esc(a.designation)}</span></span><span class="e">${e.statut === 'livre' ? '✅' : '📦'}</span></div>`).join('')}
+      <div style="color:var(--muted);font-size:13px;margin-top:6px">${(e.donnees || []).filter(x => x.k !== 'Destination').map(x => esc(x.k) + ' : <b>' + esc(x.v) + '</b>').join(' · ')}</div>
+    </div>`).join('')}
+    ${c.partiel ? `<div style="background:#fff4e0;border-radius:14px;padding:12px 14px"><b style="color:#7a4b00">⏳ Arrive ensuite</b>${c.reste.map(a => `<div class="art"><span class="q">${esc(a.qte)}</span><span class="n"><span class="nm">${esc(a.designation)}</span><small style="color:var(--muted)">nous vous préviendrons à son départ</small></span><span class="e">⏳</span></div>`).join('')}</div>` : ''}
+  </section>`;
 }
 // 📦 22/12 : LIVRAISON SEULE — achats faits en boutique, on suit l'envoi et on donne les données du colis
 function rendreColis(c, idx) {
@@ -157,6 +172,7 @@ function rendreColis(c, idx) {
       ${(c.colis || []).map(x => `<div class="art ok"><span class="n"><span class="nm" style="color:var(--muted);font-weight:500">${esc(x.k)}</span></span><span class="q" style="text-align:right">${esc(x.v)}</span></div>`).join('')}
       <p style="color:var(--muted);font-size:13px;margin:10px 0 0">Gardez ces informations : elles servent à retirer vos colis à l'arrivée.</p>
     </section>
+    ${blocEnvoisClient(c)}
     ${(c.retours || []).filter(r => r.statut !== 'annule').map(r => `<section class="carte"><h3>🔁 Votre échange <span style="font:600 13px Inter,sans-serif;color:var(--muted)">· ${esc(r.libelle)}</span></h3>
       ${r.rendus.map(x => `<div class="art"><span class="q">${esc(x.qte)}</span><span class="n"><span class="nm">${esc(x.designation)}</span><small style="color:var(--muted)">vous nous le rendez</small></span><span class="e">↩️</span></div>`).join('')}
       ${r.echange.map(x => `<div class="art ok"><span class="q">${esc(x.qte)}</span><span class="n"><span class="nm">${esc(x.designation)}</span><small style="color:var(--muted)">nous vous le donnons</small></span><span class="e">${r.statut === 'termine' ? '✅' : '🎁'}</span></div>`).join('')}
