@@ -138,9 +138,9 @@ async function charger() {
 }
 // 📦 22/12 : LIVRAISON SEULE — achats faits en boutique, on suit l'envoi et on donne les données du colis
 function rendreColis(c, idx) {
-  const av = c.transport === 'avion';
-  const ico = {preparee:'📦', bateau: av ? '✈️' : '🚢', livree:'🏝️'};
-  const det = {preparee:'Vos achats sont chez nous : nous préparons leur envoi.', bateau: av ? 'Vos colis sont partis par avion.' : 'Vos colis sont partis par bateau.', livree:'Vos colis sont arrivés.'};
+  const T = {bateau: ['🚢', 'Vos colis sont partis par bateau.'], avion: ['✈️', 'Vos colis sont partis par avion.'], sur_place: ['🚚', 'Notre livreur est en route avec vos colis.']}[c.transport] || ['🚢', 'Vos colis sont partis par bateau.'];
+  const ico = {preparee:'📦', bateau: T[0], livree:'🏝️'};
+  const det = {preparee:'Vos achats sont chez nous : nous préparons leur envoi.', bateau: T[1], livree:'Vos colis sont arrivés.'};
   const dates = {preparee: c.cree_le, bateau: c.bateau_le, livree: c.livre_le};
   const frise = c.statuts.map((s, i) => {
     const cls = i < idx ? 'fait' : i === idx ? (s.cle === 'livree' ? 'fait' : 'fait encours') : '';
