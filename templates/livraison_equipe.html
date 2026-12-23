@@ -296,6 +296,7 @@ function rendreDetail(celebrer) {
       ${c.statut === 'recue' || c.statut === 'preparation' ? `<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600;color:var(--lagon)">＋ Ajouter des articles</summary>
         <div class="form" style="margin-top:8px"><label class="ch">Une ligne par article<textarea id="ajt" placeholder="2 x OHANA 75 · 4 séries"></textarea></label><button class="leger" id="bajt">Ajouter</button></div></details>` : ''}
     </section>
+    ${blocEnvois(c)}
     ${blocBateau}
     <section class="bloc"><h3>👤 Client & envoi <button class="chip" style="border:1px solid var(--ligne);background:var(--sable)" id="bedit">Modifier</button></h3>
       <dl class="infos"><dt>Référence</dt><dd>${esc(c.ref)}</dd><dt>Téléphone</dt><dd>${c.telephone ? `<a href="tel:${esc(c.telephone)}">${esc(c.telephone)}</a>` : '—'}</dd>
@@ -344,6 +345,52 @@ function brancherDetail(c, f) {
   go('bajt', async () => { const d = await api('/livraison/api/commandes/' + c.id, {method:'PATCH', body: JSON.stringify({ajouter: $('#ajt').value})}); garder(d.commande); });
   const fph = $('#fph', f);
   if (fph) fph.onchange = () => envoyerPhotos(fph.files);
+  const be = $('#benvoi', f); if (be) be.onclick = nouvelEnvoi;
+  f.querySelectorAll('[data-ev]').forEach(x => x.onclick = async () => {
+    try { const d = await api('/livraison/api/envois/' + x.dataset.ev, {method:'POST', body: '{}'}); garder(d.commande); toast('📦 Envoi livré ✓'); }
+    catch(err) { toast(err.message); }
+  });
+}
+/* 📦 22/12 : livraison en plusieurs fois — une partie part, le reste arrive ensuite */
+const articlesLibres = c => (c.articles || []).filter(a => !a.envoi && a.etat !== 'non' && (c.livraison_seule || a.etat === 'ok'));
+function blocEnvois(c) {
+  const envs = c.envois || [];
+  const libres = articlesLibres(c);
+  const peut = c.statut !== 'livree' && libres.length > 0 && (envs.length > 0 || ['preparation', 'preparee'].includes(c.statut));
+  if (!envs.length && !peut) return '';
+  const m = c.messages || {};
+  return `<section class="bloc"><h3>📦 Envois en plusieurs fois ${envs.length ? `<span class="chip" style="background:var(--lagon-c);color:var(--lagon-f)">${envs.length}</span>` : ''}</h3>
+    ${envs.map(e => `<div style="border:1px solid var(--ligne);border-radius:12px;padding:10px 12px;margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;gap:8px"><b>${esc((TR[e.transport] || TR.bateau).ico)} Envoi n°${e.numero} · ${esc(e.libelle)}</b><small class="c-ref">${esc(e.cree_le)}</small></div>
+      <div style="font-size:14px;margin-top:4px">${e.articles.map(a => esc(a.qte) + ' ' + esc(a.designation)).join(' · ')}</div>
+      <div class="c-ref">${(e.donnees || []).filter(x => x.k !== 'Destination').map(x => esc(x.k) + ' : ' + esc(x.v)).join(' · ')}</div>
+      ${e.statut !== 'livre' ? `<button class="leger" style="margin-top:8px" data-ev="${e.id}">📦 Cet envoi est livré</button>` : ''}
+    </div>`).join('')}
+    ${c.partiel ? `<div style="background:#fff4e0;color:#7a4b00;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:14px"><b>⏳ Arrive ensuite :</b> ${c.reste.map(a => esc(a.qte) + ' ' + esc(a.designation)).join(' · ')}</div>` : ''}
+    ${envs.length && m.envoi ? `<a class="gros wa" style="display:block;text-align:center;text-decoration:none;margin-bottom:8px" target="_blank" rel="noopener" href="${esc(wa(c.wa_client, m.envoi))}">📲 Prévenir le client de cet envoi</a>${c.email ? mailBloc(c, 'envoi') : ''}` : ''}
+    ${peut ? `<button class="leger" id="benvoi" style="width:100%">📦 Envoyer une partie maintenant</button>` : ''}
+  </section>`;
+}
+function nouvelEnvoi() {
+  const c = etat.ouverte;
+  const libres = articlesLibres(c);
+  const t = c.transport || 'bateau';
+  feuilleForm('📦 Envoi n°' + ((c.envois || []).length + 1) + ' · ' + c.client, `
+    <div class="ch">Coche ce qui part MAINTENANT — le reste arrivera ensuite
+      <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">${libres.map(a => `<label style="display:flex;gap:10px;align-items:center;border:1px solid var(--ligne);border-radius:10px;padding:8px 10px;background:#fff"><input type="checkbox" class="ea" value="${a.id}" checked style="width:auto"><b>${esc(a.qte)}</b> ${esc(a.designation)}</label>`).join('')}</div></div>
+    <div class="deux"><label class="ch">Transport<select id="e-tr">${Object.entries({bateau:'🚢 Bateau', avion:'✈️ Avion', sur_place:'🚚 Livraison sur place'}).map(([k, n]) => `<option value="${k}" ${k === t ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+    <label class="ch">Nombre de colis<input id="e-nbc" type="number" min="0" inputmode="numeric" value="1"></label></div>
+    <div class="deux"><label class="ch">Bateau / compagnie / livreur<input id="e-bat" value="${esc(c.bateau)}"></label>
+    <label class="ch">N° connaissement / LTA / bon<input id="e-rex"></label></div>
+    <div class="deux"><label class="ch">Départ<input id="e-dep" value="${esc(c.depart)}"></label>
+    <label class="ch">Arrivée prévue<input id="e-arr"></label></div>
+    <label class="ch">Note pour l'équipe<input id="e-note" placeholder="le reste arrive avec le prochain bateau…"></label>`,
+    async () => {
+      const ids = [...document.querySelectorAll('.ea:checked')].map(x => +x.value);
+      const d = await api('/livraison/api/commandes/' + c.id + '/envois', {method:'POST', body: JSON.stringify({articles: ids, transport: v('e-tr'), nb_colis: v('e-nbc'), bateau: v('e-bat'), ref_expedition: v('e-rex'), depart: v('e-dep'), arrivee: v('e-arr'), note: v('e-note')})});
+      toast('📦 Envoi parti' + (d.commande.partiel ? ' · le reste arrive ensuite' : ' · tout est parti ✓') + (d.commande.email_part ? ' · ✉️ client prévenu' : ''), 'vert');
+      garder(d.commande);
+    });
 }
 /* ── 💰 16/12 : paiement + conversion en devis (MANA DEVIS) ── */
 const STATUT_FAC = {brouillon:'brouillon', envoye:'envoyé au client', accepte:'accepté ✅', refuse:'refusé', facture:'transformé en facture', emise:'à encaisser', payee:'payée ✅', annulee:'annulée'};
@@ -542,6 +589,7 @@ function rendreLivraison(celebrer) {
       ${manque && c.statut === 'preparee' ? `<p class="c-ref" style="margin-top:8px">💡 Au dépôt, ajoute le n° de ${tr(c).ref} (bouton Modifier) : le client le reçoit avec ses données.</p>` : ''}
       ${c.articles.length && !(c.articles.length === 1 && c.articles[0].designation === 'colis') ? `<div style="margin-top:10px">${c.articles.map(a => `<div class="art ok"><span class="qte">${esc(a.qte)}</span><span class="des"><span class="nm">${esc(a.designation)}</span></span></div>`).join('')}</div>` : ''}
     </section>
+${blocEnvois(c)}
 ${blocRetours(c)}
     <section class="bloc"><h3>🧾 Facture</h3>
       ${c.facture ? `<div style="font-size:14px">Facture <b>${esc(c.facture.numero)}</b> · ${Number(c.facture.total || 0).toLocaleString('fr-FR').replace(/\s/g,' ')} F TTC · ${esc(STATUT_FAC[c.facture.statut] || c.facture.statut)}</div>
