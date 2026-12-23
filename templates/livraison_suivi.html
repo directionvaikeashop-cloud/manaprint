@@ -157,6 +157,11 @@ function rendreColis(c, idx) {
       ${(c.colis || []).map(x => `<div class="art ok"><span class="n"><span class="nm" style="color:var(--muted);font-weight:500">${esc(x.k)}</span></span><span class="q" style="text-align:right">${esc(x.v)}</span></div>`).join('')}
       <p style="color:var(--muted);font-size:13px;margin:10px 0 0">Gardez ces informations : elles servent à retirer vos colis à l'arrivée.</p>
     </section>
+    ${(c.retours || []).filter(r => r.statut !== 'annule').map(r => `<section class="carte"><h3>🔁 Votre échange <span style="font:600 13px Inter,sans-serif;color:var(--muted)">· ${esc(r.libelle)}</span></h3>
+      ${r.rendus.map(x => `<div class="art"><span class="q">${esc(x.qte)}</span><span class="n"><span class="nm">${esc(x.designation)}</span><small style="color:var(--muted)">vous nous le rendez</small></span><span class="e">↩️</span></div>`).join('')}
+      ${r.echange.map(x => `<div class="art ok"><span class="q">${esc(x.qte)}</span><span class="n"><span class="nm">${esc(x.designation)}</span><small style="color:var(--muted)">nous vous le donnons</small></span><span class="e">${r.statut === 'termine' ? '✅' : '🎁'}</span></div>`).join('')}
+      ${r.difference ? `<p style="margin:10px 0 0;font-weight:600">${r.difference > 0 ? 'Reste à payer : ' : 'Nous vous rendons : '}${Number(Math.abs(r.difference)).toLocaleString('fr-FR').replace(/\s/g,' ')} F</p>` : ''}
+    </section>`).join('')}
     ${contenu.length ? `<section class="carte"><h3>🧺 Contenu</h3>${contenu.map(a => `<div class="art ok"><span class="q">${esc(a.qte)}</span><span class="n"><span class="nm">${esc(a.designation)}</span></span></div>`).join('')}</section>` : ''}
     ${photos.length ? `<section class="carte"><h3>📸 Au dépôt</h3><div class="galerie">${photos.map(p => `<button type="button" data-src="/suivi/${encodeURIComponent(window.SUIVI_CODE)}/photo/${p.id}"><img loading="lazy" src="/suivi/${encodeURIComponent(window.SUIVI_CODE)}/photo/${p.id}" alt="Photo de vos colis au dépôt"></button>`).join('')}</div></section>` : ''}
     <a class="contact" target="_blank" rel="noopener" href="https://wa.me/${esc(c.wa_boutique)}?text=${encodeURIComponent('Ia ora na, je vous contacte pour mon envoi ' + (c.ref || '') + '.')}">💬 Une question ? Écrivez-nous</a>
