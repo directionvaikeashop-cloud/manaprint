@@ -63,7 +63,21 @@ LIBELLES = {
 #    et porte les DONNÉES DU COLIS : nombre de colis, bateau / avion, transporteur,
 #    n° de connaissement / LTA, poids, départ, arrivée prévue.
 STATUTS_LS = ["preparee", "bateau", "livree"]
-TRANSPORTS = {"bateau": "🚢 Bateau", "avion": "✈️ Avion"}
+TRANSPORTS = {"bateau": "🚢 Bateau", "avion": "✈️ Avion", "sur_place": "🚚 Livraison sur place"}
+# 22/12 (Maeva) : « ajoute LIVRAISON SUR PLACE à part avion et bateau » — notre livreur porte les colis
+MODES_TR = {
+    "bateau": {"ico": "🚢", "etape": "Colis déposés au bateau", "par": "par bateau", "remis": "au bateau",
+               "qui": "Bateau", "ref": "N° de connaissement", "court": "connaissement", "frais": "par bateau"},
+    "avion": {"ico": "✈️", "etape": "Colis expédiés par avion", "par": "par avion", "remis": "à l'avion",
+              "qui": "Compagnie aérienne", "ref": "N° de LTA", "court": "LTA", "frais": "par avion"},
+    "sur_place": {"ico": "🚚", "etape": "Colis en cours de livraison", "par": "avec notre livreur",
+                  "remis": "à notre livreur", "qui": "Livreur", "ref": "N° de bon de livraison", "court": "bon",
+                  "frais": "sur place"},
+}
+
+
+def _tr(d):
+    return MODES_TR.get(d.get("transport") or "bateau", MODES_TR["bateau"])
 
 
 def _est_ls(d):
@@ -73,24 +87,23 @@ def _est_ls(d):
 def _libelle(d, st=None):
     st = st or d.get("statut")
     if _est_ls(d):
-        avion = (d.get("transport") or "") == "avion"
         return {"preparee": "Colis reçus en boutique",
-                "bateau": "Colis expédiés par avion" if avion else "Colis déposés au bateau",
+                "bateau": _tr(d)["etape"],
                 "livree": "Colis livrés"}.get(st, LIBELLES.get(st, st))
     return LIBELLES.get(st, st)
 
 
 def _donnees_colis(d):
     """Les données du colis, en lignes (libellé, valeur) — pour l'email, WhatsApp et la page client."""
-    avion = (d.get("transport") or "") == "avion"
+    t = _tr(d)
     out = []
     if int(d.get("nb_colis") or 0):
         out.append(("Nombre de colis", str(int(d["nb_colis"]))))
     out.append(("Transport", TRANSPORTS.get(d.get("transport") or "bateau", "🚢 Bateau")))
     if d.get("bateau"):
-        out.append(("Compagnie aérienne" if avion else "Bateau", d["bateau"]))
+        out.append((t["qui"], d["bateau"]))
     if d.get("ref_expedition"):
-        out.append(("N° de LTA" if avion else "N° de connaissement", d["ref_expedition"]))
+        out.append((t["ref"], d["ref_expedition"]))
     if d.get("poids"):
         out.append(("Poids", d["poids"]))
     if d.get("ile"):
@@ -210,11 +223,12 @@ def _corps_email(d, type_):
     import html as _h
     prenom = _h.escape((d.get("client") or "").split(" ")[0])
     if _est_ls(d):
-        avion = (d.get("transport") or "") == "avion"
+        t = _tr(d)
         if type_ == "bateau":
-            titre = "Votre colis est parti %s" % ("✈️" if avion else "🚢")
-            texte = ("Vos colis ont été remis %s. Voici toutes les données de votre envoi : "
-                     "gardez-les pour le retirer à l'arrivée.") % ("à l'avion" if avion else "au bateau")
+            sp = (d.get("transport") or "") == "sur_place"
+            titre = ("Votre colis est en route %s" if sp else "Votre colis est parti %s") % t["ico"]
+            texte = ("Vos colis ont été remis %s. Voici toutes les données de votre envoi%s.") % (
+                t["remis"], "" if sp else " : gardez-les pour le retirer à l'arrivée")
             bouton = "Voir mon colis et les photos"
         else:
             titre = "Vos colis sont prêts à partir 📦"
@@ -481,9 +495,9 @@ def _messages(d):
         (" " + d["bateau"]) if d.get("bateau") else "",
         (" (départ " + d["depart"] + ")") if d.get("depart") else "", lien, NOM_BOUTIQUE)
     if _est_ls(d):
-        avion = (d.get("transport") or "") == "avion"
+        t = _tr(d)
         m_bat = ("Ia ora na %s %s\nVos colis sont partis %s.\n%s\nSuivi et photos : %s\nMāuruuru ! — %s · %s") % (
-            prenom, "✈️" if avion else "🚢", "par avion" if avion else "par bateau",
+            prenom, t["ico"], t["par"],
             "\n".join("• %s : %s" % kv for kv in _donnees_colis(d)), lien, NOM_BOUTIQUE, TEL_BOUTIQUE)
         m_prep = ("Ia ora na %s 📦\nNous avons bien vos achats : nous préparons leur envoi%s.\n"
                   "Suivez votre colis ici : %s\n— %s · %s") % (
@@ -1129,9 +1143,8 @@ def api_facture_ls(lid):
     except Exception:
         frais = 0
     if frais:
-        av = (l.get("transport") or "") == "avion"
         detail = str((d.get("frais") or {}).get("detail") or "").strip()[:120]
-        lignes.append({"designation": ("Frais de livraison par %s" % ("avion" if av else "bateau"))
+        lignes.append({"designation": ("Frais de livraison %s" % _tr(l)["frais"])
                        + ((" — " + detail) if detail else ""), "qte": 1, "prix": frais, "taux": 13})
     if not lignes or not sum(x["prix"] * x["qte"] for x in lignes):
         return jsonify({"ok": False, "message": "Ajoute au moins un achat avec son prix, ou les frais de livraison"}), 400
