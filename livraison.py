@@ -177,6 +177,11 @@ def init_tables():
         c.execute("""CREATE TABLE IF NOT EXISTS livraison_journal (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             livraison_id INTEGER, le TEXT, qui TEXT, quoi TEXT, type TEXT)""")
+        # 🔁 22/12 (Maeva) : retours / échanges de jeux (souvent pendant une livraison sur place)
+        c.execute("""CREATE TABLE IF NOT EXISTS livraison_retours (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, livraison_id INTEGER,
+            rendus TEXT, echange TEXT, motif TEXT, difference INTEGER DEFAULT 0, note TEXT,
+            statut TEXT DEFAULT 'demande', cree_le TEXT, cree_par TEXT, maj_le TEXT, maj_par TEXT)""")
         c.execute("""CREATE TABLE IF NOT EXISTS livraison_reglages (
             cle TEXT PRIMARY KEY, valeur TEXT)""")
     os.makedirs(PHOTOS_DIR, exist_ok=True)
@@ -444,6 +449,19 @@ def _dossier(c, lid, pour_client=False, hote=None):
     d["libelle"] = _libelle(d)
     d["livraison_seule"] = _est_ls(d)
     d["colis"] = [{"k": k, "v": v} for k, v in _donnees_colis(d)] if _est_ls(d) else []
+    d["retours"] = []
+    try:
+        for r in c.execute("SELECT * FROM livraison_retours WHERE livraison_id=? ORDER BY id", (lid,)):
+            r = dict(r)
+            r["rendus"] = json.loads(r["rendus"] or "[]")
+            r["echange"] = json.loads(r["echange"] or "[]")
+            r["libelle"] = RETOUR_LIB.get(r["statut"], r["statut"])
+            if pour_client:
+                for k in ("note", "cree_par", "maj_par"):
+                    r.pop(k, None)
+            d["retours"].append(r)
+    except sqlite3.Error:
+        pass
     d["facture"] = None
     if d.get("facture_id"):
         try:
@@ -654,6 +672,8 @@ def api_detail(lid):
     if not d:
         return jsonify({"ok": False, "message": "Commande introuvable"}), 404
     d["messages"] = _messages(d)
+    if d.get("retours"):
+        d["messages"]["retour"] = _message_retour(d, d["retours"][-1])
     d["wa_client"] = _numero_whatsapp(d.get("telephone"))
     return jsonify({"ok": True, "commande": d})
 
@@ -1186,6 +1206,92 @@ def api_facture_ls(lid):
         dos = _dossier(c, lid)
     dos["facture_email"] = part
     return jsonify({"ok": True, "commande": dos, "url": "/facturation?doc=%d" % did, "numero": num})
+
+
+# 🔁 22/12 (Maeva) : « quand on fait une livraison sur place, des clients nous demandent de
+#    changer les jeux — un retour ». Sur la fiche : ce que le client REND, ce qu'on lui DONNE à la
+#    place, le motif, la différence à payer / à rembourser, puis 3 étapes :
+#       Retour demandé  →  Jeux récupérés  →  Échange terminé
+RETOUR_STATUTS = ["demande", "recupere", "termine"]
+RETOUR_LIB = {"demande": "Retour demandé", "recupere": "Jeux récupérés", "termine": "Échange terminé",
+              "annule": "Retour annulé"}
+RETOUR_MOTIFS = ["Le client veut d'autres jeux", "Mauvais jeu livré", "Jeu abîmé", "Erreur de quantité", "Autre"]
+
+
+def _lignes_retour(txt):
+    return [{"qte": q, "designation": n} for q, n in _analyser_articles(txt or "")][:40]
+
+
+def _message_retour(d, r):
+    prenom = (d.get("client") or "").split(" ")[0] or "Bonjour"
+    rend = "\n".join("• %s %s" % (x["qte"], x["designation"]) for x in r["rendus"]) or "—"
+    ech = "\n".join("• %s %s" % (x["qte"], x["designation"]) for x in r["echange"])
+    diff = int(r.get("difference") or 0)
+    txt = "Ia ora na %s 🔁\nVotre échange est noté (%s).\nVous nous rendez :\n%s" % (prenom, r["libelle"], rend)
+    if ech:
+        txt += "\nNous vous donnons :\n%s" % ech
+    if diff > 0:
+        txt += "\nReste à payer : %s F" % format(diff, ",").replace(",", " ")
+    elif diff < 0:
+        txt += "\nNous vous rendons : %s F" % format(-diff, ",").replace(",", " ")
+    txt += "\nSuivi : %s\n— %s · %s" % (d["lien"], NOM_BOUTIQUE, TEL_BOUTIQUE)
+    return txt
+
+
+@bp.route("/livraison/api/commandes/<int:lid>/retours", methods=["POST"])
+@_equipe_requise
+def api_retour_creer(lid):
+    d = request.get_json(force=True, silent=True) or {}
+    rendus = _lignes_retour(d.get("rendus"))
+    if not rendus:
+        return jsonify({"ok": False, "message": "Indique au moins un jeu que le client rend"}), 400
+    echange = _lignes_retour(d.get("echange"))
+    try:
+        diff = int(str(d.get("difference") or "0").replace(" ", ""))
+    except Exception:
+        diff = 0
+    motif = (d.get("motif") or "").strip()[:80] or RETOUR_MOTIFS[0]
+    with _db() as c:
+        if not c.execute("SELECT 1 FROM livraisons WHERE id=?", (lid,)).fetchone():
+            return jsonify({"ok": False}), 404
+        c.execute("INSERT INTO livraison_retours (livraison_id, rendus, echange, motif, difference, note, statut,"
+                  " cree_le, cree_par, maj_le, maj_par) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                  (lid, json.dumps(rendus, ensure_ascii=False), json.dumps(echange, ensure_ascii=False), motif, diff,
+                   (d.get("note") or "").strip()[:300], "demande", _maintenant(), _qui(), _maintenant(), _qui()))
+        _journal(c, lid, "🔁 Retour demandé — rend %s%s (%s)" % (
+            ", ".join("%s %s" % (x["qte"], x["designation"]) for x in rendus),
+            (" · contre " + ", ".join("%s %s" % (x["qte"], x["designation"]) for x in echange)) if echange else "",
+            motif), "retour")
+        c.execute("UPDATE livraisons SET maj_le=? WHERE id=?", (_maintenant(), lid))
+        dos = _dossier(c, lid)
+    dos["messages"] = _messages(dos)
+    dos["messages"]["retour"] = _message_retour(dos, dos["retours"][-1])
+    dos["wa_client"] = _numero_whatsapp(dos.get("telephone"))
+    return jsonify({"ok": True, "commande": dos})
+
+
+@bp.route("/livraison/api/retours/<int:rid>", methods=["POST"])
+@_equipe_requise
+def api_retour_statut(rid):
+    d = request.get_json(force=True, silent=True) or {}
+    st = d.get("statut")
+    if st not in RETOUR_STATUTS + ["annule"]:
+        return jsonify({"ok": False}), 400
+    with _db() as c:
+        r = c.execute("SELECT livraison_id FROM livraison_retours WHERE id=?", (rid,)).fetchone()
+        if not r:
+            return jsonify({"ok": False}), 404
+        lid = r["livraison_id"]
+        c.execute("UPDATE livraison_retours SET statut=?, maj_le=?, maj_par=? WHERE id=?",
+                  (st, _maintenant(), _qui(), rid))
+        _journal(c, lid, "🔁 " + RETOUR_LIB[st], "retour")
+        dos = _dossier(c, lid)
+    dos["messages"] = _messages(dos)
+    rr = [x for x in dos["retours"] if x["id"] == rid]
+    if rr:
+        dos["messages"]["retour"] = _message_retour(dos, rr[0])
+    dos["wa_client"] = _numero_whatsapp(dos.get("telephone"))
+    return jsonify({"ok": True, "commande": dos})
 
 
 @bp.route("/livraison/api/reglages", methods=["POST"])
