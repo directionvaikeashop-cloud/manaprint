@@ -542,6 +542,7 @@ function rendreLivraison(celebrer) {
       ${manque && c.statut === 'preparee' ? `<p class="c-ref" style="margin-top:8px">💡 Au dépôt, ajoute le n° de ${tr(c).ref} (bouton Modifier) : le client le reçoit avec ses données.</p>` : ''}
       ${c.articles.length && !(c.articles.length === 1 && c.articles[0].designation === 'colis') ? `<div style="margin-top:10px">${c.articles.map(a => `<div class="art ok"><span class="qte">${esc(a.qte)}</span><span class="des"><span class="nm">${esc(a.designation)}</span></span></div>`).join('')}</div>` : ''}
     </section>
+${blocRetours(c)}
     <section class="bloc"><h3>🧾 Facture</h3>
       ${c.facture ? `<div style="font-size:14px">Facture <b>${esc(c.facture.numero)}</b> · ${Number(c.facture.total || 0).toLocaleString('fr-FR').replace(/\s/g,' ')} F TTC · ${esc(STATUT_FAC[c.facture.statut] || c.facture.statut)}</div>
         <a class="gros" style="display:block;text-align:center;text-decoration:none;margin-top:8px;background:var(--lagon-f)" href="${esc(c.facture.url)}" target="_blank" rel="noopener">Ouvrir dans MANA DEVIS</a>`
@@ -562,6 +563,53 @@ function rendreLivraison(celebrer) {
   </div>`;
   brancherDetail(c, f);
   const bf = $('#bfacls', f); if (bf) bf.onclick = factureLivraison;
+  const br = $('#bret', f); if (br) br.onclick = nouveauRetour;
+  f.querySelectorAll('[data-rs]').forEach(x => x.onclick = async () => {
+    if (x.dataset.rs === 'annule' && !confirm('Annuler ce retour ?')) return;
+    try { const d = await api('/livraison/api/retours/' + x.dataset.r, {method:'POST', body: JSON.stringify({statut: x.dataset.rs})}); garder(d.commande); toast('🔁 ' + ({recupere:'Jeux récupérés', termine:'Échange terminé ✓', annule:'Retour annulé'})[x.dataset.rs]); }
+    catch(err) { toast(err.message); }
+  });
+}
+/* 🔁 22/12 : retours / échanges de jeux */
+const RET_ETAPES = [['demande','Demandé'],['recupere','Récupérés'],['termine','Terminé']];
+function blocRetours(c) {
+  const rs = c.retours || [];
+  const m = c.messages || {};
+  const ligs = l => l.map(x => esc(x.qte) + ' ' + esc(x.designation)).join(' · ');
+  const fmt = n => Number(Math.abs(n)).toLocaleString('fr-FR').replace(/\s/g, ' ');
+  return `<section class="bloc"><h3>🔁 Retour / échange ${rs.length ? `<span class="chip" style="background:var(--lagon-c);color:var(--lagon-f)">${rs.length}</span>` : ''}</h3>
+    ${rs.map(r => {
+      const idx = RET_ETAPES.findIndex(e => e[0] === r.statut);
+      return `<div style="border:1px solid var(--ligne);border-radius:12px;padding:10px 12px;margin-bottom:10px;${r.statut === 'annule' ? 'opacity:.5' : ''}">
+        <div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(r.libelle)}</b><small class="c-ref">${esc(r.cree_le)}</small></div>
+        ${r.statut !== 'annule' ? `<div class="etapes" style="margin:8px 0">${RET_ETAPES.map((e, i) => `<div class="etape ${i <= idx ? 'fait' : ''}"><i></i>${e[1]}</div>`).join('')}</div>` : ''}
+        <div style="font-size:14px">↩️ <b>Rend :</b> ${ligs(r.rendus)}</div>
+        ${r.echange.length ? `<div style="font-size:14px">🎁 <b>Reçoit :</b> ${ligs(r.echange)}</div>` : ''}
+        <div class="c-ref">Motif : ${esc(r.motif)}${r.difference ? (r.difference > 0 ? ' · reste à payer ' + fmt(r.difference) + ' F' : ' · à rembourser ' + fmt(r.difference) + ' F') : ''}${r.note ? ' · ' + esc(r.note) : ''}</div>
+        ${r.statut === 'demande' ? `<div class="ligne2" style="margin-top:8px"><button class="gros" data-r="${r.id}" data-rs="recupere">📥 Jeux récupérés</button><button class="leger" data-r="${r.id}" data-rs="annule">Annuler</button></div>` : ''}
+        ${r.statut === 'recupere' ? `<button class="gros vert" style="margin-top:8px" data-r="${r.id}" data-rs="termine">✅ Échange terminé</button>` : ''}
+      </div>`; }).join('')}
+    ${rs.length && m.retour ? `<a class="gros wa" style="display:block;text-align:center;text-decoration:none;margin-bottom:8px" target="_blank" rel="noopener" href="${esc(wa(c.wa_client, m.retour))}">📲 Envoyer le récap de l'échange au client</a>` : ''}
+    <button class="leger" id="bret" style="width:100%">＋ Nouveau retour / échange</button>
+  </section>`;
+}
+function nouveauRetour() {
+  const c = etat.ouverte;
+  const motifs = ["Le client veut d'autres jeux", 'Mauvais jeu livré', 'Jeu abîmé', 'Erreur de quantité', 'Autre'];
+  feuilleForm('🔁 Retour / échange · ' + c.client, `
+    <label class="ch">↩️ Jeux que le client REND * — une ligne par jeu
+      <textarea id="f-rendus" required placeholder="2 x OHANA 75 · 10 boules 25 feuilles&#10;1 x KEA 25 feuilles"></textarea></label>
+    <label class="ch">🎁 Jeux qu'on lui DONNE à la place — une ligne par jeu (vide = simple retour)
+      <textarea id="f-ech" placeholder="2 x LOVER 25 feuilles&#10;1 x NOËL 6 25 feuilles"></textarea></label>
+    <label class="ch">Motif<select id="f-motif">${motifs.map(m => `<option>${esc(m)}</option>`).join('')}</select></label>
+    <div class="deux"><label class="ch">Différence (F)<input id="f-diff" inputmode="numeric" placeholder="0"></label>
+    <label class="ch">Sens<select id="f-sens"><option value="1">Le client paie</option><option value="-1">On lui rembourse</option></select></label></div>
+    <label class="ch">Note pour l'équipe<input id="f-rnote" placeholder="à récupérer à la prochaine tournée…"></label>`,
+    async () => {
+      const diff = (parseInt(String(v('f-diff')).replace(/\s/g, ''), 10) || 0) * (parseInt(v('f-sens'), 10) || 1);
+      const d = await api('/livraison/api/commandes/' + c.id + '/retours', {method:'POST', body: JSON.stringify({rendus: v('f-rendus'), echange: v('f-ech'), motif: v('f-motif'), difference: diff, note: v('f-rnote')})});
+      toast('🔁 Retour enregistré', 'vert'); garder(d.commande);
+    });
 }
 async function factureLivraison() {
   const c = etat.ouverte;
