@@ -1073,6 +1073,13 @@ def _au_demarrage(state):
             state.app.register_blueprint(_rames.bp)
     except Exception as _e_r:
         print("[RAMES] non branché :", repr(_e_r))
+    # 🎨 22/12 : MANA PRINT STUDIO by TUKEA (manaprint.app/studio)
+    try:
+        import studio as _studio
+        if "studio" not in state.app.blueprints:
+            state.app.register_blueprint(_studio.bp)
+    except Exception as _e_s:
+        print("[STUDIO] non branché :", repr(_e_s))
     import threading
     import time as _t
 
