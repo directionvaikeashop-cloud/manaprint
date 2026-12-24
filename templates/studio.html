@@ -20,7 +20,7 @@ button{cursor:pointer}
 </head>
 <body>
 {% if not connecte %}
-<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#2a0b4a;padding:20px"><form id="flog" style="background:#fff;color:#22093b;border-radius:20px;padding:26px;width:min(400px,100%)"><div style="font:800 26px Outfit,sans-serif;color:#7b00d4">MANA PRINT STUDIO</div><div style="color:#6d5a85;margin-bottom:14px">by TUKEA · l'atelier de création de vos jeux</div><label style="font-weight:700">Votre code partenaire<input id="lc" required autocomplete="off" style="display:block;width:100%;margin-top:6px;font-size:18px;padding:12px;border:1.5px solid #e6d6f5;border-radius:10px;text-transform:uppercase"></label><button style="margin-top:14px;width:100%;padding:14px;border:0;border-radius:12px;background:linear-gradient(135deg,#7b00d4,#d63cff 60%,#ff2fd0);color:#fff;font-weight:800;font-size:17px">Entrer dans l'atelier</button><p id="lerr" style="color:#c0264b;font-weight:700"></p><p style="font-size:13px;color:#6d5a85">Équipe TUKEA : connectez-vous d'abord sur <a href="/rames">Rames MANAPRINT</a>, puis revenez ici.</p></form></div>
+<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#2a0b4a;padding:20px"><form id="flog" style="background:#fff;color:#22093b;border-radius:20px;padding:26px;width:min(400px,100%)"><div style="font:800 26px Outfit,sans-serif;color:#7b00d4">MANA PRINT STUDIO</div><div style="color:#6d5a85;margin-bottom:14px">by TUKEA · l'atelier de création de vos jeux</div><label style="font-weight:700">Votre code partenaire<input id="lc" required autocomplete="off" style="display:block;width:100%;margin-top:6px;font-size:18px;padding:12px;border:1.5px solid #e6d6f5;border-radius:10px;text-transform:uppercase"></label><button style="margin-top:14px;width:100%;padding:14px;border:0;border-radius:12px;background:linear-gradient(135deg,#7b00d4,#d63cff 60%,#ff2fd0);color:#fff;font-weight:800;font-size:17px">Entrer dans l'atelier</button><p id="lerr" style="color:#c0264b;font-weight:700"></p><p style="font-size:13px;color:#6d5a85">Équipe TUKEA : connectez-vous d'abord sur <a href="/rames">Rames MANAPRINT</a>, puis revenez ici.</p><p style="font-size:13px"><a href="/studio/manuel" target="_blank">📖 Lire le manuel d'utilisation</a></p></form></div>
 <script>document.getElementById('flog').onsubmit=async e=>{e.preventDefault();const r=await fetch('/api/partenaire/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:document.getElementById('lc').value})});const d=await r.json().catch(()=>({}));if(d.ok)location.reload();else document.getElementById('lerr').textContent=d.message||'Code inconnu';};</script>
 {% else %}
 
@@ -45,6 +45,7 @@ header .hb.p{background:linear-gradient(135deg,#7b00d4,#d63cff 60%,#ff2fd0);bord
     <button class="hb" id="bSave">💾 Enregistrer</button>
     <button class="hb" id="bPdf">📐 Aperçu taille réelle</button>
     <button class="hb p" id="bProd">✅ Valider &amp; produire</button>
+    <a class="hb" href="/studio/manuel" target="_blank" rel="noopener" style="text-decoration:none">❓ Manuel</a>
     {% if admin %}<button class="hb" id="bAdmin">🛡 Admin</button>{% endif %}
     <span id="etat"></span>
     <a href="/studio/deconnexion" class="hb" style="text-decoration:none" title="{{ nom }}">👤 {{ nom }}</a>
@@ -791,7 +792,7 @@ $('#bProd').onclick = () => { ouvrir('#vProd'); $('#qte').innerHTML = MOI.quanti
 function majPrix() {
   const q = $('#qte').value === 'autre' ? +$('#qteA').value || 0 : +$('#qte').value;
   $('#qteA').style.display = $('#qte').value === 'autre' ? '' : 'none';
-  $('#prix').textContent = MOI.prix ? `${q} feuilles × ${MOI.prix} F = ${(q * MOI.prix).toLocaleString('fr-FR')} F, sur la facture du mois (compté au 1er téléchargement)` : `${q} feuilles · production TUKEA (gratuite)`;
+  $('#prix').textContent = MOI.prix ? `${q} feuilles × ${String(MOI.prix).replace('.', ',')} F = ${(q * MOI.prix).toLocaleString('fr-FR')} F, sur la facture du mois (compté au 1er téléchargement). Ces 0,5 F couvrent les frais que TUKEA paie chaque mois pour garder le Studio prêt : serveurs, stockage de vos jeux, moteur de tirage et de PDF, QR reliés au caller, mises à jour.` : `${q} feuilles · production TUKEA (gratuite)`;
 }
 $('#qte').onchange = majPrix; $('#qrp').onchange = valider; $('#qteA').oninput = majPrix;
 $('#bEch').onclick = async () => {
