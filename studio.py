@@ -35,6 +35,9 @@ _VERROU = threading.Lock()
 QUANTITES = [25, 100, 500, 1500]
 MAX_FEUILLES = 3000
 MAX_PROTO = 8 * 1024 * 1024        # 8 Mo par prototype (images comprises)
+# 23/12 (Maeva) : « dans cet atelier il ne paye pas 1 franc la feuille, 0,5 franc » — la création vient
+# du partenaire, TUKEA ne facture que la fabrication (tirage, séries, QR, PDF prêt à imprimer).
+PRIX_FEUILLE_STUDIO = 0.5
 
 
 def _r():
@@ -165,6 +168,12 @@ def page():
     return render_template("studio.html", connecte=True, nom=nom, admin=admin)
 
 
+@bp.route("/studio/manuel")
+def manuel():
+    """📖 23/12 : le manuel d'utilisation, intégré au Studio (ouvert à tous, sans connexion)."""
+    return render_template("studio_manuel.html")
+
+
 @bp.route("/studio/deconnexion")
 def deconnexion():
     from flask import session, redirect
@@ -179,7 +188,7 @@ def api_moi():
     if not proprio:
         return jsonify({"ok": False}), 403
     return jsonify({"ok": True, "nom": nom, "admin": admin, "droits": _droits(proprio), "quantites": QUANTITES,
-                    "prix": 0 if admin else _r().PRIX_FEUILLE_PARTENAIRE})
+                    "prix": 0 if admin else PRIX_FEUILLE_STUDIO})
 
 
 # ─────────────────────────── projets + versions (phase 2) ───────────────────────────
@@ -429,7 +438,7 @@ def api_produire():
                         " VALUES (?,?,?,?,?,?,?,?,?,?)",
                         (datetime.now().isoformat(timespec="seconds"), nom, "studio:%d" % pid, "STUDIO · " + p["nom"] + ((" — " + p["_perso"]) if p.get("_perso") else ""),
                          "nb" if nbv else "multi", feuilles, s0, s0 + feuilles * par - 1, part,
-                         (_r().PRIX_FEUILLE_PARTENAIRE if part else None)))
+                         (PRIX_FEUILLE_STUDIO if part else None)))
         tid = cur.lastrowid
         _journal(c, nom, pid, "🖨️ Production de %d feuilles (%s) lancée" % (feuilles, "N&B" if nbv else "couleur"))
     with _VERROU:
@@ -545,7 +554,7 @@ def api_demande_traits_fins(pid):
         "Ia ora na,\n\n%s demande un dessin refait en traits fins pour son prototype « %s ».\n\n"
         "Pour le traiter : manaprint.app/studio → 🛡 Admin → « Dessins à refaire »\n"
         "  1. ⬇ Maquette : télécharger son image\n"
-        "  2. refaire le dessin dans Canva\n"
+        "  2. refaire le dessin en traits fins\n"
         "  3. ⬆ Déposer le dessin refait : il arrive directement dans son projet\n\n"
         "MANA PRINT STUDIO by TUKEA" % (nom, projet)), daemon=True).start()
     return jsonify({"ok": True, "id": cur.lastrowid})
