@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MANA PRINT STUDIO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6eefc,#160726);--pan:light-dark(#ffffff,#22103a);--ink:light-dark(#22093b,#f3e8ff);--mut:light-dark(#6d5a85,#b9a3d4);--li:light-dark(#e6d6f5,#3a2358);--m:#7b00d4;--m2:#d63cff;--rose:#ff2fd0;--deep:#2a0b4a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--m2);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+{% if not connecte %}
+<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#2a0b4a;padding:20px"><form id="flog" style="background:#fff;color:#22093b;border-radius:20px;padding:26px;width:min(400px,100%)"><div style="font:800 26px Outfit,sans-serif;color:#7b00d4">MANA PRINT STUDIO</div><div style="color:#6d5a85;margin-bottom:14px">by TUKEA · l'atelier de création de vos jeux</div><label style="font-weight:700">Votre code partenaire<input id="lc" required autocomplete="off" style="display:block;width:100%;margin-top:6px;font-size:18px;padding:12px;border:1.5px solid #e6d6f5;border-radius:10px;text-transform:uppercase"></label><button style="margin-top:14px;width:100%;padding:14px;border:0;border-radius:12px;background:linear-gradient(135deg,#7b00d4,#d63cff 60%,#ff2fd0);color:#fff;font-weight:800;font-size:17px">Entrer dans l'atelier</button><p id="lerr" style="color:#c0264b;font-weight:700"></p><p style="font-size:13px;color:#6d5a85">Équipe TUKEA : connectez-vous d'abord sur <a href="/rames">Rames MANAPRINT</a>, puis revenez ici.</p></form></div>
+<script>document.getElementById('flog').onsubmit=async e=>{e.preventDefault();const r=await fetch('/api/partenaire/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:document.getElementById('lc').value})});const d=await r.json().catch(()=>({}));if(d.ok)location.reload();else document.getElementById('lerr').textContent=d.message||'Code inconnu';};</script>
+{% else %}
+
+<style>
+header{background:var(--deep);color:#fff;display:flex;align-items:center;gap:14px;padding:8px 14px;flex-wrap:wrap;border-bottom:4px solid transparent;border-image:repeating-linear-gradient(90deg,#d63cff 0 14px,#ff2fd0 14px 28px,#fbe7ff 28px 42px) 4}
+.marque{font:800 21px/1 Outfit,sans-serif;letter-spacing:.02em;white-space:nowrap}
+.marque small{font:600 12px Inter;color:#e8b8ff;margin-left:6px}
+#nom{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-radius:9px;padding:7px 10px;color:#fff;width:200px;font-weight:600}
+header .g{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-left:auto}
+header select,header .hb{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);color:#fff;border-radius:9px;padding:7px 10px;min-height:38px}
+header select option{color:#22093b}
+header .hb.p{background:linear-gradient(135deg,#7b00d4,#d63cff 60%,#ff2fd0);border:0;font-weight:700}
+#etat{font-size:12px;color:#e8b8ff;white-space:nowrap}
+</style>
+<header>
+  <div class="marque">MANA PRINT STUDIO<small>by TUKEA</small></div>
+  <input id="nom" aria-label="Nom du jeu" value="NOUVEAU JEU">
+  <div class="g">
+    <select id="fmt" aria-label="Format"><option value="A4">A4</option><option value="A3">A3</option></select>
+    <select id="ori" aria-label="Orientation"><option value="p">Portrait</option><option value="l">Paysage</option></select>
+    <button class="hb" id="bProj">📁 Mes projets</button>
+    <button class="hb" id="bSave">💾 Enregistrer</button>
+    <button class="hb" id="bPdf">📐 Aperçu taille réelle</button>
+    <button class="hb p" id="bProd">✅ Valider &amp; produire</button>
+    {% if admin %}<button class="hb" id="bAdmin">🛡 Admin</button>{% endif %}
+    <span id="etat"></span>
+    <a href="/studio/deconnexion" class="hb" style="text-decoration:none" title="{{ nom }}">👤 {{ nom }}</a>
+  </div>
+</header>
+
+<style>
+main{flex:1;display:grid;grid-template-columns:76px minmax(0,1fr) 290px;min-height:0}
+.outils{background:var(--pan);border-right:1px solid var(--li);display:flex;flex-direction:column;gap:4px;padding:8px 6px;overflow:auto}
+.outils button{border:0;background:none;border-radius:12px;padding:8px 2px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600;color:var(--ink);min-height:56px}
+.outils button:hover,.outils button.on{background:color-mix(in srgb,var(--m) 14%,transparent);color:var(--m)}
+.outils .ic{font-size:22px;line-height:1}
+.outils hr{border:0;border-top:1px solid var(--li);margin:4px 6px;width:auto}
+#zone{position:relative;overflow:auto;background:light-dark(#ece0f7,#10051c);touch-action:none}
+#feuille{display:block;margin:28px auto;background:#fff;box-shadow:0 10px 40px rgba(42,11,74,.25)}
+.barre{position:sticky;left:12px;bottom:12px;display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--pan);border:1px solid var(--li);border-radius:12px;padding:5px 8px;font-size:13px;margin:0 0 12px 12px;box-shadow:0 4px 16px rgba(42,11,74,.15)}
+.barre button{border:0;background:none;border-radius:8px;min-width:34px;min-height:34px;font-weight:700}
+.barre button:hover{background:color-mix(in srgb,var(--m) 14%,transparent)}
+.barre label{display:flex;gap:4px;align-items:center;color:var(--mut)}
+</style>
+<main>
+  <nav class="outils" aria-label="Outils">
+    <button data-add="bulle"><span class="ic">◯</span>Bulle</button>
+    <button data-add="texte"><span class="ic">T</span>Texte</button>
+    <button data-add="rect"><span class="ic">▭</span>Rectangle</button>
+    <button data-add="rond"><span class="ic">⬭</span>Ovale</button>
+    <button data-add="losange"><span class="ic">◇</span>Losange</button>
+    <button data-add="triangle"><span class="ic">△</span>Triangle</button>
+    <button data-add="etoile"><span class="ic">☆</span>Étoile</button>
+    <button data-add="coeur"><span class="ic">♡</span>Cœur</button>
+    <button data-add="ligne"><span class="ic">╱</span>Ligne</button>
+    <button data-add="libre"><span class="ic">✦</span>Case libre</button>
+    <button data-add="qr"><span class="ic">▦</span>QR</button>
+    <button data-add="serie"><span class="ic">№</span>N° série</button>
+    <button id="bImg"><span class="ic">🖼</span>Image</button>
+    <button id="bMaq" title="Importer ta maquette (PNG, JPG ou PDF)" style="background:linear-gradient(135deg,#7b00d4,#ff2fd0);color:#fff;border-radius:10px"><span class="ic">📥</span>Maquette</button>
+    <hr>
+    <button id="bGrille"><span class="ic">⊞</span>Grille de bulles</button>
+    <input type="file" id="fImg" accept="image/png,image/jpeg,image/webp" hidden>
+    <input type="file" id="fMaq" accept="image/png,image/jpeg,image/webp,application/pdf" hidden>
+  </nav>
+
+  <div id="zone">
+    <svg id="feuille" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div class="barre">
+      <button id="zM" aria-label="Dézoomer">−</button><span id="zV">100 %</span><button id="zP" aria-label="Zoomer">+</button>
+      <button id="zF" title="Ajuster à l'écran">⤢</button>
+      <label><input type="checkbox" id="aim" checked> Grille magnétique</label>
+      <select id="pas" aria-label="Pas de la grille"><option value="0.5">0,5 mm</option><option value="1" selected>1 mm</option><option value="2.5">2,5 mm</option><option value="5">5 mm</option></select>
+      <button id="bUndo" title="Annuler (Ctrl+Z)">↶</button><button id="bRedo" title="Rétablir (Ctrl+Y)">↷</button>
+    </div>
+  </div>
+
+<style>
+aside{background:var(--pan);border-left:1px solid var(--li);overflow:auto;padding:12px 14px 30px}
+aside h2{font:700 15px Outfit,sans-serif;margin:14px 0 8px;color:var(--m)}
+aside h2:first-child{margin-top:2px}
+.ch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ch label,.ch1 label{display:flex;flex-direction:column;font-size:12px;color:var(--mut);gap:3px}
+.ch1{display:grid;gap:8px;margin-top:8px}
+aside input,aside select,.boite input:not([type=checkbox]),.boite select{border:1px solid var(--li);background:var(--bg);border-radius:9px;padding:7px 8px;font-size:15px;min-height:38px;width:100%}
+aside input[type=color]{padding:2px;height:38px}
+.rang{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.rang button{border:1px solid var(--li);background:var(--bg);border-radius:9px;min-height:36px;min-width:36px;padding:4px 8px;font-size:13px;font-weight:600}
+.rang button:hover{border-color:var(--m);color:var(--m)}
+.rang button.dan{color:#c0264b}
+.vide{color:var(--mut);font-size:13px;background:var(--bg);border-radius:12px;padding:12px}
+.grp{display:flex;align-items:center;gap:6px;border:1px solid var(--li);border-radius:10px;padding:6px 8px;margin-bottom:6px;font-size:13px}
+.grp i{width:14px;height:14px;border-radius:50%;flex:none}
+.grp input{min-height:30px;padding:3px 6px;font-size:13px}
+.grp b{flex:1}
+.couls{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.couls button{width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--li);padding:0}
+.aide{font-size:12px;color:var(--mut);margin-top:16px;line-height:1.5}
+</style>
+  <aside aria-label="Propriétés">
+    <div id="props"></div>
+    <h2>Groupes de numéros</h2>
+    <div id="groupes"></div>
+    <div class="rang"><button id="gAdd">＋ Groupe</button><button id="gSet">Mettre la sélection dans…</button></div>
+    <p class="aide">Raccourcis : glisser pour déplacer · Maj+clic ou cadre pour sélectionner plusieurs · flèches = 1 mm (Maj = 5 mm) · Ctrl+D dupliquer · Ctrl+C / Ctrl+V · Suppr · Ctrl+Z / Ctrl+Y.<br>Les numéros affichés dans les bulles sont un exemple tiré dans la plage du groupe : le vrai tirage se fera par le moteur TUKEA.</p>
+  </aside>
+</main>
+
+<style>
+.voile{position:fixed;inset:0;background:rgba(22,7,38,.55);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
+.voile.on{display:flex}
+.boite{background:var(--pan);border-radius:18px;padding:18px 20px;width:min(460px,100%);max-height:86vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.boite h3{font:800 20px Outfit,sans-serif;margin:0 0 12px;color:var(--m)}
+.boite .pied{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+.boite .pied button{border:1px solid var(--li);background:var(--bg);border-radius:10px;min-height:42px;padding:0 16px;font-weight:700}
+.boite .pied .p{background:var(--m);color:#fff;border:0}
+.proj{display:flex;gap:8px;align-items:center;border:1px solid var(--li);border-radius:12px;padding:8px 10px;margin-bottom:6px}
+.proj b{flex:1}
+.proj small{color:var(--mut)}
+.proj button{border:1px solid var(--li);background:var(--bg);border-radius:8px;min-height:34px;padding:0 10px;font-size:13px}
+.err,.okv,.avv{border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:14px}.err{background:#fde7ec;color:#8a1532}.okv{background:#e8f7ee;color:#17673a}.avv{background:#fff4d6;color:#7a5200}.err ul,.avv ul{margin:6px 0 0;padding-left:18px}
+.btnp{background:var(--m);color:#fff;border-radius:8px;padding:7px 12px;text-decoration:none;font-weight:700;font-size:13px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--deep);color:#fff;padding:10px 18px;border-radius:12px;font-weight:600;opacity:0;transition:opacity .25s;pointer-events:none;z-index:30}
+#toast.on{opacity:1}
+@media(max-width:900px){main{grid-template-columns:62px minmax(0,1fr)}aside{position:fixed;right:0;top:auto;bottom:0;left:0;max-height:42vh;border-left:0;border-top:1px solid var(--li);z-index:5}#nom{width:140px}}
+</style>
+<div class="voile" id="vGrille"><div class="boite">
+  <h3>⊞ Grille de bulles</h3>
+  <div class="ch">
+    <label>Colonnes<input id="gC" type="number" min="1" max="30" value="5"></label>
+    <label>Lignes<input id="gL" type="number" min="1" max="30" value="5"></label>
+    <label>Diamètre (mm)<input id="gD" type="number" step="0.5" value="12.5"></label>
+    <label>Écart entre colonnes (mm)<input id="gE" type="number" step="0.5" value="1.5"></label>
+    <label>Écart entre lignes (mm)<input id="gEV" type="number" step="0.5" value="1.5"></label>
+    <label>Départ X (mm)<input id="gX" type="number" step="0.5" value="20"></label>
+    <label>Départ Y (mm)<input id="gY" type="number" step="0.5" value="30"></label>
+  </div>
+  <div class="ch1"><label>Groupe<select id="gG"></select></label>
+  <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="gBingo" style="width:auto;min-height:0"> Une colonne = une lettre B I N G O (plages 1-15, 16-30…)</label>
+  <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="gSeuls" style="width:auto;min-height:0"> Chiffres seuls, sans rond, sur un petit fond blanc qui efface les chiffres d'exemple de la maquette</label></div>
+  <div class="pied"><button data-close>Annuler</button><button class="p" id="gOk">Créer la grille</button></div>
+</div></div>
+
+<div class="voile" id="vProj"><div class="boite" style="width:min(620px,100%)">
+  <h3>📁 Mes prototypes</h3>
+  <div id="lproj"></div>
+  <div class="rang"><button id="pNew">＋ Nouvelle feuille blanche</button><button id="pExp">⬇ Exporter le fichier</button><button id="pImp">⬆ Importer un fichier</button>{% if admin %}<button id="pTous">👁 Tous les partenaires</button>{% endif %}</div>
+  <input type="file" id="fJson" accept="application/json,.json" hidden>
+  <div class="pied"><button data-close>Fermer</button></div>
+</div></div>
+<div class="voile" id="vProd"><div class="boite" style="width:min(640px,100%)">
+  <h3>✅ Valider &amp; produire</h3>
+  <div id="rVal"></div>
+  <div id="zProd">
+    <div class="ch" style="margin-top:12px"><label>Quantité<select id="qte"></select></label><label>Version<select id="coul"><option value="nb">Noir &amp; blanc</option><option value="couleur">Couleur</option></select></label></div>
+    <div class="ch1"><input id="qteA" type="number" min="1" max="3000" placeholder="Nombre de feuilles" style="display:none">
+    <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="qrp" checked style="width:auto;min-height:0"> QR MANAPRINT sur chaque carton (posé tout seul dans un blanc, ou à la place d'un chiffre)</label>
+    <label>Personnalisation (facultatif) : un nom écrit juste au-dessus de chaque grille<input id="perso" maxlength="40" placeholder="ex. SEPHORA, ASSOCIATION…"></label></div>
+    <div class="avv" style="margin-top:8px"><b>Réglages TUKEA appliqués d'office</b><ul style="margin:4px 0 0"><li>chiffres noirs, 30 pt maximum</li><li>N&amp;B : grilles grises (économie d'encre), écrits et décor bien lisibles</li><li>couleur : traits de grille épaissis</li><li>numéro de page en haut à droite, près de la grille</li><li>séries jamais en double, un seul PDF prêt pour la clé USB</li></ul></div>
+    <p class="aide" id="prix"></p>
+    <div class="rang"><button id="bEch">🧪 Échantillon (2 feuilles)</button><button id="bLance" style="background:var(--m);color:#fff;border:0">🖨️ Lancer la production</button></div>
+  </div>
+  <h2 style="font:700 15px Outfit,sans-serif;color:var(--m);margin-top:16px">Mes productions</h2>
+  <div id="lprod"></div>
+  <div class="pied"><button data-close>Fermer</button></div>
+</div></div>
+<div class="voile" id="vAdmin"><div class="boite" style="width:min(680px,100%)"><h3>🛡 Administration TUKEA</h3><div id="adm"></div><div class="pied"><button data-close>Fermer</button></div></div></div>
+<div id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>{% raw %}
+{
+const $ = s => document.querySelector(s);
+const NS = 'http://www.w3.org/2000/svg';
+const PT = 0.3528;                       // 1 point = 0,3528 mm
+const FORMATS = {A4: [210, 297], A3: [297, 420]};
+const COULEURS = ['#22093b', '#7b00d4', '#d63cff', '#ff2fd0', '#e84393', '#ff7a1a', '#1e9e50', '#1f7ae0', '#d62c2c', '#888888', '#ffffff'];
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2200); };
+const uid = () => 'e' + Math.random().toString(36).slice(2, 9);
+
+/* ── le prototype : la structure de données du Studio ── */
+function protoVide() {
+  return {version: 1, nom: 'NOUVEAU JEU', format: 'A4', orientation: 'p', elements: [],
+    groupes: [{id: 'G1', nom: 'Groupe 1', plage: [1, 75], couleur: '#7b00d4'}], images: {}, maj: ''};
+}
+let P = protoVide(), sel = [], zoom = 3, histo = [], futur = [], presse = [];
+
+const dims = () => { const [w, h] = FORMATS[P.format]; return P.orientation === 'p' ? [w, h] : [h, w]; };
+const grp = id => P.groupes.find(g => g.id === id);
+// taille réelle des chiffres : celle demandée (30 pt max), réduite si 2 chiffres ne tiennent pas dans la bulle
+const tailleChiffre = e => Math.min(e.taille, e.w * 0.62 / PT);
+function exemple(e) {                    // numéro d'exemple stable dans la plage du groupe
+  const g = grp(e.groupe) || P.groupes[0] || {plage: [1, 75]};
+  let h = 0; for (const c of e.id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return g.plage[0] + h % (g.plage[1] - g.plage[0] + 1);
+}
+
+/* ── historique : annuler / rétablir ── */
+const snap = () => JSON.stringify({elements: P.elements, groupes: P.groupes});
+function memo() { histo.push(snap()); if (histo.length > 120) histo.shift(); futur = []; }
+function revenir(src, dst) {
+  if (!src.length) return;
+  dst.push(snap()); const s = JSON.parse(src.pop());
+  P.elements = s.elements; P.groupes = s.groupes; sel = sel.filter(id => P.elements.some(e => e.id === id)); tout();
+}
+
+/* ── formes : contour en points (mm), utilisé pour l'écran ET pour le PDF ── */
+function points(e) {
+  const {x, y, w, h} = e, cx = x + w / 2, cy = y + h / 2;
+  let p;
+  if (e.type === 'losange') p = [[cx, y], [x + w, cy], [cx, y + h], [x, cy]];
+  else if (e.type === 'triangle') p = [[cx, y], [x + w, y + h], [x, y + h]];
+  else if (e.type === 'etoile') { p = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 0.42 : 1; p.push([cx + Math.cos(a) * r * w / 2, cy + Math.sin(a) * r * h / 2]); } }
+  else if (e.type === 'coeur') { p = []; for (let i = 0; i < 64; i++) { const t = i / 64 * 2 * Math.PI, X = 16 * Math.sin(t) ** 3, Y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t); p.push([cx + X / 17 * w / 2, cy - (Y + 2.5) / 15.5 * h / 2]); } }
+  else return null;
+  if (e.rot) { const a = e.rot * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); p = p.map(([px, py]) => [cx + (px - cx) * c - (py - cy) * s, cy + (px - cx) * s + (py - cy) * c]); }
+  return p;
+}
+
+/* ── dessin d'un élément en SVG ── */
+function svgEl(e) {
+  const tr = e.rot ? ` transform="rotate(${e.rot} ${e.x + e.w / 2} ${e.y + e.h / 2})"` : '';
+  const st = `stroke="${e.trait}" stroke-width="${e.ep}" fill="${e.fond === 'none' ? 'none' : e.fond}"`;
+  const cx = e.x + e.w / 2, cy = e.y + e.h / 2;
+  let s = '';
+  if (e.type === 'bulle') {
+    s = `<circle cx="${cx}" cy="${cy}" r="${e.w / 2}" ${st}/>` +
+      `<text x="${cx}" y="${cy}" font-size="${tailleChiffre(e) * PT}" font-family="Inter,Arial" font-weight="700" fill="${e.chiffre}" text-anchor="middle" dominant-baseline="central">${exemple(e)}</text>`;
+  } else if (e.type === 'rect') s = `<rect x="${e.x}" y="${e.y}" width="${e.w}" height="${e.h}" rx="${e.arrondi || 0}" ${st}${tr}/>`;
+  else if (e.type === 'rond') s = `<ellipse cx="${cx}" cy="${cy}" rx="${e.w / 2}" ry="${e.h / 2}" ${st}${tr}/>`;
+  else if (e.type === 'ligne') s = `<line x1="${e.x}" y1="${cy}" x2="${e.x + e.w}" y2="${cy}" stroke="${e.trait}" stroke-width="${e.ep}"${tr}/><rect x="${e.x}" y="${e.y}" width="${e.w}" height="${e.h}" fill="transparent"${tr}/>`;
+  else if (e.type === 'texte') s = `<text x="${cx}" y="${cy}" font-size="${e.taille * PT}" font-family="${esc(e.police)}" font-weight="${e.gras ? 800 : 400}" fill="${e.fond === 'none' ? '#22093b' : e.fond}" text-anchor="middle" dominant-baseline="central"${tr}>${esc(e.texte)}</text><rect x="${e.x}" y="${e.y}" width="${e.w}" height="${e.h}" fill="transparent"${tr}/>`;
+  else if (e.type === 'libre') s = `<rect x="${e.x}" y="${e.y}" width="${e.w}" height="${e.h}" rx="${Math.min(e.w, e.h) / 2}" ${st}/><text x="${cx}" y="${cy}" font-size="${Math.min(e.w, e.h) * .42}" fill="${e.trait}" text-anchor="middle" dominant-baseline="central">✦</text>`;
+  else if (e.type === 'qr') { s = `<rect x="${e.x}" y="${e.y}" width="${e.w}" height="${e.h}" fill="#fff" stroke="#22093b" stroke-width=".3"/>`; const q = e.w / 7; for (const [a, b] of [[0, 0], [4, 0], [0, 4]]) s += `<rect x="${e.x + a * q + q * .3}" y="${e.y + b * q + q * .3}" width="${q * 2.4}" height="${q * 2.4}" fill="none" stroke="#22093b" stroke-width="${q * .5}"/>`; s += `<text x="${cx + q}" y="${cy + q}" font-size="${q * 1.3}" font-weight="700" fill="#7b00d4" text-anchor="middle" dominant-baseline="central">QR</text>`; }
+  else if (e.type === 'serie') s = `<rect x="${e.x}" y="${e.y}" width="${e.w}" height="${e.h}" fill="#fff8e1" stroke="#c99a00" stroke-width=".2" stroke-dasharray="1 .6"/><text x="${cx}" y="${cy}" font-size="${e.taille * PT}" font-weight="700" fill="#000" text-anchor="middle" dominant-baseline="central">N° 000123</text>`;
+  else if (e.type === 'image') s = `<image href="${P.images[e.img] || ''}" x="${e.x}" y="${e.y}" width="${e.w}" height="${e.h}" preserveAspectRatio="none"${tr}/>`;
+  else { const p = points(e); s = `<polygon points="${p.map(q => q.join(',')).join(' ')}" ${st}/>`; }
+  if (e.verrou) return `<g data-maquette="1" style="pointer-events:none">${s}</g>`;   // maquette verrouillée : on pose les numéros dessus
+  return `<g data-id="${e.id}" style="cursor:move">${s}</g>`;
+}
+
+/* ── la feuille ── */
+const svg = $('#feuille');
+function dessiner() {
+  const [W, H] = dims();
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.style.width = W * zoom + 'px'; svg.style.height = H * zoom + 'px';
+  let s = `<defs><pattern id="pg" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M5 0H0V5" fill="none" stroke="#efe4f8" stroke-width=".15"/></pattern></defs>`;
+  if ($('#aim').checked) s += `<rect width="${W}" height="${H}" fill="url(#pg)"/>`;
+  s += `<rect x="5" y="5" width="${W - 10}" height="${H - 10}" fill="none" stroke="#ff2fd0" stroke-width=".25" stroke-dasharray="1.5 1.5" opacity=".55"/>`;
+  s += P.elements.map(svgEl).join('');
+  if (sel.length) {
+    const b = boite(sel.map(id => P.elements.find(e => e.id === id)));
+    s += `<rect x="${b.x - .6}" y="${b.y - .6}" width="${b.w + 1.2}" height="${b.h + 1.2}" fill="none" stroke="#d63cff" stroke-width="${.8 / zoom * 3}" stroke-dasharray="2 1" pointer-events="none"/>`;
+    if (sel.length === 1) s += `<rect id="poignee" x="${b.x + b.w - 1.8}" y="${b.y + b.h - 1.8}" width="3.6" height="3.6" rx=".8" fill="#7b00d4" stroke="#fff" stroke-width=".4" style="cursor:nwse-resize"/>`;
+  }
+  if (cadre) s += `<rect x="${Math.min(cadre.x0, cadre.x1)}" y="${Math.min(cadre.y0, cadre.y1)}" width="${Math.abs(cadre.x1 - cadre.x0)}" height="${Math.abs(cadre.y1 - cadre.y0)}" fill="rgba(214,60,255,.08)" stroke="#d63cff" stroke-width=".3"/>`;
+  svg.innerHTML = s;
+  $('#zV').textContent = Math.round(zoom / 3.78 * 100) + ' %';
+}
+function boite(els) {
+  const x = Math.min(...els.map(e => e.x)), y = Math.min(...els.map(e => e.y));
+  return {x, y, w: Math.max(...els.map(e => e.x + e.w)) - x, h: Math.max(...els.map(e => e.y + e.h)) - y};
+}
+
+/* ── ajouter des éléments ── */
+function nouveau(type, o = {}) {
+  const [W, H] = dims();
+  const base = {id: uid(), type, x: W / 2 - 10, y: H / 2 - 10, w: 20, h: 20, rot: 0, trait: '#22093b', ep: 0.5, fond: 'none'};
+  const par = {
+    bulle: {w: 12.5, h: 12.5, x: W / 2 - 6.25, y: H / 2 - 6.25, ep: 0.4, fond: '#ffffff', taille: 30, chiffre: '#000000', groupe: (P.groupes[0] || {}).id},
+    texte: {w: 70, h: 14, x: W / 2 - 35, texte: P.nom || 'TITRE', taille: 28, police: 'Outfit', gras: true, fond: '#22093b'},
+    rect: {w: 60, h: 40, arrondi: 2}, rond: {w: 30, h: 30}, losange: {w: 40, h: 40}, triangle: {w: 34, h: 30},
+    etoile: {w: 30, h: 30, fond: '#ffe28a'}, coeur: {w: 30, h: 28, fond: '#ffd3ef'}, ligne: {w: 60, h: 4, ep: 0.5},
+    libre: {w: 12.5, h: 12.5, fond: '#f3e3ff', trait: '#7b00d4'}, qr: {w: 20, h: 20}, image: {w: 40, h: 40},
+    serie: {w: 26, h: 5, taille: 9, fond: '#ffffff'}
+  }[type] || {};
+  return Object.assign(base, par, o);
+}
+function ajouter(els) { memo(); P.elements.push(...els); sel = els.map(e => e.id); tout(); }
+document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => ajouter([nouveau(b.dataset.add)]));
+
+/* ── 📥 MAQUETTE : le prototype dessiné ailleurs est importé, puis le reste se fait ici ──
+   La maquette est reprise TELLE QUELLE en fond de feuille (verrouillée) ; on n'y ajoute que les numéros. */
+function maquette() { return P.elements.find(e => e.type === 'image' && e.verrou); }
+function poserMaquette(url, iw, ih) {
+  memo();
+  P.orientation = iw > ih ? 'l' : 'p'; $('#ori').value = P.orientation; ajuster();
+  const [W, H] = dims(), k = 'maq' + Date.now();
+  const r = Math.min((W - 10) / iw, (H - 10) / ih), w = iw * r, h = ih * r;   // dans la zone imprimable (marge 5 mm) : rien n'est coupé
+  P.elements = P.elements.filter(e => !(e.type === 'image' && e.verrou));
+  for (const x of Object.keys(P.images)) if (x.startsWith('maq')) delete P.images[x];
+  P.images[k] = url;
+  P.elements.unshift(nouveau('image', {img: k, x: (W - w) / 2, y: (H - h) / 2, w, h, verrou: true}));
+  sel = []; tout();
+  toast('📥 Maquette posée telle quelle. Ajoute maintenant les numéros : « ⊞ Grille de bulles » ou « Bulle ».');
+}
+function reduire(src, iw, ih) {            // ≤ 2480 px (A4 à 300 dpi) pour rester léger, sans toucher au dessin
+  const m = 2480 / Math.max(iw, ih), f = Math.min(1, m);
+  const cv = document.createElement('canvas'); cv.width = Math.round(iw * f); cv.height = Math.round(ih * f);
+  const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(src, 0, 0, cv.width, cv.height);
+  return [cv.toDataURL('image/jpeg', 0.92), cv.width, cv.height];
+}
+/* ✏️ TRAITS FINS (économie d'encre) : on garde les traits nets du dessin et on efface les ombrages,
+   hachures et aplats gris — ce sont eux qui « boivent » le toner une fois tramés. Ctrl+Z pour revenir. */
+async function traitsFins() {
+  const m = maquette(); if (!m) return;
+  toast('✏️ Traits fins en cours…');
+  const im = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = P.images[m.img]; });
+  const w = im.naturalWidth, h = im.naturalHeight, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(im, 0, 0);
+  const d = g.getImageData(0, 0, w, h), px = d.data, N = w * h, a = new Float32Array(N), t = new Float32Array(N), b = new Float32Array(N);
+  for (let i = 0; i < N; i++) a[i] = px[i * 4] * .299 + px[i * 4 + 1] * .587 + px[i * 4 + 2] * .114;
+  const r = Math.max(2, Math.round(Math.max(w, h) / 290));          // voisinage ≈ flou de 3 px sur 864 px
+  const flou = (src, dst, horiz) => {                                // flou-boîte séparable
+    const L = horiz ? w : h, M = horiz ? h : w;
+    for (let j = 0; j < M; j++) {
+      let s = 0, n = 0;
+      const at = k => horiz ? j * w + k : k * w + j;
+      for (let k = 0; k < Math.min(r, L); k++) { s += src[at(k)]; n++; }
+      for (let k = 0; k < L; k++) {
+        if (k + r < L) { s += src[at(k + r)]; n++; }
+        if (k - r - 1 >= 0) { s -= src[at(k - r - 1)]; n--; }
+        dst[at(k)] = s / n;
+      }
+    }
+  };
+  flou(a, t, true); flou(t, b, false); flou(b, t, true); flou(t, b, false);
+  const trait = new Uint8Array(N);
+  for (let i = 0; i < N; i++) trait[i] = (a[i] < 150 && b[i] - a[i] > 18) ? 1 : 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {          // nettoyage : un point isolé disparaît
+    const i = y * w + x; let n = 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < w && yy < h) n += trait[yy * w + xx]; }
+    const v = n >= 5 ? 0 : 255; px[i * 4] = px[i * 4 + 1] = px[i * 4 + 2] = v; px[i * 4 + 3] = 255;
+  }
+  g.putImageData(d, 0, 0);
+  memo(); P.images[m.img] = cv.toDataURL('image/png'); tout();
+  toast('✏️ Traits fins appliqués : ombrages gris retirés. Ctrl+Z pour revenir à ta maquette.');
+}
+async function demanderTukea() {
+  if (!PID || histo.length) { if (!await enregistrer()) return; }
+  try {
+    const d = await api('/studio/api/projets/' + PID + '/demande_traits_fins', {method: 'POST', body: JSON.stringify({})});
+    toast(d.deja ? 'Ta demande est déjà chez TUKEA : le dessin refait arrivera dans ce projet' : '🎨 Demande envoyée à TUKEA : le dessin refait en traits fins arrivera dans ce projet (nouvelle version)');
+  } catch (e) { toast('❌ ' + e.message); }
+}
+
+/* 🔎 les cases de la maquette (cœurs, ronds, carrés…) sont trouvées toutes seules :
+   on cherche les zones blanches fermées, de même taille, qui se répètent ; un numéro va au centre de chacune,
+   sur un petit fond blanc qui efface le chiffre d'exemple. La maquette n'est jamais modifiée. */
+async function trouverCases() {
+  const m = maquette(); if (!m) return;
+  const im = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = P.images[m.img]; });
+  const L = 700, f = L / Math.max(im.naturalWidth, im.naturalHeight);
+  const w = Math.round(im.naturalWidth * f), h = Math.round(im.naturalHeight * f);
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(im, 0, 0, w, h);
+  const px = g.getImageData(0, 0, w, h).data, blanc = new Uint8Array(w * h), lab = new Int32Array(w * h);
+  for (let i = 0; i < w * h; i++) blanc[i] = (px[i * 4] * .299 + px[i * 4 + 1] * .587 + px[i * 4 + 2] * .114) > 190 ? 1 : 0;
+  const mmx = m.w / w, mmy = m.h / h, zones = [];
+  let n = 0;
+  for (let s0 = 0; s0 < w * h; s0++) {
+    if (!blanc[s0] || lab[s0]) continue;
+    n++; const pile = [s0]; lab[s0] = n;
+    let a = 0, x0 = w, y0 = h, x1 = 0, y1 = 0, sx = 0, sy = 0, bord = false;
+    while (pile.length) {
+      const q = pile.pop(), x = q % w, y = (q / w) | 0;
+      a++; sx += x; sy += y; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      if (x === 0 || y === 0 || x === w - 1 || y === h - 1) bord = true;
+      if (x > 0 && blanc[q - 1] && !lab[q - 1]) { lab[q - 1] = n; pile.push(q - 1); }
+      if (x < w - 1 && blanc[q + 1] && !lab[q + 1]) { lab[q + 1] = n; pile.push(q + 1); }
+      if (y > 0 && blanc[q - w] && !lab[q - w]) { lab[q - w] = n; pile.push(q - w); }
+      if (y < h - 1 && blanc[q + w] && !lab[q + w]) { lab[q + w] = n; pile.push(q + w); }
+    }
+    const zw = (x1 - x0 + 1) * mmx, zh = (y1 - y0 + 1) * mmy;
+    if (bord || zw < 9 || zh < 9 || zw > 60 || zh > 60) continue;
+    const plein = a / ((x1 - x0 + 1) * (y1 - y0 + 1));
+    if (plein < .45 || zw / zh > 2.2 || zh / zw > 2.2) continue;
+    // les chiffres d'exemple = le foncé ENFERMÉ dans la case : on prend leur boîte pour bien les recouvrir
+    let dx0 = w, dy0 = h, dx1 = -1, dy1 = -1;
+    for (let y = y0; y <= y1; y++) {
+      let gauche = -1, droite = -1;
+      for (let x = x0; x <= x1; x++) if (lab[y * w + x] === n) { if (gauche < 0) gauche = x; droite = x; }
+      for (let x = gauche + 1; x < droite; x++) {
+        const q = y * w + x;
+        if (blanc[q] || lab[q] === n) continue;
+        let haut = false, bas = false;
+        for (let yy = y - 1; yy >= y0; yy--) if (lab[yy * w + x] === n) { haut = true; break; }
+        for (let yy = y + 1; yy <= y1; yy++) if (lab[yy * w + x] === n) { bas = true; break; }
+        if (haut && bas) { if (x < dx0) dx0 = x; if (x > dx1) dx1 = x; if (y < dy0) dy0 = y; if (y > dy1) dy1 = y; }
+      }
+    }
+    const chif = dx1 >= 0 && (dx1 - dx0) * mmx > 1.5 ? {cx: m.x + ((dx0 + dx1) / 2 + .5) * mmx, cy: m.y + ((dy0 + dy1) / 2 + .5) * mmy, w: (dx1 - dx0 + 1) * mmx, h: (dy1 - dy0 + 1) * mmy} : null;
+    zones.push({cx: chif ? chif.cx : m.x + (sx / a + .5) * mmx, cy: chif ? chif.cy : m.y + (sy / a + .5) * mmy, zw, zh, plein, chif});
+  }
+  // on garde la famille la plus nombreuse de cases de même taille (± 18 %)
+  let best = [];
+  for (const z of zones) {
+    const fam = zones.filter(o => Math.abs(o.zw - z.zw) <= z.zw * .18 && Math.abs(o.zh - z.zh) <= z.zh * .18);
+    if (fam.length > best.length) best = fam;
+  }
+  if (best.length < 2) return toast('Je ne trouve pas de cases qui se répètent : pose les numéros avec « ⊞ Grille de bulles »');
+  memo();
+  const gid = (P.groupes[0] || {}).id || 'G1';
+  // assez grand pour effacer les chiffres d'exemple, sans toucher le trait de la case
+  const ch = best.filter(z => z.chif).map(z => Math.hypot(z.chif.w, z.chif.h) * 1.08);
+  const maxi = Math.min(...best.map(z => Math.min(z.zw, z.zh))) * .8;
+  const D = Math.min(maxi, Math.max(Math.min(...best.map(z => Math.min(z.zw, z.zh))) * .62, ch.length ? Math.max(...ch) : 0));
+  P.elements = P.elements.filter(e => e.type !== 'bulle' || !e._auto);
+  const els = best.map(z => nouveau('bulle', {x: z.cx - D / 2, y: z.cy - D / 2, w: D, h: D, fond: '#ffffff', ep: 0, groupe: gid, _auto: true}));
+  P.elements.push(...els); sel = els.map(e => e.id); tout();
+  toast('🔎 ' + els.length + ' cases trouvées : un numéro dans chacune (les chiffres d\'exemple seront effacés)');
+}
+
+$('#bMaq').onclick = () => $('#fMaq').click();
+$('#fMaq').onchange = async () => {
+  const f = $('#fMaq').files[0]; if (!f) return; $('#fMaq').value = '';
+  try {
+    if (f.type === 'application/pdf') {
+      if (!window.pdfjsLib) return toast('Lecteur PDF en cours de chargement… réessaie dans 2 secondes');
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      const doc = await pdfjsLib.getDocument({data: await f.arrayBuffer()}).promise, pg = await doc.getPage(1);
+      const v0 = pg.getViewport({scale: 1}), sc = 2480 / Math.max(v0.width, v0.height), v = pg.getViewport({scale: sc});
+      const cv = document.createElement('canvas'); cv.width = v.width; cv.height = v.height;
+      const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
+      await pg.render({canvasContext: g, viewport: v}).promise;
+      poserMaquette(cv.toDataURL('image/jpeg', 0.92), cv.width, cv.height);
+    } else {
+      const url = await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsDataURL(f); });
+      const im = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = url; });
+      poserMaquette(...reduire(im, im.naturalWidth, im.naturalHeight));
+    }
+  } catch (e) { toast('❌ Maquette illisible : enregistre-la en PNG ou en PDF'); }
+};
+
+$('#bImg').onclick = () => $('#fImg').click();
+$('#fImg').onchange = () => {
+  const f = $('#fImg').files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    const im = new Image();
+    im.onload = () => {
+      const k = 'i' + Date.now(); P.images[k] = r.result;
+      const w = 50, h = 50 * im.height / im.width;
+      ajouter([nouveau('image', {img: k, w, h})]);
+    };
+    im.src = r.result;
+  };
+  r.readAsDataURL(f); $('#fImg').value = '';
+};
+
+/* ── grille de bulles d'un coup ── */
+const ouvrir = id => $(id).classList.add('on');
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('.voile').classList.remove('on'));
+$('#bGrille').onclick = () => { $('#gG').innerHTML = P.groupes.map(g => `<option value="${esc(g.id)}">${esc(g.nom)} (${g.plage[0]}-${g.plage[1]})</option>`).join(''); $('#gSeuls').checked = !!maquette(); ouvrir('#vGrille'); };
+$('#gOk').onclick = () => {
+  const C = +$('#gC').value, L = +$('#gL').value, D = +$('#gD').value, E = +$('#gE').value, EV = $('#gEV').value === '' ? E : +$('#gEV').value, X = +$('#gX').value, Y = +$('#gY').value;
+  if (!(C > 0 && L > 0 && D > 0)) return toast('Vérifie les nombres');
+  let gid = $('#gG').value, sufBingo = '';
+  if ($('#gBingo').checked) {                       // 5 groupes B I N G O, 15 numéros chacun
+    memo();
+    const lettres = 'BINGO';
+    // chaque nouvelle grille BINGO = un carton indépendant (ses propres colonnes B I N G O)
+    let n = 1; while (P.groupes.some(g => g.id === 'LB' + (n > 1 ? n : ''))) n++;
+    sufBingo = n > 1 ? String(n) : '';
+    for (let i = 0; i < Math.min(C, 5); i++)
+      P.groupes.push({id: 'L' + lettres[i] + sufBingo, nom: lettres[i] + (n > 1 ? ' · carton ' + n : ''), plage: [i * 15 + 1, i * 15 + 15], couleur: COULEURS[(i + 1) % 6], tri: 'lecture', partage: ''});
+    histo.pop();
+  }
+  const els = [];
+  for (let l = 0; l < L; l++) for (let c = 0; c < C; c++)
+    els.push(nouveau('bulle', {x: X + c * (D + E), y: Y + l * (D + EV), w: D, h: D, ...($('#gSeuls').checked ? {fond: '#ffffff', ep: 0} : {}), groupe: $('#gBingo').checked && c < 5 ? 'L' + 'BINGO'[c] + sufBingo : gid}));
+  if ($('#gBingo').checked && !$('#gSeuls').checked) for (let c = 0; c < Math.min(C, 5); c++)   // la maquette a déjà ses lettres
+    els.push(nouveau('texte', {texte: 'BINGO'[c], x: X + c * (D + E), y: Y - D * .9, w: D, h: D * .8, taille: Math.min(30, D * 1.6), fond: '#7b00d4'}));
+  $('#vGrille').classList.remove('on'); ajouter(els); toast(els.length + ' éléments créés');
+};
+
+/* ── souris / doigt : sélectionner, déplacer, redimensionner, cadre ── */
+let drag = null, cadre = null;
+const pt = ev => { const m = svg.getScreenCTM().inverse(), p = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(m); return {x: p.x, y: p.y}; };
+const aim = v => { if (!$('#aim').checked) return Math.round(v * 100) / 100; const s = +$('#pas').value; return Math.round(v / s) * s; };
+svg.addEventListener('pointerdown', ev => {
+  const p = pt(ev);
+  if (ev.target.id === 'poignee') {
+    const e = P.elements.find(e => e.id === sel[0]); memo();
+    drag = {mode: 'taille', p0: p, e, w0: e.w, h0: e.h, ratio: e.type === 'bulle' || ev.shiftKey}; svg.setPointerCapture(ev.pointerId); return;
+  }
+  const g = ev.target.closest('g[data-id]');
+  if (g) {
+    const id = g.dataset.id;
+    if (ev.shiftKey) sel = sel.includes(id) ? sel.filter(x => x !== id) : [...sel, id];
+    else if (!sel.includes(id)) sel = [id];
+    memo();
+    drag = {mode: 'bouge', p0: p, orig: sel.map(i => { const e = P.elements.find(x => x.id === i); return [e, e.x, e.y]; }), bouge: false};
+  } else {
+    if (!ev.shiftKey) sel = [];
+    cadre = {x0: p.x, y0: p.y, x1: p.x, y1: p.y};
+  }
+  svg.setPointerCapture(ev.pointerId); tout(false);
+});
+svg.addEventListener('pointermove', ev => {
+  const p = pt(ev);
+  if (drag?.mode === 'bouge') {
+    const dx = p.x - drag.p0.x, dy = p.y - drag.p0.y; drag.bouge = true;
+    const [e0, x0, y0] = drag.orig[0], nx = aim(x0 + dx) - x0, ny = aim(y0 + dy) - y0;
+    for (const [e, x, y] of drag.orig) { e.x = Math.round((x + nx) * 100) / 100; e.y = Math.round((y + ny) * 100) / 100; }
+    dessiner(); proprietes();
+  } else if (drag?.mode === 'taille') {
+    const e = drag.e; let w = Math.max(2, aim(drag.w0 + p.x - drag.p0.x)), h = Math.max(1, aim(drag.h0 + p.y - drag.p0.y));
+    if (drag.ratio) { const k = Math.max(w / drag.w0, h / drag.h0); w = Math.round(drag.w0 * k * 10) / 10; h = Math.round(drag.h0 * k * 10) / 10; }
+    e.w = w; e.h = h; dessiner(); proprietes();
+  } else if (cadre) { cadre.x1 = p.x; cadre.y1 = p.y; dessiner(); }
+});
+svg.addEventListener('pointerup', () => {
+  if (drag && drag.mode === 'bouge' && !drag.bouge) histo.pop();
+  if (cadre) {
+    const x0 = Math.min(cadre.x0, cadre.x1), x1 = Math.max(cadre.x0, cadre.x1), y0 = Math.min(cadre.y0, cadre.y1), y1 = Math.max(cadre.y0, cadre.y1);
+    if (x1 - x0 > 1 || y1 - y0 > 1) sel = [...new Set([...sel, ...P.elements.filter(e => e.x >= x0 && e.y >= y0 && e.x + e.w <= x1 && e.y + e.h <= y1).map(e => e.id)])];
+  }
+  drag = null; cadre = null; tout(); sauverBrouillon();
+});
+
+/* ── clavier ── */
+addEventListener('keydown', ev => {
+  if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  const k = ev.key.toLowerCase(), ctrl = ev.ctrlKey || ev.metaKey;
+  if (ctrl && k === 'z') { ev.preventDefault(); ev.shiftKey ? revenir(futur, histo) : revenir(histo, futur); }
+  else if (ctrl && k === 'y') { ev.preventDefault(); revenir(futur, histo); }
+  else if (ctrl && k === 'd') { ev.preventDefault(); dupliquer(); }
+  else if (ctrl && k === 'c') { presse = choisis().map(e => JSON.parse(JSON.stringify(e))); toast(presse.length + ' copié(s)'); }
+  else if (ctrl && k === 'v' && presse.length) { ajouter(presse.map(e => Object.assign({}, e, {id: uid(), x: e.x + 5, y: e.y + 5}))); }
+  else if (ctrl && k === 'a') { ev.preventDefault(); sel = P.elements.map(e => e.id); tout(); }
+  else if ((k === 'delete' || k === 'backspace') && sel.length) { ev.preventDefault(); supprimer(); }
+  else if (k.startsWith('arrow') && sel.length) {
+    ev.preventDefault(); memo(); const d = ev.shiftKey ? 5 : ($('#aim').checked ? +$('#pas').value : 1);
+    for (const e of choisis()) { if (k === 'arrowleft') e.x -= d; if (k === 'arrowright') e.x += d; if (k === 'arrowup') e.y -= d; if (k === 'arrowdown') e.y += d; e.x = Math.round(e.x * 100) / 100; e.y = Math.round(e.y * 100) / 100; }
+    tout();
+  } else if (k === 'escape') { sel = []; tout(); }
+});
+const choisis = () => sel.map(id => P.elements.find(e => e.id === id)).filter(Boolean);
+function dupliquer() { const c = choisis(); if (c.length) ajouter(c.map(e => Object.assign(JSON.parse(JSON.stringify(e)), {id: uid(), x: e.x + 5, y: e.y + 5}))); }
+function supprimer() { memo(); P.elements = P.elements.filter(e => !sel.includes(e.id)); sel = []; tout(); }
+
+/* ── aligner, répartir, ordre ── */
+function aligner(m) {
+  const c = choisis(); if (c.length < 2 && !['cx', 'cy'].includes(m)) return toast('Sélectionne au moins 2 éléments');
+  memo(); const b = c.length > 1 ? boite(c) : (() => { const [W, H] = dims(); return {x: 0, y: 0, w: W, h: H}; })();
+  for (const e of c) {
+    if (m === 'g') e.x = b.x; if (m === 'd') e.x = b.x + b.w - e.w; if (m === 'cx') e.x = b.x + (b.w - e.w) / 2;
+    if (m === 'h') e.y = b.y; if (m === 'b') e.y = b.y + b.h - e.h; if (m === 'cy') e.y = b.y + (b.h - e.h) / 2;
+    e.x = Math.round(e.x * 100) / 100; e.y = Math.round(e.y * 100) / 100;
+  }
+  tout();
+}
+function repartir(axe) {
+  const c = choisis(); if (c.length < 3) return toast('Sélectionne au moins 3 éléments');
+  memo(); const k = axe === 'x' ? 'x' : 'y', t = axe === 'x' ? 'w' : 'h';
+  c.sort((a, b) => a[k] - b[k]);
+  const tot = c.reduce((s, e) => s + e[t], 0), deb = c[0][k], fin = c[c.length - 1][k] + c[c.length - 1][t];
+  const gap = (fin - deb - tot) / (c.length - 1); let pos = deb;
+  for (const e of c) { e[k] = Math.round(pos * 100) / 100; pos += e[t] + gap; }
+  tout();
+}
+function ordre(av) { memo(); const c = choisis(); P.elements = P.elements.filter(e => !sel.includes(e.id)); av ? P.elements.push(...c) : P.elements.unshift(...c); tout(); }
+
+/* ── panneau des propriétés ── */
+const NOMS = {bulle: 'Bulle', texte: 'Texte', rect: 'Rectangle', rond: 'Ovale', losange: 'Losange', triangle: 'Triangle', etoile: 'Étoile', coeur: 'Cœur', ligne: 'Ligne', libre: 'Case libre', qr: 'QR code', image: 'Image', serie: 'N° de série'};
+function proprietes() {
+  const c = choisis(), el = $('#props');
+  const [W, H] = dims();
+  if (!c.length) {
+    const nb = P.elements.filter(e => e.type === 'bulle').length;
+    el.innerHTML = `<h2>Feuille ${esc(P.format)} ${P.orientation === 'p' ? 'portrait' : 'paysage'}</h2>
+      <div class="vide">${W} × ${H} mm · ${P.elements.length} élément(s) · <b>${nb} bulle(s)</b><br>Choisis un outil à gauche, ou clique sur un élément pour le régler. Le pointillé rose montre la marge d'impression de 5 mm.</div>` +
+      `<h2>🗂 Cartons par feuille</h2>
+      <div class="ch1"><select id="nbCartons">${[1, 2, 3, 4, 6, 8, 9, 10, 12, 15, 16, 18, 20, 24].map(n => `<option value="${n}" ${(+P.cartons || 1) === n ? 'selected' : ''}>${n === 1 ? '1 carton (ma feuille telle quelle)' : n + ' cartons par feuille'}</option>`).join('')}</select></div>
+      <div class="vide" style="margin-top:6px">${(+P.cartons || 1) > 1 ? `Dessine <b>un seul carton</b> : le Studio le répète ${P.cartons} fois, remplit toute la feuille (portrait ou paysage, au plus grand), ajoute les traits de coupe en pointillés, et chaque carton a ses propres numéros.` : 'Choisis 2, 4, 6, 12… si ton dessin est UN carton à répéter sur la feuille.'}</div>
+      ${(+P.cartons || 1) > 1 ? '<div class="rang"><button id="voirFeuille">👁 Voir la feuille complète</button></div>' : ''}` +
+      (maquette() ? `<h2>📥 Maquette</h2><div class="vide">Ta maquette est en fond, telle quelle et verrouillée : clique dessus ne la bouge pas. Pose les numéros dans ses cases avec « ⊞ Grille de bulles » (coche « Chiffres seuls »).</div>
+        <div class="rang"><button id="mqCases" style="background:var(--m);color:#fff;border:0">🔎 Trouver les cases et y mettre les numéros</button></div>
+        <div class="rang"><button id="mqFin">✏️ Traits fins : économie d'encre (tout de suite)</button></div>
+        <div class="rang"><button id="mqTukea">🎨 Demander à TUKEA le dessin refait en traits fins</button></div>
+        <div class="rang"><button id="mqDev">🔓 La déplacer / l'agrandir</button><button id="mqSup">🗑 Retirer la maquette</button></div>`
+        : `<h2>📥 Maquette</h2><div class="vide">Ton jeu est déjà dessiné ? Clique « 📥 Maquette » à gauche (PNG, JPG ou PDF) : il est posé tel quel et tu n'ajoutes que les numéros.</div>`);
+    $('#nbCartons').onchange = () => { memo(); P.cartons = +$('#nbCartons').value; tout(); toast(P.cartons > 1 ? P.cartons + ' cartons par feuille' : '1 carton par feuille'); };
+    if ($('#voirFeuille')) $('#voirFeuille').onclick = async () => {
+      const w = window.open('', '_blank');
+      const r = await fetch('/studio/api/echantillon', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({proto: P, couleur: 'couleur'})});
+      if (!r.ok) { if (w) w.close(); const d = await r.json().catch(() => ({})); return toast('❌ ' + (d.message || 'Aperçu impossible')); }
+      const u = URL.createObjectURL(await r.blob());
+      if (w) w.location = u; else telecharger('APERCU_' + (P.nom || 'jeu').replace(/[^\w-]+/g, '_') + '.pdf', await (await fetch(u)).blob(), 'application/pdf');
+    };
+    if ($('#mqCases')) $('#mqCases').onclick = trouverCases;
+    if ($('#mqFin')) $('#mqFin').onclick = traitsFins;
+    if ($('#mqTukea')) $('#mqTukea').onclick = demanderTukea;
+    if ($('#mqDev')) $('#mqDev').onclick = () => { memo(); const m = maquette(); m.verrou = false; sel = [m.id]; tout(); toast('Maquette déverrouillée : règle-la puis « 🔒 Verrouiller »'); };
+    if ($('#mqSup')) $('#mqSup').onclick = () => { memo(); const m = maquette(); P.elements = P.elements.filter(e => e !== m); delete P.images[m.img]; tout(); };
+    return;
+  }
+  const e = c[0], un = c.length === 1;
+  if (un && e.type === 'image' && e.img && e.img.startsWith('maq')) setTimeout(() => {
+    if ($('#mqVer')) return;
+    el.insertAdjacentHTML('afterbegin', `<div class="rang" style="margin-bottom:8px"><button id="mqVer" style="background:var(--m);color:#fff;border:0">🔒 Verrouiller la maquette</button></div>`);
+    $('#mqVer').onclick = () => { memo(); e.verrou = true; sel = []; tout(); toast('Maquette verrouillée'); };
+  });
+  const champ = (k, lab, type = 'number', o = '') => `<label>${lab}<input data-k="${k}" type="${type}" ${type === 'number' ? 'step="0.5"' : ''} value="${esc(e[k] ?? '')}" ${o}></label>`;
+  let h = `<h2>${un ? NOMS[e.type] : c.length + ' éléments'}</h2>`;
+  if (un) {
+    h += `<div class="ch">${champ('x', 'X (mm)')}${champ('y', 'Y (mm)')}`;
+    h += e.type === 'bulle' ? `${champ('w', 'Diamètre (mm)')}${champ('taille', 'Chiffres (pt, 30 max)', 'number', 'max="30"')}` : `${champ('w', 'Largeur (mm)')}${champ('h', 'Hauteur (mm)')}`;
+    if (!['bulle', 'libre', 'qr'].includes(e.type)) h += champ('rot', 'Rotation (°)');
+    if (e.type === 'rect') h += champ('arrondi', 'Arrondi (mm)');
+    h += `</div>`;
+    if (e.type === 'serie') h += `<div class="ch">${champ('taille', 'Taille (pt)')}</div><p class="aide" style="margin-top:6px">Chaque « N° série » reçoit un numéro unique à la production. Mets-en un par carton si ta feuille a plusieurs cartons.</p>`;
+    if (e.type === 'texte') h += `<div class="ch1"><label>Texte<input data-k="texte" value="${esc(e.texte)}"></label></div><div class="ch">${champ('taille', 'Taille (pt)')}<label>Police<select data-k="police">${['Outfit', 'Inter', 'Arial', 'Georgia', 'Impact', 'Comic Sans MS'].map(f => `<option ${f === e.police ? 'selected' : ''}>${f}</option>`).join('')}</select></label></div>`;
+    if (e.type === 'bulle') h += `<div class="ch1"><label>Groupe de numéros<select data-k="groupe">${P.groupes.map(g => `<option value="${esc(g.id)}" ${g.id === e.groupe ? 'selected' : ''}>${esc(g.nom)} (${g.plage[0]}-${g.plage[1]})</option>`).join('')}</select></label></div>`;
+  }
+  if (!['image', 'qr', 'serie'].includes(e.type)) {
+    h += `<div class="ch" style="margin-top:8px">`;
+    if (e.type !== 'texte') h += `<label>Contour<input data-k="trait" type="color" value="${e.trait}"></label>${champ('ep', 'Épaisseur (mm)', 'number', 'step="0.1" min="0"')}`;
+    if (e.type !== 'ligne') h += `<label>${e.type === 'texte' ? 'Couleur' : 'Remplissage'}<input data-k="fond" type="color" value="${e.fond === 'none' ? '#ffffff' : e.fond}"></label>`;
+    if (e.type === 'bulle') h += `<label>Chiffres<input data-k="chiffre" type="color" value="${e.chiffre}"></label>`;
+    h += `</div>`;
+    if (!['texte', 'ligne'].includes(e.type)) h += `<div class="rang"><button data-act="sansfond">Sans remplissage</button></div>`;
+    h += `<div class="couls" aria-label="Couleurs rapides">${COULEURS.map(k => `<button data-coul="${k}" style="background:${k}" aria-label="Couleur ${k}"></button>`).join('')}</div>`;
+  }
+  h += `<h2>Disposer</h2><div class="rang">
+    <button data-al="g" title="Aligner à gauche">⇤</button><button data-al="cx" title="Centrer horizontalement">↔</button><button data-al="d" title="Aligner à droite">⇥</button>
+    <button data-al="h" title="Aligner en haut">⤒</button><button data-al="cy" title="Centrer verticalement">↕</button><button data-al="b" title="Aligner en bas">⤓</button>
+    <button data-rep="x" title="Répartir horizontalement">⋯</button><button data-rep="y" title="Répartir verticalement">⋮</button></div>
+    <div class="rang"><button data-act="av">Au premier plan</button><button data-act="ar">À l'arrière</button><button data-act="dup">Dupliquer</button><button data-act="sup" class="dan">Supprimer</button></div>`;
+  el.innerHTML = h;
+  el.querySelectorAll('[data-k]').forEach(i => i.onchange = () => {
+    memo(); let v = i.type === 'number' ? +i.value : i.value;
+    if (i.dataset.k === 'taille' && e.type === 'bulle' && v > 30) { v = 30; toast('Chiffres : 30 pt maximum'); }
+    for (const x of c) { x[i.dataset.k] = v; if (i.dataset.k === 'w' && x.type === 'bulle') x.h = v; }
+    tout();
+  });
+  el.querySelectorAll('[data-coul]').forEach(b => b.onclick = () => { memo(); for (const x of c) { if (x.type === 'texte' || x.type === 'bulle' && false) x.fond = b.dataset.coul; else if (x.type === 'ligne') x.trait = b.dataset.coul; else x.fond = b.dataset.coul; } tout(); });
+  el.querySelectorAll('[data-al]').forEach(b => b.onclick = () => aligner(b.dataset.al));
+  el.querySelectorAll('[data-rep]').forEach(b => b.onclick = () => repartir(b.dataset.rep));
+  el.querySelectorAll('[data-act]').forEach(b => b.onclick = () => ({av: () => ordre(true), ar: () => ordre(false), dup: dupliquer, sup: supprimer,
+    sansfond: () => { memo(); c.forEach(x => x.fond = 'none'); tout(); }})[b.dataset.act]());
+}
+
+/* ── groupes de numéros ── */
+function groupes() {
+  $('#groupes').innerHTML = P.groupes.map((g, i) => `<div class="grp"><i style="background:${g.couleur}"></i><b><input data-g="${i}" data-c="nom" value="${esc(g.nom)}" aria-label="Nom du groupe"></b>
+    <input data-g="${i}" data-c="0" type="number" value="${g.plage[0]}" style="width:56px" aria-label="De"> –
+    <input data-g="${i}" data-c="1" type="number" value="${g.plage[1]}" style="width:56px" aria-label="À">
+    <small title="bulles">${P.elements.filter(e => e.groupe === g.id).length}</small></div>
+    <div class="grp" style="margin-top:-4px;border-style:dashed"><label style="display:flex;gap:4px;align-items:center;font-size:12px"><input type="checkbox" data-g="${i}" data-c="tri" ${g.tri === 'aucun' ? '' : 'checked'} style="width:auto;min-height:0"> trier dans l'ordre de lecture</label>
+    <input data-g="${i}" data-c="partage" value="${esc(g.partage || '')}" placeholder="partage" title="Même mot = les groupes partagent les numéros sans doublon (marathon)" style="width:80px"></div>`).join('') || '<div class="vide">Aucun groupe</div>';
+  $('#groupes').querySelectorAll('input').forEach(i => i.onchange = () => {
+    memo(); const g = P.groupes[+i.dataset.g];
+    if (i.dataset.c === 'nom') g.nom = i.value;
+    else if (i.dataset.c === 'tri') g.tri = i.checked ? 'lecture' : 'aucun';
+    else if (i.dataset.c === 'partage') g.partage = i.value.trim().slice(0, 20);
+    else g.plage[+i.dataset.c] = Math.max(1, Math.min(999, +i.value | 0));
+    if (g.plage[0] > g.plage[1]) g.plage.reverse();
+    const nb = P.elements.filter(e => e.groupe === g.id).length, tai = g.plage[1] - g.plage[0] + 1;
+    if (nb > tai) toast(`⚠️ ${g.nom} : ${nb} bulles pour ${tai} numéros — impossible sans doublon`);
+    tout();
+  });
+}
+$('#gAdd').onclick = () => { memo(); const n = P.groupes.length + 1; P.groupes.push({id: 'G' + Date.now().toString(36), nom: 'Groupe ' + n, plage: [1, 90], couleur: COULEURS[n % 6 + 1]}); tout(); };
+$('#gSet').onclick = () => {
+  const b = choisis().filter(e => e.type === 'bulle'); if (!b.length) return toast('Sélectionne des bulles');
+  const i = P.groupes.length - 1; memo(); b.forEach(e => e.groupe = P.groupes[i].id); toast(b.length + ' bulle(s) → ' + P.groupes[i].nom); tout();
+};
+
+/* ── tout redessiner ── */
+function tout(props = true) { dessiner(); if (props) proprietes(); groupes(); }
+
+/* ── zoom ── */
+function ajuster() { const z = $('#zone'), [W, H] = dims(); zoom = Math.max(.8, Math.min((z.clientWidth - 60) / W, (z.clientHeight - 120) / H)); dessiner(); }
+$('#zP').onclick = () => { zoom = Math.min(zoom * 1.2, 14); dessiner(); };
+$('#zM').onclick = () => { zoom = Math.max(zoom / 1.2, .6); dessiner(); };
+$('#zF').onclick = ajuster;
+$('#aim').onchange = dessiner;
+$('#bUndo').onclick = () => revenir(histo, futur);
+$('#bRedo').onclick = () => revenir(futur, histo);
+
+/* ── format, orientation, nom ── */
+$('#fmt').onchange = () => { memo(); P.format = $('#fmt').value; ajuster(); proprietes(); };
+$('#ori').onchange = () => { memo(); P.orientation = $('#ori').value; ajuster(); proprietes(); };
+$('#nom').oninput = () => { P.nom = $('#nom').value; sauverBrouillon(); };
+
+/* ── PHASE 2 : mes prototypes sur manaprint.app (avec versions) ── */
+const BROU = 'mps_brouillon';
+let PID = null, VERSION = 0;
+async function api(url, o = {}) {
+  const r = await fetch(url, Object.assign({headers: {'Content-Type': 'application/json'}, credentials: 'same-origin'}, o));
+  let d = {}; try { d = await r.json(); } catch (e) {}
+  if (!r.ok || d.ok === false) throw new Error(d.message || (d.erreurs || [])[0] || 'Erreur ' + r.status);
+  return d;
+}
+function sauverBrouillon() { try { localStorage.setItem(BROU, JSON.stringify({P, PID})); } catch (e) {} }
+async function enregistrer() {
+  try {
+    const d = await api('/studio/api/projets', {method: 'POST', body: JSON.stringify({id: PID, proto: P})});
+    PID = d.id; VERSION = d.version; sauverBrouillon();
+    $('#etat').textContent = 'Version ' + d.version + ' enregistrée · ' + new Date().toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'});
+    toast('💾 Enregistré sur manaprint.app (version ' + d.version + ')'); return true;
+  } catch (e) { toast('❌ ' + e.message); return false; }
+}
+$('#bSave').onclick = enregistrer;
+function charger(p, pid = null, v = 0) {
+  P = Object.assign(protoVide(), p); PID = pid; VERSION = v; sel = []; histo = []; futur = [];
+  $('#nom').value = P.nom; $('#fmt').value = P.format; $('#ori').value = P.orientation; ajuster(); tout(); sauverBrouillon();
+  $('#etat').textContent = pid ? 'Projet n°' + pid + ' · version ' + v : 'Nouveau projet (pas encore enregistré)';
+}
+async function listeProjets(tous) {
+  $('#lproj').innerHTML = '<div class="vide">Chargement…</div>';
+  try {
+    const d = await api('/studio/api/projets' + (tous ? '?tous=1' : ''));
+    $('#lproj').innerHTML = d.projets.length ? d.projets.map(p => `<div class="proj"><b>${esc(p.nom)}<br><small>${tous ? esc(p.proprietaire) + ' · ' : ''}v${p.version} · ${esc(p.maj_le)} · ${p.productions[0]} production(s), ${p.productions[1]} f.</small></b>
+      <button data-o="${p.id}">Ouvrir</button><button data-v="${p.id}">Versions</button><button data-c="${p.id}">Dupliquer</button><button data-s="${p.id}" aria-label="Ranger aux archives">🗄</button></div>`).join('')
+      : '<div class="vide">Aucun prototype pour l\'instant : dessine ta feuille puis « 💾 Enregistrer ».</div>';
+  } catch (e) { $('#lproj').innerHTML = '<div class="vide">' + esc(e.message) + '</div>'; return; }
+  try {
+    const dm = await api('/studio/api/demandes');
+    const att = dm.demandes.filter(x => x.statut === 'attente').length, faites = dm.demandes.filter(x => x.statut === 'faite').slice(0, 3);
+    if (att || faites.length) $('#lproj').insertAdjacentHTML('afterbegin', `<div class="okv">🎨 Dessins refaits par TUKEA : ${att ? att + ' en cours' : ''}${att && faites.length ? ' · ' : ''}${faites.map(x => '« ' + esc(x.projet || '') + ' » prêt (' + esc(x.faite_le) + ')').join(', ')}</div>`);
+  } catch (e) {}
+  $('#lproj').querySelectorAll('[data-o]').forEach(b => b.onclick = () => ouvrirProjet(+b.dataset.o));
+  $('#lproj').querySelectorAll('[data-v]').forEach(b => b.onclick = async () => {
+    const d = await api('/studio/api/projets/' + b.dataset.v);
+    b.closest('.proj').insertAdjacentHTML('afterend', `<div class="rang" style="margin:-2px 0 10px 10px">${d.versions.map(v => `<button data-ov="${d.id}" data-vv="${v.version}">v${v.version} · ${esc(v.cree_le)}</button>`).join('')}</div>`);
+    document.querySelectorAll('[data-ov]').forEach(x => x.onclick = () => ouvrirProjet(+x.dataset.ov, +x.dataset.vv));
+  });
+  $('#lproj').querySelectorAll('[data-c]').forEach(b => b.onclick = async () => { await api('/studio/api/projets/' + b.dataset.c + '/dupliquer', {method: 'POST'}); toast('Copie créée'); listeProjets(tous); });
+  $('#lproj').querySelectorAll('[data-s]').forEach(b => b.onclick = async () => { if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = 'Sûr ?'; return; } await api('/studio/api/projets/' + b.dataset.s + '/archiver', {method: 'POST'}); listeProjets(tous); });
+}
+async function ouvrirProjet(id, v) {
+  try { const d = await api('/studio/api/projets/' + id + (v ? '?version=' + v : '')); charger(d.proto, d.id, v || d.version); $('#vProj').classList.remove('on'); toast('Projet ouvert' + (v ? ' (version ' + v + ')' : '')); }
+  catch (e) { toast('❌ ' + e.message); }
+}
+$('#bProj').onclick = () => { listeProjets(false); ouvrir('#vProj'); };
+$('#pTous') && ($('#pTous').onclick = () => listeProjets(true));
+$('#pNew').onclick = () => { charger(protoVide()); $('#vProj').classList.remove('on'); toast('Nouvelle feuille blanche'); };
+function telecharger(nom, data, type) {
+  const u = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], {type}));
+  const a = document.createElement('a'); a.href = u; a.download = nom; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 4000); return true;
+}
+$('#pExp').onclick = () => telecharger((P.nom || 'prototype').replace(/[^\w-]+/g, '_') + '.manaprint.json', JSON.stringify(P, null, 1), 'application/json');
+$('#pImp').onclick = () => $('#fJson').click();
+$('#fJson').onchange = () => { const f = $('#fJson').files[0]; if (!f) return; f.text().then(t => { try { const p = JSON.parse(t); if (!p.elements) throw 0; charger(p); $('#vProj').classList.remove('on'); toast('Prototype importé : pense à l\'enregistrer'); } catch (e) { toast('Ce fichier n\'est pas un prototype MANA PRINT'); } }); $('#fJson').value = ''; };
+
+/* ── PHASES 3 à 5 : valider, échantillon, produire ── */
+let MOI = {quantites: [25, 100, 500, 1500], prix: 1, droits: {production: true}};
+api('/studio/api/moi').then(d => MOI = d).catch(() => {});
+async function valider() {
+  $('#rVal').innerHTML = '<div class="vide">Vérification par le moteur TUKEA…</div>';
+  try {
+    const d = await fetch('/studio/api/valider', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({proto: P, qr: $('#qrp').checked})}).then(r => r.json());
+    $('#rVal').innerHTML = (d.erreurs.length ? `<div class="err"><b>❌ À corriger avant de produire (${d.erreurs.length})</b><ul>${d.erreurs.map(x => '<li>' + esc(x) + '</li>').join('')}</ul></div>` : `<div class="okv"><b>✅ Prototype valide</b> · ${d.bulles} bulles · ${esc(d.combinaisons)} feuilles différentes possibles</div>`) +
+      ((av => av.length ? `<div class="avv"><b>⚠️ À vérifier (${av.length})</b><ul>${av.map(x => '<li>' + esc(x) + '</li>').join('')}</ul></div>` : '')(d.avertissements.filter(x => !x.startsWith('ℹ️')))) +
+      d.avertissements.filter(x => x.startsWith('ℹ️')).map(x => `<div class="okv">${esc(x)}</div>`).join('');
+    $('#zProd').style.display = d.erreurs.length ? 'none' : '';
+    return !d.erreurs.length;
+  } catch (e) { $('#rVal').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; return false; }
+}
+$('#bProd').onclick = () => { ouvrir('#vProd'); $('#qte').innerHTML = MOI.quantites.map(q => `<option value="${q}">${q} feuilles</option>`).join('') + '<option value="autre">Autre quantité…</option>'; majPrix(); valider(); productions(); };
+function majPrix() {
+  const q = $('#qte').value === 'autre' ? +$('#qteA').value || 0 : +$('#qte').value;
+  $('#qteA').style.display = $('#qte').value === 'autre' ? '' : 'none';
+  $('#prix').textContent = MOI.prix ? `${q} feuilles × ${MOI.prix} F = ${(q * MOI.prix).toLocaleString('fr-FR')} F, sur la facture du mois (compté au 1er téléchargement)` : `${q} feuilles · production TUKEA (gratuite)`;
+}
+$('#qte').onchange = majPrix; $('#qrp').onchange = valider; $('#qteA').oninput = majPrix;
+$('#bEch').onclick = async () => {
+  const r = await fetch('/studio/api/echantillon', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({proto: P, couleur: $('#coul').value, qr: $('#qrp').checked, perso: $('#perso').value})});
+  if (!r.ok) { const d = await r.json().catch(() => ({})); return toast('❌ ' + (d.message || 'Échantillon impossible')); }
+  telecharger('ECHANTILLON_' + (P.nom || 'jeu').replace(/[^\w-]+/g, '_') + '.pdf', await r.blob(), 'application/pdf'); toast('🧪 Échantillon de 2 feuilles prêt');
+};
+$('#bLance').onclick = async () => {
+  if (!MOI.droits.production) return toast('Production non autorisée pour ce compte');
+  if (!await valider()) return toast('Corrige d\'abord les erreurs');
+  if (!PID || histo.length) { if (!await enregistrer()) return; }
+  const q = $('#qte').value === 'autre' ? +$('#qteA').value : +$('#qte').value;
+  try { await api('/studio/api/produire', {method: 'POST', body: JSON.stringify({id: PID, feuilles: q, couleur: $('#coul').value, qr: $('#qrp').checked, perso: $('#perso').value})}); toast('🖨️ Production lancée'); productions(); }
+  catch (e) { toast('❌ ' + e.message); }
+};
+let tProd = null;
+async function productions() {
+  clearTimeout(tProd);
+  try {
+    const d = await api('/studio/api/productions');
+    $('#lprod').innerHTML = d.productions.length ? d.productions.map(p => `<div class="proj"><b>${esc(p.nom.replace('STUDIO · ', ''))} · ${p.feuilles} f. ${p.version === 'nb' ? 'N&B' : 'couleur'}<br><small>${esc(p.cree_le.replace('T', ' ').slice(0, 16))} · séries ${p.serie_min}–${p.serie_max}${MOI.admin && p.partenaire ? ' · ' + esc(p.partenaire) : ''}</small></b>
+      ${p.statut === 'prete' ? `<a class="btnp" href="/rames/telecharger/${p.id}">⬇ PDF</a>` : p.statut === 'echec' ? `<small style="color:#c0264b">❌ ${esc(p.etape || p.message || 'échec')}</small>` : `<small>⏳ ${esc(p.etape || 'en cours')}</small>`}</div>`).join('')
+      : '<div class="vide">Aucune production pour l\'instant.</div>';
+    if (d.productions.some(p => p.statut === 'en_cours') && $('#vProd').classList.contains('on')) tProd = setTimeout(productions, 3000);
+  } catch (e) {}
+}
+
+/* ── PHASE 7 : administration TUKEA ── */
+$('#bAdmin') && ($('#bAdmin').onclick = async () => {
+  ouvrir('#vAdmin'); $('#adm').innerHTML = '<div class="vide">Chargement…</div>';
+  const d = await api('/studio/api/admin');
+  $('#adm').innerHTML = `<div class="okv">📊 ${d.stats.projets} prototype(s) · ${d.stats.productions} production(s) · ${Number(d.stats.feuilles).toLocaleString('fr-FR')} feuilles</div>
+    <h2 style="font:700 15px Outfit,sans-serif;color:var(--m)">Partenaires · droits</h2>
+    ${d.partenaires.map(p => `<div class="proj"><b>${esc(p.nom)}<br><small>${p.projets} prototype(s) · ${p.productions} production(s) · ${p.feuilles} f.</small></b>
+      <label style="font-size:13px"><input type="checkbox" data-dr="${esc(p.slug)}" data-k="studio" ${p.studio ? 'checked' : ''} style="width:auto"> Studio</label>
+      <label style="font-size:13px"><input type="checkbox" data-dr="${esc(p.slug)}" data-k="production" ${p.production ? 'checked' : ''} style="width:auto"> Production</label></div>`).join('')}
+    <div class="rang"><button id="admTous">📁 Voir tous les prototypes</button></div>
+    ${d.incidents.length ? `<h2 style="font:700 15px Outfit,sans-serif;color:#c0264b">Incidents</h2>${d.incidents.map(x => `<div class="vide">#${x.id} · ${esc(x.nom)} · ${esc(x.message)}</div>`).join('')}` : ''}
+    <h2 style="font:700 15px Outfit,sans-serif;color:var(--m)">🎨 Dessins à refaire en traits fins</h2><div id="admDem"><div class="vide">Chargement…</div></div>
+    <h2 style="font:700 15px Outfit,sans-serif;color:var(--m)">Journal</h2><div style="font-size:12px;color:var(--mut);max-height:220px;overflow:auto">${d.journal.map(j => `<div>${esc(j.le)} · <b>${esc(j.qui)}</b> — ${esc(j.quoi)}</div>`).join('')}</div>`;
+  $('#adm').querySelectorAll('[data-dr]').forEach(x => x.onchange = async () => { await api('/studio/api/admin/droits', {method: 'POST', body: JSON.stringify({partenaire: x.dataset.dr, [x.dataset.k]: x.checked})}); toast('Droits mis à jour'); });
+  const dm = await api('/studio/api/demandes');
+  $('#admDem').innerHTML = dm.demandes.length ? dm.demandes.map(x => `<div class="proj"><b>${esc(x.projet || 'projet ' + x.projet_id)} · ${esc(x.qui || x.proprietaire)}<br><small>demandé le ${esc(x.demande_le)}${x.statut === 'faite' ? ' · ✅ déposé le ' + esc(x.faite_le) : ' · ⏳ à faire'}</small></b>
+      ${x.statut === 'faite' ? '' : `<a class="btnp" href="/studio/api/demandes/${x.id}/maquette">⬇ Maquette</a><button data-dep="${x.id}">⬆ Déposer le dessin refait</button>`}</div>`).join('') : '<div class="vide">Aucune demande.</div>';
+  $('#admDem').querySelectorAll('[data-dep]').forEach(bt => bt.onclick = () => {
+    const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/png,image/jpeg';
+    f.onchange = async () => {
+      const fd = new FormData(); fd.append('image', f.files[0]);
+      const r = await fetch('/studio/api/demandes/' + bt.dataset.dep + '/deposer', {method: 'POST', body: fd}).then(r => r.json()).catch(() => ({}));
+      toast(r.ok ? '✅ Dessin déposé dans le projet du partenaire (version ' + r.version + ')' : '❌ ' + (r.message || 'Dépôt impossible'));
+      if (r.ok) $('#bAdmin').click();
+    };
+    f.click();
+  });
+  $('#admTous').onclick = () => { $('#vAdmin').classList.remove('on'); listeProjets(true); ouvrir('#vProj'); };
+});
+
+/* ── aperçu PDF à taille réelle (vectoriel, en mm) ── */
+const rgb = h => { const n = parseInt((h || '#000000').slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+$('#bPdf').onclick = async () => {
+  if (!window.jspdf) return toast('Outil PDF en cours de chargement…');
+  const {jsPDF} = window.jspdf, [W, H] = dims();
+  const doc = new jsPDF({unit: 'mm', format: P.format.toLowerCase(), orientation: P.orientation === 'p' ? 'portrait' : 'landscape'});
+  for (const e of P.elements) {
+    const f = e.fond && e.fond !== 'none', mode = f && e.ep > 0 ? 'FD' : f ? 'F' : 'S';
+    doc.setDrawColor(...rgb(e.trait)); doc.setLineWidth(e.ep || 0.01); if (f) doc.setFillColor(...rgb(e.fond));
+    const cx = e.x + e.w / 2, cy = e.y + e.h / 2;
+    if (e.type === 'bulle') {
+      doc.circle(cx, cy, e.w / 2, mode);
+      doc.setTextColor(...rgb(e.chiffre)); doc.setFont('helvetica', 'bold'); doc.setFontSize(tailleChiffre(e));
+      doc.text(String(exemple(e)), cx, cy, {align: 'center', baseline: 'middle'});
+    } else if (e.type === 'rect' && !e.rot) doc.roundedRect(e.x, e.y, e.w, e.h, e.arrondi || 0, e.arrondi || 0, mode);
+    else if (e.type === 'rond') doc.ellipse(cx, cy, e.w / 2, e.h / 2, mode);
+    else if (e.type === 'ligne') { const a = (e.rot || 0) * Math.PI / 180, dx = Math.cos(a) * e.w / 2, dy = Math.sin(a) * e.w / 2; doc.line(cx - dx, cy - dy, cx + dx, cy + dy); }
+    else if (e.type === 'texte') { doc.setTextColor(...rgb(e.fond === 'none' ? '#22093b' : e.fond)); doc.setFont('helvetica', e.gras ? 'bold' : 'normal'); doc.setFontSize(e.taille); doc.text(String(e.texte), cx, cy, {align: 'center', baseline: 'middle', angle: -(e.rot || 0)}); }
+    else if (e.type === 'libre') { doc.roundedRect(e.x, e.y, e.w, e.h, Math.min(e.w, e.h) / 2, Math.min(e.w, e.h) / 2, mode); }
+    else if (e.type === 'qr') { doc.setDrawColor(34, 9, 59); doc.setLineWidth(.3); doc.rect(e.x, e.y, e.w, e.h); doc.setFontSize(8); doc.setTextColor(123, 0, 212); doc.text('QR', cx, cy, {align: 'center', baseline: 'middle'}); }
+    else if (e.type === 'image' && P.images[e.img]) { try { doc.addImage(P.images[e.img], e.x, e.y, e.w, e.h); } catch (x) {} }
+    else {
+      const p = e.type === 'rect' ? (() => { const r = Object.assign({}, e, {type: 'rect'}), q = [[e.x, e.y], [e.x + e.w, e.y], [e.x + e.w, e.y + e.h], [e.x, e.y + e.h]]; const a = e.rot * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return q.map(([px, py]) => [cx + (px - cx) * c - (py - cy) * s, cy + (px - cx) * s + (py - cy) * c]); })() : points(e);
+      if (p) doc.lines(p.slice(1).map((q, i) => [q[0] - p[i][0], q[1] - p[i][1]]), p[0][0], p[0][1], [1, 1], mode, true);
+    }
+  }
+  doc.setFontSize(7); doc.setTextColor(150, 120, 180); doc.setFont('helvetica', 'normal');
+  doc.text(`MANA PRINT STUDIO · ${P.nom} · aperçu taille réelle ${W}×${H} mm — imprimer à 100 %, sans « ajuster à la page »`, 6, H - 2.5);
+  const ok = telecharger((P.nom || 'apercu').replace(/[^\w-]+/g, '_') + '_apercu.pdf', doc.output('blob'), 'application/pdf');
+  if (ok) toast('🖨️ Aperçu PDF prêt');
+};
+
+/* ── démarrage : on reprend le brouillon, sinon une petite démo ── */
+function demo() {
+  const p = protoVide(); p.nom = 'LAGOON (démo)';
+  P = p;
+  const els = [nouveau('rect', {x: 15, y: 15, w: 180, h: 95, arrondi: 4, trait: '#7b00d4', ep: .8}), nouveau('texte', {texte: 'LAGOON', x: 70, y: 20, w: 70, h: 14, taille: 30, fond: '#7b00d4'})];
+  P.groupes = [{id: 'G1', nom: 'Gauche', plage: [1, 45], couleur: '#7b00d4'}, {id: 'G2', nom: 'Droite', plage: [46, 90], couleur: '#ff2fd0'}];
+  for (let l = 0; l < 3; l++) for (let c = 0; c < 6; c++) els.push(nouveau('bulle', {x: 24 + c * 14 + (c > 2 ? 27 : 0), y: 42 + l * 21, groupe: c > 2 ? 'G2' : 'G1'}));
+  els.push(nouveau('losange', {x: 65.75, y: 52.75, w: 26, h: 26, fond: '#f3e3ff', trait: '#d63cff'}), nouveau('libre', {x: 72.5, y: 59.5}));
+  P.elements = els;
+}
+try { const b = JSON.parse(localStorage.getItem(BROU) || 'null'); if (b && b.P && b.P.elements) { P = Object.assign(protoVide(), b.P); PID = b.PID || null; } else demo(); } catch (e) { demo(); }
+$('#nom').value = P.nom; $('#fmt').value = P.format; $('#ori').value = P.orientation;
+requestAnimationFrame(() => { ajuster(); tout(); });
+addEventListener('resize', () => dessiner());
+setInterval(sauverBrouillon, 5000);
+}
+{% endraw %}</script>
+{% endif %}
+</body>
+</html>
