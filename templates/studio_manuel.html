@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Manuel d'utilisation — MANA PRINT STUDIO by TUKEA</title>
+<style>
+:root{--m:#7b00d4;--deep:#2a0b4a;--li:#e6d6f5;--pan:#faf5ff;--txt:#22093b;--mut:#6d5a85}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:var(--txt);background:#f4eefb;line-height:1.55}
+header{background:var(--deep);color:#fff;padding:14px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;border-bottom:4px solid #d63cff;position:sticky;top:0;z-index:5}
+header b{font-size:19px;letter-spacing:.5px}header small{opacity:.75}
+header .sp{flex:1}
+header a,header button{color:#fff;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px 12px;text-decoration:none;font:inherit;font-size:14px;cursor:pointer}
+.wrap{max-width:860px;margin:0 auto;padding:22px 18px 60px}
+nav.som{background:#fff;border:1px solid var(--li);border-radius:16px;padding:14px 18px;margin-bottom:18px}
+nav.som b{color:var(--m)}nav.som ol{margin:8px 0 0;padding-left:20px;columns:2;column-gap:30px}
+nav.som a{color:var(--txt);text-decoration:none}nav.som a:hover{color:var(--m);text-decoration:underline}
+section{background:#fff;border:1px solid var(--li);border-radius:16px;padding:18px 22px;margin-bottom:16px}
+h1{font-size:26px;margin:0 0 4px;color:var(--m)}
+h2{font-size:20px;color:var(--m);margin:0 0 10px}
+h3{font-size:16px;margin:18px 0 6px;color:var(--deep)}
+.lead{font-size:17px;margin:6px 0 0}
+.meta{color:var(--mut);font-size:14px}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:15px}
+th,td{border:1px solid var(--li);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--pan);color:var(--m)}
+.note{background:var(--pan);border-left:4px solid var(--m);border-radius:8px;padding:10px 14px;margin:10px 0}
+ul,ol{padding-left:22px}li{margin:3px 0}
+kbd{background:#f1eaf9;border:1px solid var(--li);border-radius:5px;padding:0 5px;font-size:13px}
+@media(max-width:640px){nav.som ol{columns:1}}
+@media print{header,nav.som{display:none}body{background:#fff}section{border:0;padding:0 0 10px;break-inside:avoid-page}}
+</style>
+</head>
+<body>
+<header><b>MANA PRINT STUDIO</b><small>by TUKEA · Manuel d'utilisation</small><span class="sp"></span>
+<button onclick="window.print()">🖨️ Imprimer</button><a href="/studio">← Retour à l'atelier</a></header>
+<div class="wrap">
+
+<section>
+<h1>Manuel d'utilisation</h1>
+<div class="meta">MANA PRINT STUDIO by TUKEA · 89 22 23 05 · manaprint.app</div>
+<p class="lead">MANA PRINT STUDIO est l'atelier en ligne de TUKEA où vous créez vos propres jeux de bingo, puis les produisez en PDF prêts à imprimer, à 0,5 F la feuille.</p>
+</section>
+
+<nav class="som"><b>Sommaire</b><ol>
+<li><a href="#connexion">Se connecter</a></li>
+<li><a href="#ecran">L'écran de l'atelier</a></li>
+<li><a href="#creer">Créer son jeu</a></li>
+<li><a href="#cartons">Cartons, N° série, QR, personnalisation</a></li>
+<li><a href="#traits">Traits fins et dessin refait par TUKEA</a></li>
+<li><a href="#enregistrer">Enregistrer et retrouver ses jeux</a></li>
+<li><a href="#produire">Valider, produire et télécharger</a></li>
+<li><a href="#facturation">Facturation</a></li>
+<li><a href="#reglages">Réglages TUKEA appliqués d'office</a></li>
+<li><a href="#conseils">Conseils et aide</a></li>
+</ol></nav>
+
+<section id="connexion">
+<h2>1. Se connecter</h2>
+<ol>
+<li>Ouvrez <b>manaprint.app/studio</b> sur un ordinateur (écran large conseillé).</li>
+<li>Tapez votre <b>code partenaire</b>, puis « Entrer dans l'atelier ».</li>
+<li>Votre nom s'affiche en haut à droite. Pour vous déconnecter, cliquez dessus.</li>
+</ol>
+<p>Chaque partenaire ne voit que ses propres jeux. Votre code partenaire est personnel : ne le partagez pas.</p>
+</section>
+
+<section id="ecran">
+<h2>2. L'écran de l'atelier</h2>
+<p>L'atelier a quatre zones : la barre du haut, les outils à gauche, la feuille au milieu et les réglages à droite.</p>
+<table>
+<tr><th>Zone</th><th>Ce qu'on y trouve</th></tr>
+<tr><td>Barre du haut</td><td>Nom du jeu, format (A4 ou A3), portrait ou paysage, 📁 Mes projets, 💾 Enregistrer, 📐 Aperçu taille réelle, ✅ Valider &amp; produire, ❓ Manuel</td></tr>
+<tr><td>Outils (à gauche)</td><td>Bulle, Texte, Rectangle, Ovale, Losange, Triangle, Étoile, Cœur, Ligne, Case libre, QR, N° série, Image, 📥 Maquette, ⊞ Grille de bulles</td></tr>
+<tr><td>Feuille (au milieu)</td><td>Votre jeu en taille réelle (mm). Le pointillé rose montre la marge d'impression de 5 mm</td></tr>
+<tr><td>Réglages (à droite)</td><td>Sans sélection : cartons par feuille, maquette, groupes de numéros. Avec un élément sélectionné : taille, couleurs, épaisseur, alignement</td></tr>
+<tr><td>En bas</td><td>Zoom, grille magnétique (0,5 à 5 mm), annuler / rétablir</td></tr>
+</table>
+<h3>Gestes utiles</h3>
+<ul>
+<li>Cliquer un élément le sélectionne ; le faire glisser le déplace ; la poignée du coin l'agrandit.</li>
+<li><kbd>Maj</kbd> + clic, ou un cadre tracé à la souris, sélectionne plusieurs éléments.</li>
+<li>Flèches du clavier : déplace de 1 mm (<kbd>Maj</kbd> + flèche : 5 mm).</li>
+<li><kbd>Ctrl+D</kbd> duplique, <kbd>Ctrl+C</kbd> / <kbd>Ctrl+V</kbd> copie-colle, <kbd>Suppr</kbd> efface, <kbd>Ctrl+Z</kbd> annule, <kbd>Ctrl+Y</kbd> rétablit.</li>
+</ul>
+<p class="note">Les numéros affichés dans l'atelier sont des exemples : le vrai tirage se fait à la production.</p>
+</section>
+
+<section id="creer">
+<h2>3. Créer son jeu</h2>
+<p>Deux façons de commencer : importer un jeu déjà dessiné (le plus rapide), ou partir d'une feuille blanche.</p>
+<h3>A. Avec votre dessin (maquette)</h3>
+<ol>
+<li><b>📁 Mes projets → ＋ Nouvelle feuille blanche</b>, puis tapez le nom du jeu en haut.</li>
+<li>Cliquez <b>📥 Maquette</b> et choisissez votre image (PNG, JPG ou PDF). Elle est posée telle quelle, dans la zone imprimable, et verrouillée : un clic dessus ne la déplace pas. Une image en largeur passe la feuille en paysage.</li>
+<li>À droite, cliquez <b>🔎 Trouver les cases et y mettre les numéros</b>. Le Studio repère les cases qui se répètent (cœurs, ronds, carrés…) et pose un numéro au centre de chacune.</li>
+<li>Si votre maquette contient des chiffres d'exemple, ils sont recouverts par un petit fond blanc à l'intérieur de la case : seuls les nouveaux numéros s'impriment.</li>
+<li>Vérifiez la <b>plage de numéros</b> dans « Groupes de numéros » (par défaut 1 à 75 ; mettez par exemple 1 à 90 si besoin).</li>
+<li>Si votre maquette porte un numéro de série d'exemple (ex. « S 001 »), posez l'outil <b>N° série</b> par-dessus : il le recouvre.</li>
+</ol>
+<p>Si les cases ne sont pas trouvées, posez les numéros avec <b>⊞ Grille de bulles</b> et cochez « Chiffres seuls » (voir B).</p>
+<h3>B. Sur une feuille blanche</h3>
+<ol>
+<li>Ajoutez votre décor : Texte pour le titre, formes, Image pour un logo.</li>
+<li>Cliquez <b>⊞ Grille de bulles</b> : choisissez colonnes, lignes, diamètre, écarts entre colonnes et entre lignes, position de départ (en mm) et le groupe de numéros.</li>
+<li>Cochez « Une colonne = une lettre B I N G O » pour un bingo classique (1-15, 16-30…). Chaque nouvelle grille BINGO est un carton indépendant.</li>
+<li>Cochez « Chiffres seuls » pour des numéros sans rond, sur fond blanc.</li>
+<li>Pour une bulle isolée, utilisez l'outil <b>Bulle</b>.</li>
+</ol>
+<h3>Les groupes de numéros</h3>
+<p>Un groupe = une plage de numéros (ex. 1 à 45). Chaque bulle appartient à un groupe.</p>
+<ul>
+<li><b>＋ Groupe</b> en crée un ; « Mettre la sélection dans… » range les bulles choisies dans un groupe.</li>
+<li>« Trier dans l'ordre de lecture » : les numéros sortent rangés de gauche à droite, de haut en bas.</li>
+<li>« Partage » : deux groupes avec le même mot se partagent les numéros, sans doublon entre eux.</li>
+<li>Un groupe doit contenir au moins autant de numéros que de bulles, sinon le Studio vous prévient.</li>
+</ul>
+</section>
+
+<section id="cartons">
+<h2>4. Cartons par feuille, N° série, QR et personnalisation</h2>
+<h3>Plusieurs cartons sur une feuille</h3>
+<p>Dessinez <b>un seul carton</b>, puis choisissez à droite, dans « 🗂 Cartons par feuille », le nombre voulu : 1, 2, 3, 4, 6, 8, 9, 10, 12, 15, 16, 18, 20 ou 24.</p>
+<ul>
+<li>Le Studio répète votre carton et remplit toute la feuille, en portrait ou en paysage selon ce qui donne les plus grands cartons.</li>
+<li>Le dessin n'est jamais déformé.</li>
+<li>Des traits de coupe en pointillés séparent les cartons.</li>
+<li>Chaque carton reçoit ses propres numéros, son N° de série et son QR.</li>
+<li>« 👁 Voir la feuille complète » montre la vraie feuille avant de produire.</li>
+</ul>
+<h3>N° de série</h3>
+<p>L'outil <b>N° série</b> pose un numéro unique sur chaque carton (« N° 000123 »). Mettez-en un par carton. Les séries ne sortent jamais deux fois pour un même jeu.</p>
+<h3>QR MANAPRINT</h3>
+<p>Chaque carton reçoit un QR MANAPRINT de 2 cm qui mène au caller. Vous n'avez rien à faire :</p>
+<ul>
+<li>s'il y a un blanc libre dans le carton, le QR s'y pose, sans toucher au dessin ni à la grille ;</li>
+<li>sinon, il prend la place d'un numéro au centre de la grille.</li>
+</ul>
+<p>Pour choisir vous-même sa place, posez l'outil <b>QR</b> où vous voulez. Pour un jeu sans QR, décochez la case dans « Valider &amp; produire ».</p>
+<h3>Personnalisation</h3>
+<p>Dans « Valider &amp; produire », la case <b>Personnalisation</b> écrit un nom (ex. le nom d'une association ou d'une soirée) juste au-dessus de chaque grille, en majuscules. Si le dessin occupe déjà cette place, le nom monte jusqu'au premier blanc.</p>
+</section>
+
+<section id="traits">
+<h2>5. Traits fins et dessin refait par TUKEA</h2>
+<p>Deux options, dans le panneau « Maquette » à droite, pour un dessin qui consomme moins d'encre.</p>
+<table>
+<tr><th>Option</th><th>Ce qu'elle fait</th><th>Délai</th></tr>
+<tr><td>✏️ Traits fins : économie d'encre</td><td>Garde les traits nets du dessin et retire les ombrages, hachures et gris, qui consomment le plus de toner. <kbd>Ctrl+Z</kbd> remet votre maquette d'origine</td><td>Immédiat</td></tr>
+<tr><td>🎨 Demander à TUKEA le dessin refait en traits fins</td><td>L'équipe TUKEA redessine votre maquette en traits fins et soignés, puis la dépose directement dans votre projet</td><td>Selon la charge de l'équipe</td></tr>
+</table>
+<p>Quand TUKEA a déposé votre dessin, vous le voyez dans <b>📁 Mes projets</b> (« prêt ») et il devient une nouvelle version du projet ; l'ancienne reste dans l'historique. Si la mise en page a changé, recliquez « 🔎 Trouver les cases » pour reposer les numéros.</p>
+</section>
+
+<section id="enregistrer">
+<h2>6. Enregistrer et retrouver ses jeux</h2>
+<ul>
+<li><b>💾 Enregistrer</b> garde votre jeu sur manaprint.app. Chaque enregistrement crée une nouvelle version ; les 30 dernières sont gardées.</li>
+<li><b>📁 Mes projets</b> liste vos jeux avec leur version, leur date et leurs productions :
+<ul>
+<li><b>Ouvrir</b> reprend le jeu ;</li>
+<li><b>Versions</b> affiche les anciennes versions ; cliquez-en une pour l'ouvrir ;</li>
+<li><b>Dupliquer</b> crée une copie à modifier (pratique pour une variante) ;</li>
+<li><b>🗄</b> range le jeu aux archives (cliquez deux fois pour confirmer).</li>
+</ul></li>
+<li><b>⬇ Exporter le fichier</b> / <b>⬆ Importer un fichier</b> : sauvegarde de votre jeu sur votre ordinateur, et retour dans le Studio.</li>
+</ul>
+<p>Le brouillon en cours est aussi gardé dans votre navigateur, mais seul « 💾 Enregistrer » le met à l'abri sur manaprint.app.</p>
+</section>
+
+<section id="produire">
+<h2>7. Valider, produire et télécharger</h2>
+<ol>
+<li>Cliquez <b>✅ Valider &amp; produire</b>. Le Studio vérifie votre jeu :
+<ul>
+<li><b>❌ À corriger</b> bloque la production (ex. deux bulles qui se chevauchent, un groupe trop petit pour ses bulles) ;</li>
+<li><b>⚠️ À vérifier</b> est un conseil (ex. bulle trop petite, élément dans la marge de 5 mm) ;</li>
+<li>un message indique aussi où le QR a été posé.</li>
+</ul></li>
+<li>Choisissez la <b>quantité</b> (25, 100, 500, 1500 feuilles ou « Autre quantité », jusqu'à 3000) et la <b>version</b> : noir &amp; blanc ou couleur.</li>
+<li>Cochez ou non le QR, et tapez une personnalisation si besoin.</li>
+<li><b>🧪 Échantillon</b> : 2 feuilles en PDF, exactement comme la vraie production (sur l'échantillon, le QR apparaît comme un carré qui montre sa place).</li>
+<li><b>🖨️ Lancer la production</b>. Le suivi s'affiche dans « Mes productions » (feuille par feuille), puis le bouton <b>⬇ PDF</b> apparaît.</li>
+</ol>
+<p>Le PDF sort en un seul fichier, sans page de couverture, pages numérotées, prêt à imprimer depuis une clé USB. Vos productions apparaissent aussi dans Rames MANAPRINT.</p>
+</section>
+
+<section id="facturation">
+<h2>8. Facturation</h2>
+<p>Dans le Studio, la feuille coûte <b>0,5 F</b>, deux fois moins cher qu'une feuille du catalogue MANAPRINT (1 F).</p>
+<p class="note"><b>Pourquoi ce tarif ?</b> Chaque mois, TUKEA paie les frais nécessaires pour que le Studio soit toujours prêt à travailler pour vous : serveurs en ligne jour et nuit, stockage de vos jeux et de leurs versions, moteur qui tire les numéros et fabrique vos PDF, QR MANAPRINT reliés au caller, mises à jour et nouvelles fonctions. Les 0,5 F par feuille couvrent ces frais. Un jeu du catalogue est en plus une création TUKEA (dessin et mise en page compris), d'où son prix de 1 F ; dans le Studio, la création vient de vous.</p>
+<ul>
+<li>Le prix s'affiche avant de lancer la production (ex. 500 feuilles × 0,5 F = 250 F).</li>
+<li>La feuille est comptée au premier téléchargement du PDF ; retélécharger le même PDF est gratuit.</li>
+<li>Une facture EI TUKEA IMPORT vous est envoyée par email à la fin de chaque mois, pour toutes vos feuilles du mois (catalogue et Studio), avec le montant du Studio arrondi au franc.</li>
+</ul>
+</section>
+
+<section id="reglages">
+<h2>9. Réglages TUKEA appliqués d'office</h2>
+<p>Vous n'avez rien à régler : chaque échantillon et chaque production respectent automatiquement ces règles.</p>
+<ul>
+<li>Chiffres en noir franc, 30 pt maximum, toujours dans leur case.</li>
+<li>Noir &amp; blanc : grilles en gris (économie d'encre), écrits et dessins bien lisibles, jamais pâles.</li>
+<li>Couleur : traits de grille et de dessin épaissis.</li>
+<li>Numéro de page en haut à droite, près de la grille.</li>
+<li>Numéros de série jamais en double.</li>
+<li>Un seul PDF, sans couverture, en impression rapide.</li>
+</ul>
+</section>
+
+<section id="conseils">
+<h2>10. Conseils</h2>
+<ul>
+<li>Gardez vos éléments importants à l'intérieur du pointillé rose (marge de 5 mm).</li>
+<li>Des bulles de 12,5 mm ou plus donnent des chiffres bien lisibles.</li>
+<li>Faites toujours un 🧪 Échantillon avant une grosse production.</li>
+<li>Enregistrez souvent : chaque enregistrement est une version que vous pouvez retrouver.</li>
+</ul>
+<h3>Besoin d'aide</h3>
+<p>TUKEA · 89 22 23 05 · manaprint.app</p>
+</section>
+
+</div>
+</body>
+</html>
