@@ -1050,7 +1050,7 @@ $('#go').onclick=()=>{if(V=='unie'&&!C){alert('Choisis une couleur');return}$('#
 function liste(){fetch('/rames/api/liste').then(r=>r.json()).then(d=>{if(!d.ok)return;
  $('#li').innerHTML=d.rames.map(r=>{const v=r.version.startsWith('nb')?'N&B':r.version.startsWith('multi')?'Multicouleur':'Couleur';
   const s=(r.serie_max?String(r.serie_min).padStart(6,'0')+' → '+String(r.serie_max).padStart(6,'0'):'');
-  const a=r.statut=='prete'&&r.dispo?'<a class="dl" href="/rames/telecharger/'+r.id+'" onclick="setTimeout(compteur,2500)">⬇ PDF'+(P&&!r.telecharge_le?(r.prix_feuille===0?' (gratuit)':' ('+fF(r.feuilles)+' F)'):'')+'</a>':r.statut=='en_cours'?'<span class="enc">⏳ '+(r.etape||'')+'</span>':r.statut=='echec'?'<span class="ko">Échec</span>':'<span class="info">expirée</span>';
+  const a=r.statut=='prete'&&r.dispo?'<a class="dl" href="/rames/telecharger/'+r.id+'" onclick="setTimeout(compteur,2500)">⬇ PDF'+(P&&!r.telecharge_le?(r.prix_feuille===0?' (gratuit)':' ('+fF(r.feuilles*(r.prix_feuille==null?1:r.prix_feuille))+' F)'):'')+'</a>':r.statut=='en_cours'?'<span class="enc">⏳ '+(r.etape||'')+'</span>':r.statut=='echec'?'<span class="ko">Échec</span>':'<span class="info">expirée</span>';
   return '<div class="r"><div><b>'+r.nom+'</b> · '+r.feuilles+' f. · '+v+'<small>'+s+(r.evenement_id?' · QR '+r.evenement_id:'')+(r.message?' · '+r.message:'')+'</small></div>'+a+'</div>'}).join('')||'<div class="info">Aucune rame pour l’instant.</div>';});}
 liste();setInterval(liste,5000);
 </script></body></html>"""
@@ -1169,10 +1169,10 @@ def facturer_mois(mois, envoyer=True):
                               (part, mois, datetime.now().isoformat(timespec="seconds")))
                 except Exception:
                     continue                      # déjà facturé (ou en cours ailleurs)
-                rows = c.execute("SELECT nom, version, SUM(feuilles) AS f, COUNT(*) AS n FROM rames_qr "
+                rows = c.execute("SELECT nom, version, COALESCE(prix_feuille,1) AS prix, SUM(feuilles) AS f, COUNT(*) AS n FROM rames_qr "
                                  "WHERE partenaire=? AND mois=? AND telecharge_le IS NOT NULL AND facture_id IS NULL "
                                  "AND COALESCE(prix_feuille,1)>0 "
-                                 "GROUP BY nom, version ORDER BY nom", (part, mois)).fetchall()
+                                 "GROUP BY nom, version, COALESCE(prix_feuille,1) ORDER BY nom", (part, mois)).fetchall()
             if not rows:
                 with _db().get_db() as c:
                     c.execute("DELETE FROM rames_factures WHERE partenaire=? AND mois=? AND facture_id IS NULL", (part, mois))
@@ -1184,9 +1184,16 @@ def facturer_mois(mois, envoyer=True):
             for r in rows:
                 v = (r["version"] or "nb").split()[0]
                 v = {"nb": "N&B", "unie": "une couleur", "multi": "multicouleur"}.get(v, v)
-                lignes.append({"designation": "%s — PDF %s (%d rame%s)" % (r["nom"], v, r["n"], "s" if r["n"] > 1 else ""),
-                               "qte": int(r["f"] or 0), "prix": PRIX_FEUILLE_PARTENAIRE, "taux": 16})
-            total_f = sum(l["qte"] for l in lignes)
+                fe, px = int(r["f"] or 0), float(r["prix"] or PRIX_FEUILLE_PARTENAIRE)
+                if px == int(px):
+                    lignes.append({"designation": "%s — PDF %s (%d rame%s)" % (r["nom"], v, r["n"], "s" if r["n"] > 1 else ""),
+                                   "qte": fe, "prix": int(px), "taux": 16, "_f": fe})
+                else:
+                    # 🎨 23/12 : STUDIO à 0,5 F la feuille → une ligne au montant arrondi au franc
+                    lignes.append({"designation": "%s — PDF %s : %d feuilles à %s F (%d production%s)" % (
+                                       r["nom"], v, fe, ("%g" % px).replace(".", ","), r["n"], "s" if r["n"] > 1 else ""),
+                                   "qte": 1, "prix": int(fe * px + 0.5), "taux": 16, "_f": fe})
+            total_f = sum(l.pop("_f") for l in lignes)
             with fac._db() as c:
                 code = secrets.token_urlsafe(9).replace("-", "x").replace("_", "y")
                 today = fac._aujourdhui()
@@ -1197,7 +1204,8 @@ def facturer_mois(mois, envoyer=True):
                      (fac._tahiti() + timedelta(days=15)).strftime("%Y-%m-%d"),
                      "PDF MANAPRINT téléchargés — %s" % lib_mois, fiche.get("nom", part), fiche.get("tel", ""),
                      fiche.get("email", ""), "ttc",
-                     "Rames MANAPRINT — %d feuilles à %d F la feuille" % (total_f, PRIX_FEUILLE_PARTENAIRE),
+                     "PDF MANAPRINT — %d feuilles (rames du catalogue : %d F la feuille ; créations MANA PRINT STUDIO : "
+                     "0,5 F la feuille)" % (total_f, PRIX_FEUILLE_PARTENAIRE),
                      0, liv._maintenant(), "MANAPRINT", liv._maintenant()))
                 did = cur.lastrowid
                 fac._enregistrer_lignes(c, did, lignes)
@@ -1217,7 +1225,7 @@ def facturer_mois(mois, envoyer=True):
                     fac._envoyer_email(did, "MANAPRINT", "manaprint.app")
                 _alerte_equipe("🧾 Facture du mois — %s — %s (%s F)" % (fiche.get("nom", part), lib_mois, ttc),
                                "Ia ora na l'équipe 🌺\n\nLa facture %s de %s pour les PDF téléchargés en %s vient "
-                               "d'être émise : %d feuilles à %d F = %s F TTC.\n%s\n\nOuvrir MANA DEVIS : "
+                               "d'être émise : %d feuilles (%d F la feuille, 0,5 F pour le STUDIO) = %s F TTC.\n%s\n\nOuvrir MANA DEVIS : "
                                "https://manaprint.app/facturation\n\n— MANAPRINT" % (
                                    num, fiche.get("nom", part), lib_mois, total_f, PRIX_FEUILLE_PARTENAIRE, ttc,
                                    ("Envoyée par email à " + fiche.get("email")) if liv._email_valide(fiche.get("email", ""))
