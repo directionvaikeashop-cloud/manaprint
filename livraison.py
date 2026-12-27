@@ -551,7 +551,8 @@ def _dossier(c, lid, pour_client=False, hote=None):
     d["mode_paiement"] = _mode_paiement(d)
     d["mode_paiement_lib"] = MODE_PAIEMENT_LIB.get(d["mode_paiement"], "")
     d["paye_carte"] = d["mode_paiement"] == "carte"
-    d["total_estime"] = sum(int(a.get("prix") or 0) * _qte_num(a.get("qte")) for a in d["articles"])
+    d["total_estime"] = sum(int(a.get("prix") or 0) * _qte_facture(a.get("qte"), a.get("designation"))[0]
+                            for a in d["articles"])
     _hote = hote or (request.host if request else "") or "manaprint.app"
     _sch = "http" if _hote.startswith(("localhost", "127.")) else "https"
     d["lien"] = "%s://%s/suivi/%s" % (_sch, _hote, d["code"])
@@ -568,6 +569,17 @@ def _qte_num(q):
         return max(0, int(float(str(q).replace(",", "."))))
     except Exception:
         return 0
+
+
+def _qte_facture(qte, designation):
+    """27/12 (Maeva, facture FA-2K-2026-0003 fausse) : « 500 × feuilles POW 9 » = UN lot de 500 feuilles
+    dont le prix est celui du lot (2 300 F), PAS 500 fois 2 300 F. Une ligne « feuilles … » compte
+    donc 1 lot, et le nombre de feuilles passe dans le libellé (« 500 feuilles POW 9 … »)."""
+    des = (designation or "").strip()
+    if re.match(r"(?i)^feuilles?\b", des):
+        q = str(qte or "").strip()
+        return 1, ("%s %s" % (q, des)).strip()
+    return _qte_num(qte), des
 
 
 def _messages(d):
@@ -1021,8 +1033,9 @@ def rattrapage_prix(forcer=False):
                     c.execute("UPDATE livraison_articles SET prix=? WHERE id=?", (pu, a["id"]))
                     n += 1
             if n:
-                tot = c.execute("SELECT COALESCE(SUM(prix * CAST(qte AS INTEGER)),0) FROM livraison_articles "
-                                "WHERE livraison_id=? AND COALESCE(etat,'')<>'non'", (l["id"],)).fetchone()[0]
+                tot = sum(int(x["prix"] or 0) * _qte_facture(x["qte"], x["designation"])[0] for x in c.execute(
+                    "SELECT prix, qte, designation FROM livraison_articles WHERE livraison_id=? AND COALESCE(etat,'')<>'non'",
+                    (l["id"],)).fetchall())
                 c.execute("UPDATE livraisons SET montant=? WHERE id=?", (int(tot or 0), l["id"]))
                 c.execute("INSERT INTO livraison_journal (livraison_id, le, qui, quoi, type) VALUES (?,?,?,?,?)",
                           (l["id"], _maintenant(), "MANAPRINT", "💰 Prix du catalogue ajoutés sur %d article(s)" % n, "info"))
@@ -1128,8 +1141,14 @@ def api_devis(lid):
         if ancien and not d.get("refaire"):
             return jsonify({"ok": True, "deja": True, "devis_id": l["devis_id"],
                             "url": "/facturation?doc=%d" % l["devis_id"]})
-        if ancien and (ancien["statut"] == "facture" or ancien["lie_id"]):
-            return jsonify({"ok": False, "message": "Ce devis est déjà devenu une facture : il ne peut plus être refait"}), 400
+        fac_annulee = False
+        if ancien and ancien["lie_id"]:
+            # 27/12 : facture annulée par un avoir → on peut refaire un devis juste (puis une nouvelle facture)
+            fa_ = c.execute("SELECT statut FROM fac_documents WHERE id=?", (ancien["lie_id"],)).fetchone()
+            fac_annulee = bool(fa_ and fa_["statut"] == "annulee")
+        if ancien and (ancien["statut"] == "facture" or ancien["lie_id"]) and not fac_annulee:
+            return jsonify({"ok": False, "message": "Ce devis est déjà devenu une facture : il ne peut plus être refait. "
+                                                    "Annulez d'abord la facture par un avoir dans MANA DEVIS."}), 400
         arts = c.execute("SELECT id, qte, designation, prix FROM livraison_articles WHERE livraison_id=? "
                          "AND COALESCE(etat,'')<>'non' ORDER BY ordre, id", (lid,)).fetchall()
         # 16/12 : commandes faites avant l'affichage des prix → on prend le prix du catalogue
@@ -1150,7 +1169,8 @@ def api_devis(lid):
     #                 (coursier, bateau, avion). Espèces / Commande express → le devis porte TOUT.
     carte = _mode_paiement(dict(l)) == "carte"
     lignes = [] if carte else [
-        {"designation": a["designation"], "qte": _qte_num(a["qte"]) or 1, "prix": prix_de[a["id"]], "taux": 1}
+        {"designation": _qte_facture(a["qte"], a["designation"])[1],
+         "qte": _qte_facture(a["qte"], a["designation"])[0] or 1, "prix": prix_de[a["id"]], "taux": 1}
         for a in arts]
     if ancien and not any((d.get(k) or {}).get("oui") for k, _ in FRAIS_DEVIS):
         # devis refait : on reprend les frais d'envoi de l'ancien devis
@@ -1185,8 +1205,11 @@ def api_devis(lid):
     if ancien:
         entite = ancien["entite"] or entite
         with _fac._db() as c:
-            c.execute("UPDATE fac_documents SET statut='refuse', livraison_id=NULL, maj_le=? WHERE id=?",
-                      (_maintenant(), ancien["id"]))
+            if fac_annulee:   # le devis reste « facturé » (historique), il est seulement détaché de la commande
+                c.execute("UPDATE fac_documents SET livraison_id=NULL, maj_le=? WHERE id=?", (_maintenant(), ancien["id"]))
+            else:
+                c.execute("UPDATE fac_documents SET statut='refuse', livraison_id=NULL, maj_le=? WHERE id=?",
+                          (_maintenant(), ancien["id"]))
             _fac._journal(c, ancien["id"], "✗ Remplacé par un nouveau devis (prix à jour) — commande %s" % (l["ref"] or ""))
     with _fac._db() as c:
         code = _s.token_urlsafe(9).replace("-", "x").replace("_", "y")
