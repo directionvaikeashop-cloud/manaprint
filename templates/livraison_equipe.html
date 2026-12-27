@@ -596,7 +596,8 @@ function rendreLivraison(celebrer) {
 ${blocEnvois(c)}
 ${blocRetours(c)}
     <section class="bloc"><h3>🧾 Facture</h3>
-      ${c.facture ? `<div style="font-size:14px">Facture <b>${esc(c.facture.numero)}</b> · ${Number(c.facture.total || 0).toLocaleString('fr-FR').replace(/\s/g,' ')} F TTC · ${esc(STATUT_FAC[c.facture.statut] || c.facture.statut)}</div>
+      ${c.facture && c.facture.statut === 'annulee' ? `<div style="font-size:14px;color:#9B1C1C">Facture <b>${esc(c.facture.numero)}</b> · annulée par un avoir</div><p class="c-ref" style="margin:8px 0">Refaites la facture juste : chaque ligne « 500 feuilles … » compte pour 1 lot, au prix du lot.</p><button class="gros" id="bfacls">🧾 Refaire la facture</button>`
+      : c.facture ? `<div style="font-size:14px">Facture <b>${esc(c.facture.numero)}</b> · ${Number(c.facture.total || 0).toLocaleString('fr-FR').replace(/\s/g,' ')} F TTC · ${esc(STATUT_FAC[c.facture.statut] || c.facture.statut)}</div>
         <a class="gros" style="display:block;text-align:center;text-decoration:none;margin-top:8px;background:var(--lagon-f)" href="${esc(c.facture.url)}" target="_blank" rel="noopener">Ouvrir dans MANA DEVIS</a>`
       : `<p class="c-ref" style="margin:0 0 8px">Le client demande une facture ? Ses achats en boutique + la livraison, en un clic.</p><button class="gros" id="bfacls">🧾 Faire la facture</button>`}
     </section>
@@ -675,7 +676,7 @@ async function factureLivraison() {
   feuilleForm('🧾 Facture · ' + c.client, `
     <label class="ch">Facture au nom de<select id="f-ent">${Object.entries(infos.entites || {}).map(([k, n]) => `<option value="${esc(k)}" ${k === '2K' ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
     <div class="ch">🛍️ Achats en boutique <small class="c-ref">(désignation · quantité · prix unitaire TTC)</small>
-      <div id="lfs" style="display:flex;flex-direction:column;gap:6px;margin-top:6px">${(contenu.length ? contenu : [{}]).map(a => ligne({designation: a.designation, qte: a.qte})).join('')}</div>
+      <div id="lfs" style="display:flex;flex-direction:column;gap:6px;margin-top:6px">${(contenu.length ? contenu : [{}]).map((a, i) => { const pp = (c.facture && c.facture.statut === 'annulee' && c.facture.prix) ? (c.facture.prix[i] || '') : ''; return /^feuilles?\b/i.test(String(a.designation || '').trim()) ? ligne({designation: (a.qte + ' ' + a.designation).trim(), qte: 1, prix: pp}) : ligne({designation: a.designation, qte: a.qte, prix: pp}); }).join('')}</div>
       <button type="button" class="leger" id="lfplus" style="margin-top:6px">＋ Ajouter un article</button></div>
     ${c.offerte ? `<p style="background:#e8f7ee;color:#17673a;border-radius:10px;padding:8px 12px;margin:0">🎁 Livraison offerte : la facture portera la ligne « Livraison offerte » à 0 F.</p>` : ''}
     <div class="deux" ${c.offerte ? 'style="display:none"' : ''}><label class="ch">🚚 Frais de livraison (F TTC)<input id="f-frais" inputmode="numeric" placeholder="0"></label>
