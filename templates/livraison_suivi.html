@@ -115,17 +115,20 @@ async function charger() {
   }).join('');
   const ok = c.articles.filter(a => a.etat === 'ok').length, non = c.articles.filter(a => a.etat === 'non').length;
   const photos = c.photos || [];
+  // ✈️ 27/12 : commande partie par bateau, par avion ou avec notre livreur
+  const TRC = {bateau: ['🚢', 'Au bateau', 'Vos colis sont chargés au bateau.', 'Bateau'], avion: ['✈️', 'À l’avion', 'Vos colis sont remis à l’avion.', 'Avion'], sur_place: ['🚚', 'En livraison', 'Notre livreur est en route avec vos colis.', 'Livreur']}[c.transport] || ['🚢', 'Au bateau', 'Vos colis sont chargés au bateau.', 'Bateau'];
+  ICONES.bateau = TRC[0]; DETAIL.bateau = TRC[2];
   $('#main').innerHTML = `
     <section class="carte"><div class="statut"><div class="pastille">${ICONES[c.statut] || '📦'}</div>
       <div><h2>${esc(c.libelle)}</h2><small>${esc(DETAIL[c.statut] || '')}</small></div></div>
       ${c.offerte ? `<div style="margin-top:12px;background:#e8f7ee;color:#17673a;border-radius:12px;padding:10px 14px;font-weight:600">🎁 Livraison offerte : l'envoi est pour nous !</div>` : ''}
       <ol class="frise">${frise}</ol></section>
     ${blocEnvoisClient(c)}
-    ${photos.length || c.statut === 'bateau' || c.statut === 'livree' ? `<section class="carte"><h3>📸 Au bateau</h3>
-      ${c.bateau || c.depart ? `<div class="bateau"><span>🚢</span><div>${esc(c.bateau || 'Bateau')}${c.depart ? '<br><small style="font-weight:500">Départ : ' + esc(c.depart) + '</small>' : ''}</div></div>` : ''}
+    ${photos.length || c.statut === 'bateau' || c.statut === 'livree' ? `<section class="carte"><h3>📸 ${TRC[1]}</h3>
+      ${c.bateau || c.depart ? `<div class="bateau"><span>${TRC[0]}</span><div>${esc(c.bateau || TRC[3])}${c.depart ? '<br><small style="font-weight:500">Départ : ' + esc(c.depart) + '</small>' : ''}</div></div>` : ''}
       ${photos.length ? `<div class="galerie">${photos.map(p => `<button type="button" data-src="/suivi/${encodeURIComponent(window.SUIVI_CODE)}/photo/${p.id}"><img loading="lazy" src="/suivi/${encodeURIComponent(window.SUIVI_CODE)}/photo/${p.id}" alt="Photo du chargement de votre commande"></button>`).join('')}</div>
         <p style="color:var(--muted);font-size:13px;margin:10px 0 0">Photos prises par notre équipe au dépôt de vos colis.</p>` : '<p style="color:var(--muted);margin:0">Les photos arrivent bientôt.</p>'}
-    </section>` : (c.bateau || c.depart ? `<section class="carte"><div class="bateau" style="margin:0"><span>🚢</span><div>Envoi prévu${c.bateau ? ' par le ' + esc(c.bateau) : ''}${c.depart ? '<br><small style="font-weight:500">Départ : ' + esc(c.depart) + '</small>' : ''}</div></div></section>` : '')}
+    </section>` : (c.bateau || c.depart ? `<section class="carte"><div class="bateau" style="margin:0"><span>${TRC[0]}</span><div>Envoi prévu${c.bateau ? ' par ' + esc(c.bateau) : ''}${c.depart ? '<br><small style="font-weight:500">Départ : ' + esc(c.depart) + '</small>' : ''}</div></div></section>` : '')}
     <section class="carte"><h3>🧺 Vos articles <span style="font:600 13px Inter,sans-serif;color:var(--muted)">${ok ? ok + ' prêt(s)' : ''}${non ? ' · ' + non + ' indisponible(s)' : ''}</span></h3>
       ${c.articles.map(a => `<div class="art ${a.etat}"><span class="q">${esc(a.qte)}</span><span class="n"><span class="nm">${esc(a.designation)}</span>${a.etat === 'non' ? `<small>Indisponible${a.motif ? ' · ' + esc(a.motif) : ''}</small>` : ''}</span><span class="e">${a.etat === 'ok' ? '✅' : a.etat === 'non' ? '⚠️' : '⏳'}</span></div>`).join('')}
     </section>
