@@ -543,6 +543,9 @@ def _dossier(c, lid, pour_client=False, hote=None):
                 d["facture"] = {"id": fa["id"], "numero": fa["numero"] or "brouillon", "statut": fa["statut"],
                                 "total": fa["total_ttc"], "entite": fa["entite"],
                                 "url": "/facturation?doc=%d" % fa["id"]}
+                if fa["statut"] == "annulee":   # 27/12 : pour refaire la facture sans retaper les prix
+                    d["facture"]["prix"] = [int(x["prix"] or 0) for x in c.execute(
+                        "SELECT prix FROM fac_lignes WHERE document_id=? AND taux=1 ORDER BY ordre", (fa["id"],)).fetchall()]
         except sqlite3.Error:
             pass
     d["devis"] = _suivi_devis(c, d)
@@ -1267,8 +1270,12 @@ def api_facture_ls(lid):
         return jsonify({"ok": False}), 404
     l = dict(l)
     if l.get("facture_id"):
-        return jsonify({"ok": False, "message": "La facture de cet envoi existe déjà",
-                        "url": "/facturation?doc=%d" % l["facture_id"]}), 400
+        # 27/12 : une facture ANNULÉE par un avoir peut être refaite
+        with _fac._db() as c:
+            fa_ = c.execute("SELECT statut FROM fac_documents WHERE id=?", (l["facture_id"],)).fetchone()
+        if not (fa_ and fa_["statut"] == "annulee"):
+            return jsonify({"ok": False, "message": "La facture de cet envoi existe déjà",
+                            "url": "/facturation?doc=%d" % l["facture_id"]}), 400
     lignes = []
     for x in (d.get("lignes") or [])[:60]:
         des = str(x.get("designation") or "").strip()[:200]
@@ -1278,6 +1285,8 @@ def api_facture_ls(lid):
         except Exception:
             return jsonify({"ok": False, "message": "Quantité ou prix illisible : « %s »" % des}), 400
         if des and qte:
+            if re.match(r"(?i)^feuilles?\b", des):   # « 500 × feuilles POW 9 » = 1 lot de 500 feuilles au prix du lot
+                des, qte = ("%s %s" % (("%g" % qte), des))[:200], 1.0
             lignes.append({"designation": des, "qte": qte, "prix": prix, "taux": 1})
     try:
         frais = max(0, int(str((d.get("frais") or {}).get("montant") or "0").replace(" ", "")))
