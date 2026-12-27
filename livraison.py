@@ -90,6 +90,8 @@ def _libelle(d, st=None):
         return {"preparee": "Colis reçus en boutique",
                 "bateau": _tr(d)["etape"],
                 "livree": "Colis livrés"}.get(st, LIBELLES.get(st, st))
+    if st == "bateau" and (d.get("transport") or "bateau") != "bateau":   # ✈️ 27/12 : commande partie par avion
+        return {"avion": "Remise à l'avion", "sur_place": "En livraison"}.get(d.get("transport"), LIBELLES["bateau"])
     return LIBELLES.get(st, st)
 
 
@@ -252,12 +254,13 @@ def _corps_email(d, type_):
             texte = "Nous avons bien vos achats en boutique : nous nous occupons de leur envoi."
             bouton = "Suivre mon colis"
     elif type_ == "bateau":
-        titre = "Votre commande est au bateau 🚢"
-        texte = ("Vos colis sont déposés au bateau%s%s. Retrouvez les photos du chargement "
+        t = _tr(d)   # ✈️ 27/12 : bateau, avion ou livraison sur place
+        titre = "Votre commande est partie %s %s" % (t["par"], t["ico"]) if t["ico"] != "🚢" else "Votre commande est au bateau 🚢"
+        texte = ("Vos colis sont remis %s%s%s. Retrouvez les photos du dépôt "
                  "sur votre page de suivi.") % (
-            (" " + _h.escape(d["bateau"])) if d.get("bateau") else "",
+            t["remis"], (" " + _h.escape(d["bateau"])) if d.get("bateau") else "",
             (" (départ " + _h.escape(d["depart"]) + ")") if d.get("depart") else "")
-        bouton = "Voir les photos du bateau"
+        bouton = "Voir les photos du dépôt"
     else:
         titre = "Votre commande est prête ✅"
         non = [a for a in d["articles"] if a["etat"] == "non"]
@@ -488,6 +491,18 @@ def _dossier(c, lid, pour_client=False, hote=None):
     if not l:
         return None
     d = dict(l)
+    # ✈️ 27/12 (Maeva, WEB-0029) : le client a choisi « Colis déposé à l'avion » → c'est un envoi par AVION
+    #    (une seule fois : si l'équipe remet « bateau » ensuite, on ne revient pas dessus)
+    if (d.get("transport") or "bateau") == "bateau" and re.search(r"(?i)d[ée]pos[ée] [àa] l.avion", d.get("notes") or ""):
+        try:
+            if not c.execute("SELECT 1 FROM livraison_journal WHERE livraison_id=? AND type='transport_auto'",
+                             (lid,)).fetchone():
+                d["transport"] = "avion"
+                c.execute("UPDATE livraisons SET transport='avion' WHERE id=?", (lid,))
+                c.execute("INSERT INTO livraison_journal (livraison_id, le, qui, quoi, type) VALUES (?,?,?,?,?)",
+                          (lid, _maintenant(), "MANAPRINT", "✈️ Envoi par avion (choix du client)", "transport_auto"))
+        except sqlite3.Error:
+            pass
     d["articles"] = [dict(a) for a in c.execute(
         "SELECT * FROM livraison_articles WHERE livraison_id=? ORDER BY ordre, id", (lid,))]
     d["photos"] = [dict(p) for p in c.execute(
@@ -594,9 +609,10 @@ def _messages(d):
               "%d article(s) préparé(s)%s.\nSuivez-la ici : %s\n— %s · %s") % (
         prenom, d.get("ref") or "", d["nb_ok"],
         (" · %d indisponible(s)" % len(non)) if non else "", lien, NOM_BOUTIQUE, TEL_BOUTIQUE)
-    m_bat = ("Ia ora na %s 🚢\nVotre commande %s est déposée au bateau%s%s.\n"
-             "Les photos du chargement sont ici : %s\nMāuruuru ! — %s") % (
-        prenom, d.get("ref") or "",
+    _t = _tr(d)   # ✈️ 27/12 : bateau, avion ou livraison sur place
+    m_bat = ("Ia ora na %s %s\nVotre commande %s est remise %s%s%s.\n"
+             "Les photos du dépôt sont ici : %s\nMāuruuru ! — %s") % (
+        prenom, _t["ico"], d.get("ref") or "", _t["remis"],
         (" " + d["bateau"]) if d.get("bateau") else "",
         (" (départ " + d["depart"] + ")") if d.get("depart") else "", lien, NOM_BOUTIQUE)
     if _est_ls(d):
