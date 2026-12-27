@@ -1288,6 +1288,16 @@ def api_facture_ls(lid):
             if re.match(r"(?i)^feuilles?\b", des):   # « 500 × feuilles POW 9 » = 1 lot de 500 feuilles au prix du lot
                 des, qte = ("%s %s" % (("%g" % qte), des))[:200], 1.0
             lignes.append({"designation": des, "qte": qte, "prix": prix, "taux": 1})
+    # 🎁 27/12 (Maeva) : jeux OFFERTS (cadeau de Noël) → une ligne en moins sur le total (98 900 − 10 350 = 88 550 F)
+    off = d.get("offerts") or {}
+    try:
+        v_off = max(0, int(float(str(off.get("valeur") or "0").replace(" ", "").replace("\u202f", "").replace(",", "."))))
+    except Exception:
+        v_off = 0
+    if v_off:
+        det_off = str(off.get("detail") or "").strip()[:120]
+        lignes.append({"designation": "🎁 JEU OFFERT · CADEAU DE NOËL" + ((" — " + det_off) if det_off else ""),
+                       "qte": 1, "prix": -v_off, "taux": 1})   # 27/12 : déduit du total (remise)
     try:
         frais = max(0, int(str((d.get("frais") or {}).get("montant") or "0").replace(" ", "")))
     except Exception:
