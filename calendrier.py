@@ -491,7 +491,7 @@ PAGE_REGLEMENT = r"""<!DOCTYPE html>
 <h2>Article 5 - Lots</h2>
 <p>Un lot par jour, selon la liste suivante :</p>
 <ol>@@LOTS@@</ol>
-<p>Les lots ne sont ni échangeables, ni remboursables, ni convertibles en argent. Les remises s'appliquent sur un achat en boutique, ne sont pas cumulables avec d'autres offres et sont valables jusqu'au 31 décembre 2026 inclus. En cas d'indisponibilité d'un lot, l'Organisateur peut le remplacer par un lot de valeur équivalente.</p>
+<p>Les lots ne sont ni échangeables, ni remboursables, ni convertibles en argent. Les remises s'appliquent sur un achat en boutique, ne sont pas cumulables avec d'autres offres et sont valables jusqu'au 31 janvier 2027 inclus. En cas d'indisponibilité d'un lot, l'Organisateur peut le remplacer par un lot de valeur équivalente.</p>
 <h2>Article 6 - Remise des lots</h2>
 <p>Le gagnant est contacté par le téléphone ou le pseudo indiqué à l'inscription. Il dispose de 30 jours pour retirer son lot en boutique, sur présentation d'une pièce d'identité. Un lot non réclamé dans ce délai est perdu et peut être remis en jeu.</p>
 <h2>Article 7 - Données personnelles</h2>
@@ -560,4 +560,135 @@ document.getElementById('ok').onclick=function(){post('/calendrier/api/gestion/c
 document.getElementById('be').onclick=function(){post('/calendrier/api/gestion/essai',{}).then(function(j){
   document.getElementById('essai').innerHTML=j.ok?('Essai : <b>'+esc(j.nom)+'</b> ('+esc(j.contact)+') parmi '+j.participants+' inscrit(s) · affiché en public : <b>'+esc(j.public)+'</b>'):esc(j.message);});};
 charger();setInterval(charger,60000);
+</script></body></html>"""
+
+
+# ── 🎁 28/12 (Maeva) : LOTS EN CAISSE — le gagnant passe en boutique, la vendeuse retrouve son lot ─────
+#    en tapant son numéro ou son nom, applique la remise / donne le lot, et le marque « remis ».
+REMISES_JUSQU_AU = "31/01/2027"   # 28/12 (Maeva) : validité des lots prolongée au 31 janvier 2027
+
+
+def _caisse_requise(f):
+    @wraps(f)
+    def wrap(*a, **k):
+        if not (session.get("calendrier_gestion") or session.get("admin") or session.get("livraison_equipe")):
+            return jsonify({"ok": False, "message": "Code demandé"}), 403
+        return f(*a, **k)
+    return wrap
+
+
+def _colonnes_caisse(c):
+    cols = [r[1] for r in c.execute("PRAGMA table_info(calendrier_tirages)")]
+    for col in ("remis_le", "remis_par", "ticket"):
+        if col not in cols:
+            c.execute("ALTER TABLE calendrier_tirages ADD COLUMN %s TEXT DEFAULT ''" % col)
+
+
+def _fiche_lot(t):
+    d = dict(t)
+    m = re.search(r"(\d+)\s*%", d.get("lot") or "")
+    d["remise"] = int(m.group(1)) if m else 0
+    d["valide_jusqu"] = REMISES_JUSQU_AU if d["remise"] else ""
+    d["perime"] = bool(d["remise"]) and _maintenant() > datetime(ANNEE + 1, 1, 31, 23, 59, 59)
+    return d
+
+
+@bp.route("/calendrier/caisse")
+def page_caisse():
+    return Response(PAGE_CAISSE, mimetype="text/html")
+
+
+@bp.route("/calendrier/api/caisse/chercher")
+@_caisse_requise
+def api_caisse_chercher():
+    _faire_tirages()
+    q = (request.args.get("q") or "").strip()
+    with _db() as c:
+        _colonnes_caisse(c)
+        tous = c.execute("SELECT * FROM calendrier_tirages WHERE inscrit_id IS NOT NULL ORDER BY jour").fetchall()
+    chiffres = re.sub(r"\D", "", q)
+    if len(chiffres) >= 4:
+        res = [t for t in tous if chiffres[-8:] in re.sub(r"\D", "", t["contact"] or "")]
+    elif q:
+        ql = q.lower()
+        res = [t for t in tous if ql in (t["nom"] or "").lower() or ql in (t["contact"] or "").lower()]
+    else:
+        res = list(tous)
+    return jsonify({"ok": True, "lots": [_fiche_lot(t) for t in res], "total": len(tous),
+                    "a_remettre": sum(1 for t in tous if not t["remis"])})
+
+
+@bp.route("/calendrier/api/caisse/remis", methods=["POST"])
+@_caisse_requise
+def api_caisse_remis():
+    d = request.get_json(silent=True) or {}
+    jour = int(d.get("jour") or 0)
+    qui = (session.get("livraison_prenom") or ("direction" if session.get("admin") or session.get("calendrier_gestion") else "équipe"))
+    with _db() as c:
+        _colonnes_caisse(c)
+        if d.get("annuler"):
+            c.execute("UPDATE calendrier_tirages SET remis=0, remis_le='', remis_par='', ticket='' WHERE jour=?", (jour,))
+        else:
+            c.execute("UPDATE calendrier_tirages SET remis=1, remis_le=?, remis_par=?, ticket=? WHERE jour=?",
+                      (_maintenant().strftime("%d/%m/%Y à %Hh%M"), str(qui)[:40], str(d.get("ticket") or "")[:40], jour))
+        t = c.execute("SELECT * FROM calendrier_tirages WHERE jour=?", (jour,)).fetchone()
+    return jsonify({"ok": bool(t), "lot": _fiche_lot(t) if t else None})
+
+
+PAGE_CAISSE = r"""<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>🎁 Lots du calendrier — Caisse</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#faf5ff;color:#1f1030}
+.haut{background:linear-gradient(135deg,#2a0b4a,#7b00d4 60%,#d63cff);color:#fff;padding:18px 16px;text-align:center}
+.haut h1{margin:0;font-size:24px}.haut p{margin:4px 0 0;opacity:.9}
+.page{max-width:720px;margin:0 auto;padding:16px}
+input{width:100%;font:inherit;font-size:20px;padding:14px 16px;border:2px solid #d9b8ff;border-radius:14px;background:#fff}
+.lot{background:#fff;border:2px solid #eadcff;border-radius:16px;padding:14px 16px;margin:12px 0}
+.lot.ok{opacity:.7;border-color:#b7e4c7;background:#f3fbf5}
+.nom{font-size:20px;font-weight:800}.ct{color:#6B7280}
+.quoi{font-size:18px;font-weight:800;color:#7b00d4;margin:8px 0}
+.rem{background:#fff4d6;border-radius:12px;padding:10px 12px;font-weight:800;font-size:18px;margin:8px 0}
+.rem.perime{background:#fde8e8;color:#9B1C1C}
+button{font:inherit;font-weight:800;font-size:18px;border:0;border-radius:14px;padding:14px;width:100%;cursor:pointer;color:#fff;background:linear-gradient(90deg,#16a34a,#22c55e)}
+button.gris{background:#e5e7eb;color:#374151;font-size:15px;padding:10px}
+.info{color:#6B7280;font-size:14px;margin:8px 2px}.err{color:#9B1C1C;font-weight:700}
+#cnx{max-width:420px;margin:40px auto;background:#fff;border-radius:16px;padding:18px}
+</style></head><body>
+<div class="haut"><h1>🎁 Lots du calendrier de l'Avent</h1><p>Le gagnant passe en boutique : retrouvez son lot en 2 secondes</p></div>
+<div class="page">
+ <div id="cnx" style="display:none"><b>Code de la boutique</b><p class="info">Le code de gestion du calendrier (ou connectez-vous à la Livraison numérique).</p>
+  <input id="code" type="password" placeholder="Code"><p class="err" id="cerr"></p><button id="bcnx" style="background:linear-gradient(90deg,#7b00d4,#d63cff)">Entrer</button></div>
+ <div id="app" style="display:none">
+  <input id="q" placeholder="📞 Numéro ou nom du gagnant" autocomplete="off" inputmode="search">
+  <p class="info" id="resume"></p>
+  <div id="liste"></div>
+ </div>
+</div>
+<script>
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(u,o){const r=await fetch(u,Object.assign({headers:{'Content-Type':'application/json'}},o||{}));const j=await r.json().catch(()=>({ok:false}));if(r.status===403){montrerCnx();throw 0;}return j;}
+function montrerCnx(){document.getElementById('cnx').style.display='block';document.getElementById('app').style.display='none';}
+document.getElementById('bcnx').onclick=async()=>{const r=await fetch('/calendrier/api/gestion/connexion',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:document.getElementById('code').value})});const j=await r.json();
+ if(j.ok){document.getElementById('cnx').style.display='none';chercher();}else document.getElementById('cerr').textContent=j.message||'Code incorrect';};
+let minuteur=null;
+document.getElementById('q').oninput=()=>{clearTimeout(minuteur);minuteur=setTimeout(chercher,250);};
+async function chercher(){
+ const q=document.getElementById('q').value.trim();
+ let j;try{j=await api('/calendrier/api/caisse/chercher?q='+encodeURIComponent(q));}catch(e){return;}
+ document.getElementById('app').style.display='block';
+ document.getElementById('resume').textContent=(q?j.lots.length+' résultat(s) · ':'')+j.a_remettre+' lot(s) encore à remettre sur '+j.total;
+ document.getElementById('liste').innerHTML=j.lots.length?j.lots.map(carte).join(''):'<p class="info">Aucun gagnant trouvé avec « '+esc(q)+' ».</p>';
+ document.querySelectorAll('[data-remis]').forEach(b=>b.onclick=()=>remis(+b.dataset.remis,false));
+ document.querySelectorAll('[data-annul]').forEach(b=>b.onclick=()=>{if(confirm('Annuler la remise de ce lot ?'))remis(+b.dataset.annul,true);});
+}
+function carte(l){
+ const rem=l.remise?`<div class="rem ${l.perime?'perime':''}">🏷️ Remise de ${l.remise} % à appliquer sur le ticket de caisse${l.perime?' — ⚠️ valable jusqu\'au '+esc(l.valide_jusqu)+' (dépassé)':' · valable jusqu\'au '+esc(l.valide_jusqu)}</div>`:'';
+ return `<div class="lot ${l.remis?'ok':''}"><div class="nom">${esc(l.nom)}</div><div class="ct">📞 ${esc(l.contact)} · gagné le ${l.jour} décembre</div>
+  <div class="quoi">🎁 ${esc(l.lot)}</div>${rem}
+  ${l.remis?`<p class="info">✅ Remis le ${esc(l.remis_le||'')}${l.remis_par?' par '+esc(l.remis_par):''}</p><button class="gris" data-annul="${l.jour}">Annuler (erreur)</button>`
+           :`<button data-remis="${l.jour}">✅ ${l.remise?'Remise appliquée en caisse':'Lot remis au client'}</button>`}</div>`;
+}
+async function remis(jour,annuler){try{await api('/calendrier/api/caisse/remis',{method:'POST',body:JSON.stringify({jour,annuler})});}catch(e){return;}chercher();}
+chercher();
 </script></body></html>"""
