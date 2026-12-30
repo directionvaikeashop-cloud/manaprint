@@ -1105,6 +1105,13 @@ def _au_demarrage(state):
             state.app.register_blueprint(_rames.bp)
     except Exception as _e_r:
         print("[RAMES] non branché :", repr(_e_r))
+    # 🆕 29/12 : P9 MARATHON inscrit au registre des jeux (jeu_p9.py)
+    try:
+        import jeu_p9 as _p9
+        if "jeu_p9" not in state.app.blueprints:
+            state.app.register_blueprint(_p9.bp)
+    except Exception as _e_p9:
+        print("[P9 MARATHON] non branché :", repr(_e_p9))
     # 🎨 22/12 : MANA PRINT STUDIO by TUKEA (manaprint.app/studio)
     try:
         import studio as _studio
