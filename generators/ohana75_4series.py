@@ -41,7 +41,11 @@ except Exception:
 # 💧 (Maeva 14/12) 2e chiffre : écriture toujours bien visible mais plus fine -> économie d'encre
 #    (même écriture que le OHANA 75 · 2 séries)
 try:
-    pdfmetrics.registerFont(TTFont("DJVECO2", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"))
+    # ⚠️ 29/12 : le serveur en ligne n'a PAS DejaVuSans dans /usr/share/fonts -> on le livre dans generators/
+    _f_eco = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "DejaVuSans.ttf")
+    if not _os.path.exists(_f_eco):
+        _f_eco = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+    pdfmetrics.registerFont(TTFont("DJVECO2", _f_eco))
     POLICE_COND = "DJVECO2"
 except Exception:
     pass
