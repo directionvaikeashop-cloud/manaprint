@@ -38,6 +38,13 @@ try:
     POLICE_COND = "DJCONDB"
 except Exception:
     POLICE_COND = "Helvetica-Bold"
+# 💧 (Maeva 14/12) 2e chiffre : écriture toujours bien visible mais plus fine -> économie d'encre
+#    (même écriture que le OHANA 75 · 2 séries)
+try:
+    pdfmetrics.registerFont(TTFont("DJVECO2", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"))
+    POLICE_COND = "DJVECO2"
+except Exception:
+    pass
 GRIS = colors.Color(0.42, 0.42, 0.42)
 
 PLAGES = [("B", 1, 15), ("I", 16, 30), ("N", 31, 45), ("G", 46, 60), ("O", 61, 75)]
@@ -203,7 +210,15 @@ def generer_pdf(nb_cartes=None, nb_tickets=None, serie_start=1, theme="", couleu
                         c.setFont(POLICE_NUM, T_GROS)
                         c.drawCentredString(cx + CIRC_DX, cy - T_GROS * 0.34, str(petit))
                         c.setFont(POLICE_COND, T_PETIT)
-                        c.drawCentredString(cx + RIGHT_DX, cy - T_PETIT * 0.34, str(grand))
+                        if POLICE_COND == "DJVECO2":
+                            # écriture fine + léger contour : bien voyante, moins d'encre qu'un gras plein
+                            _w = stringWidth(str(grand), POLICE_COND, T_PETIT)
+                            _t = c.beginText(cx + RIGHT_DX - _w / 2.0, cy - T_PETIT * 0.34)
+                            _t.setFont(POLICE_COND, T_PETIT); _t.setTextRenderMode(2)
+                            c.saveState(); c.setStrokeColor(c._fillColorObj); c.setLineWidth(0.45)
+                            _t.textOut(str(grand)); c.drawText(_t); c.restoreState()
+                        else:
+                            c.drawCentredString(cx + RIGHT_DX, cy - T_PETIT * 0.34, str(grand))
                 # case centrale (N du milieu) = N° de série
                 cxN = COL_X[CC * 5 + 2]
                 cyN = ROW_Y[CR * 5 + _FREE_ROW]
