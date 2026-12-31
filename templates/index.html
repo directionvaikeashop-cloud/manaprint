@@ -448,7 +448,7 @@
       <p id="rav-msg" style="font-size:.85rem;margin-bottom:1rem"></p>
       <!-- Clients PI -->
       <h2 class="display" style="font-size:1.4rem;margin:2rem 0 .4rem">🧾 Facture partenaire — dû 2KEA & Associé</h2>
-      <p style="color:var(--muted);font-size:.85rem;margin-bottom:.8rem;line-height:1.6">Pour les commandes réglées <b>en boutique chez un partenaire PDF</b> (1,5 F / feuille) : édite la facture mensuelle du dû. Les paiements par carte n'y figurent pas (déjà encaissés via Stripe).</p>
+      <p style="color:var(--muted);font-size:.85rem;margin-bottom:.8rem;line-height:1.6">Pour les commandes réglées <b>en boutique chez un partenaire PDF</b> (1 F / feuille) : édite la facture mensuelle du dû. Les paiements par carte n'y figurent pas (déjà encaissés via Stripe).</p>
       <div style="display:flex;gap:.6rem;margin-bottom:.8rem;flex-wrap:wrap">
         <select id="fact-part" style="margin-bottom:0;flex:1;min-width:170px">
           <option value="fun_and_co">FUN AND CO</option>
@@ -578,7 +578,7 @@ let PROGRAMMES = [];
 // 🏪 Le PARTENAIRE d'une commande, et son prix à la feuille : c'est ce
 // qui explique qu'une commande de 500 feuilles puisse coûter 750 F —
 // chez RANIHEI, FUN AND CO et COCOTIE MER, MANAPRINT ne facture que le
-// PDF (1,5 F la feuille), l'impression se règle avec le partenaire.
+// PDF (1 F la feuille depuis le 31/12, avant 1,5 F), l'impression se règle avec le partenaire.
 const NOMS_PARTENAIRES = {
   "2kea_papeete":"2KEA & Associé", "ranihei":"RANIHEI",
   "fun_and_co":"FUN AND CO", "cocotie_mer":"COCOTIE MER"
