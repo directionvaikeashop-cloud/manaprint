@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 MANAPRINT — Générateur de FACTURES PARTENAIRES (format A4)
-Facture mensuelle du dû à 2KEA & Associé : les redevances PDF (1,5 F / feuille)
+Facture mensuelle du dû à 2KEA & Associé : les redevances PDF (1 F / feuille — 31/12/2026, avant : 1,5 F)
 des commandes réglées « en boutique » chez un partenaire imprimeur
 (FUN AND CO, COCOTIE MER, RANIHEI).
 
@@ -83,7 +83,7 @@ def _entete(c, numero, mois_label, partenaire, page, pages):
 
     # Objet
     c.setFillColor(TEAL_D); c.setFont("Helvetica-Bold", 9.5)
-    c.drawString(MARGE, y - 22 * mm, "Objet : redevances PDF MANAPRINT — commandes réglées en boutique chez le partenaire (1,5 F / feuille)")
+    c.drawString(MARGE, y - 22 * mm, "Objet : redevances PDF MANAPRINT — commandes réglées en boutique chez le partenaire (1 F / feuille)")
     return y - 28 * mm
 
 
@@ -138,7 +138,7 @@ def generer_facture(numero, mois_label, partenaire, lignes, total):
                 "#%s" % l.get("commande", ""),
                 str(l.get("jeu", ""))[:40],
                 _fmt(l.get("feuilles", 0)),
-                "1,5 F",
+                ("%g" % float(l.get("pu", 1) or 1)).replace(".", ",") + " F",
                 _fmt(l.get("montant", 0)) + " F",
             ]
             for (x, w, _a), v in zip(xs, valeurs):
@@ -158,7 +158,7 @@ def generer_facture(numero, mois_label, partenaire, lignes, total):
             c.drawRightString(PAGE_W - MARGE - 4 * mm, y - 8 * mm, _fmt(total) + " XPF")
             c.setFillColor(GRIS); c.setFont("Helvetica", 8.5)
             c.drawString(MARGE, y - 7.5 * mm,
-                         "%d commande(s) · %s feuille(s) PDF au tarif partenaire de 1,5 F / feuille" % (len(lignes), _fmt(total_feuilles)))
+                         "%d commande(s) · %s feuille(s) PDF au tarif partenaire de 1 F / feuille" % (len(lignes), _fmt(total_feuilles)))
 
             # Mentions de règlement
             y -= 22 * mm
