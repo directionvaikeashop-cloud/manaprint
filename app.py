@@ -464,7 +464,9 @@ JEUX_PROPRIETAIRE = {
     "tictac": "ranihei", "kapunka": "ranihei", "melodie": "ranihei",
     "meme": "ranihei",
 }
-PRIX_FEUILLE_DROIT = 1.5     # ce que doit une enseigne sur le jeu d'une autre
+PRIX_FEUILLE_DROIT = 1       # ce que doit une enseigne sur le jeu d'une autre (31/12 : 1,5 F -> 1 F)
+# 💰 31/12/2026 (Maeva) : la feuille de PDF MANAPRINT passe de 1,5 F à 1 F — redevance du dû partenaire
+PRIX_PDF_REDEVANCE = 1
 
 
 # ═══ 📢 LES ANNONCES DE L'ESPACE PARTENAIRE (sceau Maeva 17/09) ══════
@@ -531,7 +533,7 @@ def _jeu_exclusif_refuse(slug, programme):
 QUOTA_HABILLES = {
     "2kea_papeete": 1500,
 }
-PRIX_FEUILLE_HABILLEE = 1.5      # ce que coûte la feuille au-delà du quota
+PRIX_FEUILLE_HABILLEE = 1        # ce que coûte la feuille au-delà du quota (31/12 : 1,5 F -> 1 F)
 
 
 # ═══ 🚦 LE QUOTA PAR JEU (sceau Maeva 17/09) ═══════════════════════════
@@ -621,7 +623,7 @@ QUOTA_PAR_JEU_ENSEIGNE = {
 def _quota_jeu(slug):
     return int(QUOTA_PAR_JEU_ENSEIGNE.get(slug or "", QUOTA_PAR_JEU))
 QUOTA_DEPART = "2026-09-17"      # AAAA-MM-JJ — le compteur ignore l'avant
-PRIX_FEUILLE_QUOTA = 1.5         # ce que coûte la feuille au-delà des 3 000
+PRIX_FEUILLE_QUOTA = 1           # ce que coûte la feuille au-delà des 3 000 (31/12 : 1,5 F -> 1 F)
 
 
 def _feuilles_faites_sur_jeu(slug, programme):
@@ -703,18 +705,18 @@ PARTENAIRES = {
         # « FUN&CO veut le même outil que RANIHEI, à son nom »).
         "enseigne_pdf": "FUN&CO",
         "tel_pdf": "87 26 73 24",
-        # 💡 Mêmes conditions que RANIHEI : PDF 1,5 F (2KEA & Associé) —
+        # 💡 Mêmes conditions que RANIHEI : PDF 1 F (2KEA & Associé, 31/12 : avant 1,5 F) —
         # tarif d'impression à demander directement au partenaire.
-        "prix_pdf_seul": 1.5,
+        "prix_pdf_seul": 1,
     },
     "cocotie_mer": {
         "nom": "COCOTIE MER",
         "email": os.environ.get("COCOTIE_MER_EMAIL", "teagai10.fariki08@gmail.com"),
         "zone": "Faaa (Tahiti)",
         "tel": "",
-        # 💡 Mêmes conditions que RANIHEI : PDF 1,5 F (2KEA & Associé) —
+        # 💡 Mêmes conditions que RANIHEI : PDF 1 F (2KEA & Associé, 31/12 : avant 1,5 F) —
         # tarif d'impression à demander directement au partenaire.
-        "prix_pdf_seul": 1.5,
+        "prix_pdf_seul": 1,
     },
     "ranihei": {
         "nom": "RANIHEI",
@@ -724,9 +726,9 @@ PARTENAIRES = {
         # 🖨️ L'enseigne imprimée sur les cartons de SA fabrique (demande Maeva 29/07)
         "enseigne_pdf": "RANIHEI AND SISTER RAROMATAI",
         "tel_pdf": "87 77 39 19",
-        # 💡 Modèle spécial : la plateforme ne facture que le PDF (1,5 F la feuille) —
+        # 💡 Modèle spécial : la plateforme ne facture que le PDF (1 F la feuille, 31/12 : avant 1,5 F) —
         # l'impression se règle DIRECTEMENT avec RANIHEI.
-        "prix_pdf_seul": 1.5,
+        "prix_pdf_seul": 1,
     },
 }
 
@@ -4818,7 +4820,7 @@ def lancer_fabrication(commande_id, seulement_rapport=False):
                     f"Veuillez trouver la facture des redevances PDF MANAPRINT "
                     f"pour la commande #{commande_id} :\n\n"
                     f"  \u2022 Jeu : {cmd['programme']} \u2014 {cmd['nb_feuilles']} feuille(s)\n"
-                    f"  \u2022 Redevance : 1,5 F / feuille \u2192 TOTAL : {fact_montant} XPF\n"
+                    f"  \u2022 Redevance : 1 F / feuille \u2192 TOTAL : {fact_montant} XPF\n"
                     + (f"\n\U0001f517 Lien de secours :\n{lien_fact}\n" if lien_fact else "") +
                     "\n\u00c0 r\u00e9gler \u00e0 2KEA & Associ\u00e9 selon vos modalit\u00e9s habituelles.\n\n"
                     "\u2014 MANAPRINT / 2KEA & Associ\u00e9 \u2014 manaprint.app"
@@ -4901,13 +4903,13 @@ def _facture_commande_pdf(cmd):
         perso = {}
     part = PARTENAIRES.get(perso.get("partenaire") or "", {"nom": "Partenaire", "zone": "", "email": ""})
     feuilles = int(cmd.get("nb_feuilles") or 0)
-    montant = round(feuilles * 1.5)
+    montant = round(feuilles * PRIX_PDF_REDEVANCE)
     ligne = {
         "date": (cmd.get("cree_le") or "")[:10] or _date.today().isoformat(),
         "commande": cmd["id"],
         "jeu": cmd.get("programme", ""),
         "feuilles": feuilles,
-        "pu": 1.5,
+        "pu": PRIX_PDF_REDEVANCE,
         "montant": montant,
     }
     numero = "C%05d" % cmd["id"]
