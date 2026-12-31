@@ -833,7 +833,12 @@ def _obj_image(enc, masque=False):
 def version_usb(donnees, dpi=300, zones_nettes=None):   # 11/12 : 300 (= moitié exacte des 600 de la Konica) -> la C458 ne fait plus de pause toutes les 5 feuilles
     """PDF (bytes) -> PDF (bytes) « image » pour l'impression depuis une clé USB.
     Allégé (09/12, « c'est long le téléchargement ») : ce qui est identique sur toutes les pages
-    (cadres, dessins, titres) n'est stocké qu'UNE fois ; chaque page ne garde que ses chiffres."""
+    (cadres, dessins, titres) n'est stocké qu'UNE fois ; chaque page ne garde que ses chiffres.
+    ⛔ 30/12 (Maeva : « les images, les plages, je ne veux pas que ce soit flou ») : la mise en image
+    en points noirs/blancs rendait dessins et petites plages flous -> COUPÉE. Le PDF garde ses vrais
+    traits (déjà allégé par fluidifier, mode rapide). Pour la remettre : variable MANAPRINT_USB_IMAGE=1."""
+    if os.environ.get("MANAPRINT_USB_IMAGE", "0").strip().lower() not in ("1", "oui", "on"):
+        return donnees
     import numpy as np
     import pypdfium2 as pdfium
 
