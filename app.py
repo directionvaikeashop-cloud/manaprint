@@ -4779,10 +4779,18 @@ def lancer_fabrication(commande_id, seulement_rapport=False):
                                           f"manaprint_cmd{commande_id}.pdf",
                                           copie=SMTP_USER or None)
                 # 📧 ...et l'ORGANISATEUR reçoit son rapport confidentiel
+                # 💳📄 31/12 (Maeva : « le client ne reçoit pas le mail de ses PDF, seulement le
+                #    rapport confidentiel ») — manaprint.app VEND LE PDF : une commande payée par
+                #    CARTE reçoit SES CARTONS (pièce jointe + lien) avec le rapport.
+                _pdf_au_client = (cmd.get("mode_paiement") == "stripe")
                 corps_cli = (
                     f"Bonjour,\n\n"
                     f"Votre commande MANAPRINT #{commande_id} est validée "
                     f"({cmd['programme']} — {cmd['nb_feuilles']} feuille(s)).\n\n"
+                    + (("\U0001f4c4 En pièce jointe : VOS CARTONS, le PDF prêt à imprimer."
+                        + note_taille +
+                        (f"\n\U0001f517 Lien de téléchargement de vos cartons :\n{lien_cartons}\n" if lien_cartons else "")
+                        + "\n") if _pdf_au_client else "") +
                     "\u26a0\ufe0f En pièce jointe : votre RAPPORT CONFIDENTIEL — la grille\n"
                     "de contrôle des couleurs de vos cartons.\n"
                     "\u00c0 garder pour vous : ne le montrez JAMAIS aux joueurs.\n"
@@ -4791,13 +4799,28 @@ def lancer_fabrication(commande_id, seulement_rapport=False):
                     + (f"\n\U0001f517 Lien de secours du rapport :\n{lien_rapport}\n" if lien_rapport else "") +
                     "\n— MANAPRINT / 2KEA & Associé — manaprint.app"
                 )
-                ok2, m2 = envoyer_email_pdf(
-                    email_cli,
-                    f"MANAPRINT — Rapport CONFIDENTIEL — commande #{commande_id}",
-                    corps_cli, rapport,
-                    f"CONFIDENTIEL_couleurs_cmd{commande_id}.pdf",
-                    copie=SMTP_USER or None)
-                print(f"[RAPPORT CONFIDENTIEL] cmd {commande_id} -> {email_cli} : {ok2} ({m2})")
+                if _pdf_au_client and piece_cartons is not None:
+                    try:
+                        piece_cartons.seek(0)
+                    except Exception:
+                        pass
+                    ok2, m2 = envoyer_email_pdf(
+                        email_cli,
+                        f"MANAPRINT — Vos cartons — commande #{commande_id}",
+                        corps_cli, piece_cartons,
+                        f"cartons_{cmd['programme']}_cmd{commande_id}.pdf",
+                        copie=SMTP_USER or None,
+                        pdf2_io=rapport,
+                        nom2_fichier=f"CONFIDENTIEL_couleurs_cmd{commande_id}.pdf")
+                else:
+                    ok2, m2 = envoyer_email_pdf(
+                        email_cli,
+                        (f"MANAPRINT — Vos cartons — commande #{commande_id}" if _pdf_au_client
+                         else f"MANAPRINT — Rapport CONFIDENTIEL — commande #{commande_id}"),
+                        corps_cli, rapport,
+                        f"CONFIDENTIEL_couleurs_cmd{commande_id}.pdf",
+                        copie=SMTP_USER or None)
+                print(f"[RAPPORT CONFIDENTIEL] cmd {commande_id} -> {email_cli} : {ok2} ({m2}) cartons={_pdf_au_client}")
             else:
                 # repli (pas d'email client) : le rapport voyage avec les cartons
                 ok, m = envoyer_email_pdf(part["email"], sujet, corps, piece_cartons,
